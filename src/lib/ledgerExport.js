@@ -235,7 +235,7 @@ export async function exportLedgerPdf(rows, filterLabel = "All Entries") {
     }
 
     page.drawText(
-      "Eethal Trust · Open Voucher Book Official Export · Wardha, Maharashtra",
+      "Eethal Trust · Open Voucher Book Official Export · Madipakkam, Chennai, Tamil Nadu",
       { x: 42, y: 36, size: 7.2, font: sans, color: muted }
     );
   }
@@ -303,7 +303,7 @@ export async function exportCsrAnnualReportPdf({ vouchers = [], sponsors = [] } 
     color: ivory,
   });
   p1.drawText(
-    "Children's Education, Midday Nutrition & Community Welfare · Rural Vidarbha, India",
+    "Children's Education, Midday Nutrition & Community Welfare · Madipakkam, Chennai, Tamil Nadu",
     { x: 46, y: height - 118, size: 10, font: sans, color: frenchGreen }
   );
   p1.drawText(`Published: ${new Date().toLocaleDateString("en-IN")}  |  Helpline: ${TRUST.helpline}`, {

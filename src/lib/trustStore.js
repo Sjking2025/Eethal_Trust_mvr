@@ -646,6 +646,52 @@ export async function removeAdminCloud(docId) {
   }
 }
 
+// ── Donation Verification (Admin only) ──
+export async function updateDonationVerification(docId, verificationStatus) {
+  if (isSqlNumericId(docId)) {
+    const data = await apiJson(`/api/donations/${docId}/verify`, {
+      method: "PATCH",
+      body: JSON.stringify({ verificationStatus }),
+    });
+    return data?.item ? normalizeSqlRow(data.item) : null;
+  }
+  const path = `donations/${docId}`;
+  try {
+    await updateDoc(doc(db, "donations", docId), {
+      verificationStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+// ── Testimonials (Public Read / Admin Write via Cloud SQL) ──
+export async function fetchPublicTestimonials() {
+  const data = await apiJson("/api/public/testimonials");
+  return Array.isArray(data?.items) ? data.items.map(normalizeSqlRow) : [];
+}
+
+export async function createTestimonial(payload) {
+  const data = await apiJson("/api/testimonials", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return data?.item ? normalizeSqlRow(data.item) : null;
+}
+
+export async function updateTestimonial(docId, payload) {
+  const data = await apiJson(`/api/testimonials/${docId}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+  return data?.item ? normalizeSqlRow(data.item) : null;
+}
+
+export async function removeTestimonial(docId) {
+  await apiJson(`/api/testimonials/${docId}`, { method: "DELETE" });
+}
+
 // ── Explicit User-Triggered Seed (<= 10 docs per collection) ──
 export async function seedSampleCloudData(uid) {
   const batch = writeBatch(db);

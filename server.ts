@@ -6,18 +6,22 @@ import {
   deleteMediaItem,
   deleteSocialPost,
   deleteSponsor,
+  deleteTestimonial,
   deleteVoucher,
   demoteStaffById,
+  editDonationVerification,
   editEnquiryStatus,
   editMediaItem,
   editSocialPost,
   editSponsor,
+  editTestimonial,
   editVoucher,
   insertDonation,
   insertEnquiry,
   insertMediaItem,
   insertSocialPost,
   insertSponsor,
+  insertTestimonial,
   insertVoucher,
   listDonationsForUser,
   listEnquiriesForUser,
@@ -142,6 +146,27 @@ app.get("/api/donations", requireAuth, async (req: AuthRequest, res: Response) =
     res.json({ items: rows });
   } catch (err) {
     sendDbError(res, "GET /api/donations", err);
+  }
+});
+
+app.patch("/api/donations/:id/verify", requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      res.status(400).json({ error: "Invalid donation ID." });
+      return;
+    }
+    const updated = await editDonationVerification(
+      id,
+      String(req.body?.verificationStatus ?? "Pending UTR")
+    );
+    if (!updated) {
+      res.status(404).json({ error: "Donation not found." });
+      return;
+    }
+    res.json({ item: updated });
+  } catch (err) {
+    sendDbError(res, "PATCH /api/donations/:id/verify", err);
   }
 });
 
@@ -372,6 +397,52 @@ app.delete("/api/social/:id", requireAdmin, async (req: AuthRequest, res: Respon
     res.json({ ok: true });
   } catch (err) {
     sendDbError(res, "DELETE /api/social/:id", err);
+  }
+});
+
+// ── Admin CMS: Testimonials ──
+app.post("/api/testimonials", requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const created = await insertTestimonial(req.body ?? {});
+    res.status(201).json({ item: created });
+  } catch (err) {
+    sendDbError(res, "POST /api/testimonials", err);
+  }
+});
+
+app.put("/api/testimonials/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      res.status(400).json({ error: "Invalid testimonial ID." });
+      return;
+    }
+    const updated = await editTestimonial(id, req.body ?? {});
+    if (!updated) {
+      res.status(404).json({ error: "Testimonial not found." });
+      return;
+    }
+    res.json({ item: updated });
+  } catch (err) {
+    sendDbError(res, "PUT /api/testimonials/:id", err);
+  }
+});
+
+app.delete("/api/testimonials/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      res.status(400).json({ error: "Invalid testimonial ID." });
+      return;
+    }
+    const deleted = await deleteTestimonial(id);
+    if (!deleted) {
+      res.status(404).json({ error: "Testimonial not found." });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    sendDbError(res, "DELETE /api/testimonials/:id", err);
   }
 });
 

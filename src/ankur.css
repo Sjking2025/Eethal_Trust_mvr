@@ -2712,3 +2712,181 @@ html.lang-ta .testimonial-compact .testimonial-quote {
   }
 }
 
+/* ============================================================================
+   Admin CMS Tabs Scroll, Touch Targets, Focus & Mobile Responsiveness Polish
+   ============================================================================ */
+.admin-tabs-scroll {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.admin-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.table-wrap {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Prevent flex/grid children from forcing horizontal page overflow */
+.surface,
+.surface-soft,
+.surface-mist,
+.surface-ochre,
+.grid-2 > *,
+.grid-2-uneven > *,
+.grid-3 > *,
+.grid-4 > *,
+.flex-between > * {
+  min-width: 0;
+}
+
+/* Touch responsiveness & crisp keyboard focus rings */
+.btn,
+.seg-btn,
+.hero-carousel-btn,
+.testimonial-nav-btn,
+.receipt-modal-close,
+.receipt-quick-btn,
+.receipt-inline-copy,
+.receipt-icon-copy,
+.tier-card,
+.receipt-back-link {
+  touch-action: manipulation;
+}
+
+.btn:focus-visible,
+.seg-btn:focus-visible,
+.hero-carousel-btn:focus-visible,
+.testimonial-nav-btn:focus-visible,
+.receipt-modal-close:focus-visible,
+.receipt-quick-btn:focus-visible,
+.receipt-inline-copy:focus-visible,
+.receipt-icon-copy:focus-visible,
+.tier-card:focus-visible,
+.receipt-back-link:focus-visible,
+.interactive-pay-card:focus-visible,
+.interactive-pay-subcard:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .segmented {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+
+  .btn:not(.btn-sm),
+  .seg-btn,
+  .hero-carousel-btn,
+  .testimonial-nav-btn,
+  .receipt-modal-close {
+    min-height: 44px;
+  }
+  .hero-carousel-btn,
+  .testimonial-nav-btn,
+  .receipt-modal-close {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .btn-sm {
+    min-height: 38px;
+  }
+  .receipt-quick-btn,
+  .receipt-inline-copy {
+    min-height: 34px;
+    padding: 5px 11px;
+  }
+  .receipt-icon-copy {
+    width: 34px;
+    height: 34px;
+  }
+
+  .donate-submit-row,
+  .donate-action-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .donate-submit-row .btn,
+  .donate-action-row .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Bottom-sheet receipt modal ergonomics on mobile phones */
+  .receipt-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .receipt-modal-panel {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+  .receipt-modal-head {
+    padding: 16px 18px 14px;
+  }
+  .receipt-modal-body {
+    padding: 16px 18px max(22px, env(safe-area-inset-bottom));
+  }
+  .receipt-modal-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .receipt-modal-foot .btn,
+  .receipt-preview-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .receipt-preview-actions {
+    flex-direction: column;
+  }
+  .receipt-mode-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .receipt-mode-btn {
+    flex: 1 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .tour-hero-content {
+    padding-top: 136px;
+  }
+  .hero-edge-arrow {
+    top: 76px;
+    transform: none;
+  }
+  .hero-edge-prev {
+    left: 12px;
+  }
+  .hero-edge-next {
+    right: 12px;
+  }
+  .tier-grid {
+    grid-template-columns: 1fr;
+  }
+  .range-impact-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

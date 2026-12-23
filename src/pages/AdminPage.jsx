@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  CheckCircle2,
   Database,
   Download,
   FileSpreadsheet,
@@ -20,6 +21,7 @@ import {
   createMediaItem,
   createSocialPost,
   createSponsor,
+  createTestimonial,
   createVoucher,
   fetchAdminsCloud,
   fetchDonationsCloud,
@@ -27,19 +29,23 @@ import {
   fetchPublicMedia,
   fetchPublicSocialPosts,
   fetchPublicSponsors,
+  fetchPublicTestimonials,
   fetchPublicVouchers,
   removeAdminCloud,
   removeMediaItem,
   removeSocialPost,
   removeSponsor,
+  removeTestimonial,
   removeVoucher,
   resolveMediaSrc,
   seedSampleCloudData,
   updateAdminCloud,
+  updateDonationVerification,
   updateEnquiryStatus,
   updateMediaItem,
   updateSocialPost,
   updateSponsor,
+  updateTestimonial,
   updateVoucher,
 } from "../lib/trustStore";
 import { formatInr, formatUsd } from "../data/trustData";
@@ -94,7 +100,7 @@ const EMPTY_MEDIA = {
   category: "education",
   caption: "",
   captionTa: "",
-  location: "Sevagram Campus",
+  location: "Madipakkam Campus",
   dateLabel: "December 2026",
   duration: "",
   imageUrl: "preset:hero",
@@ -109,6 +115,22 @@ const EMPTY_SOCIAL = {
   metric: "Field update",
   postUrl: "",
   imageUrl: "preset:classroom",
+  order: 10,
+};
+
+const EMPTY_TESTIMONIAL = {
+  name: "",
+  nameTa: "",
+  initials: "",
+  accent: "#2D5A45",
+  role: "Monthly Supporter",
+  roleTa: "மாதாந்திர ஆதரவாளர்",
+  location: "Chennai",
+  locationTa: "சென்னை",
+  since: "Since 2026",
+  sinceTa: "2026 முதல்",
+  quote: "",
+  quoteTa: "",
   order: 10,
 };
 
@@ -133,6 +155,7 @@ export function AdminPage() {
   const [adminsList, setAdminsList] = useState([]);
   const [donations, setDonations] = useState([]);
   const [enquiries, setEnquiries] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
 
   const [voucherForm, setVoucherForm] = useState(EMPTY_VOUCHER);
   const [editingVoucherId, setEditingVoucherId] = useState(null);
@@ -146,13 +169,16 @@ export function AdminPage() {
   const [socialForm, setSocialForm] = useState(EMPTY_SOCIAL);
   const [editingSocialId, setEditingSocialId] = useState(null);
 
+  const [testimonialForm, setTestimonialForm] = useState(EMPTY_TESTIMONIAL);
+  const [editingTestimonialId, setEditingTestimonialId] = useState(null);
+
   const [staffForm, setStaffForm] = useState(EMPTY_STAFF);
 
   const loadAll = useCallback(async () => {
     if (!user || !isAdmin) return;
     setLoading(true);
     try {
-      const [v, s, m, soc, adm, d, e] = await Promise.all([
+      const [v, s, m, soc, adm, d, e, testRows] = await Promise.all([
         fetchPublicVouchers(),
         fetchPublicSponsors(),
         fetchPublicMedia(),
@@ -160,6 +186,7 @@ export function AdminPage() {
         fetchAdminsCloud(),
         fetchDonationsCloud(user.uid, true),
         fetchEnquiriesCloud(user.uid, true),
+        fetchPublicTestimonials().catch(() => []),
       ]);
       setVouchers(v || []);
       setSponsors(s || []);
@@ -168,8 +195,9 @@ export function AdminPage() {
       setAdminsList(adm || []);
       setDonations(d || []);
       setEnquiries(e || []);
+      setTestimonials(testRows || []);
     } catch {
-      showToast("Unable to load cloud records — check Firestore rules.");
+      showToast("Unable to load cloud records — check configuration.");
     } finally {
       setLoading(false);
     }
@@ -334,6 +362,50 @@ export function AdminPage() {
       await loadAll();
     } catch {
       showToast("Could not delete social post.");
+    }
+  }
+
+  // ── Donation UTR Verification Handler ──
+  async function handleVerifyDonation(docId, nextStatus) {
+    try {
+      await updateDonationVerification(docId, nextStatus);
+      showToast(`Donation marked as ${nextStatus}.`);
+      await loadAll();
+    } catch {
+      showToast("Could not update donation verification status.");
+    }
+  }
+
+  // ── Testimonials CRUD Handlers ──
+  async function submitTestimonial(e) {
+    e.preventDefault();
+    if (!testimonialForm.name.trim() || !testimonialForm.quote.trim()) {
+      showToast("Name and quote are required.");
+      return;
+    }
+    try {
+      if (editingTestimonialId) {
+        await updateTestimonial(editingTestimonialId, testimonialForm);
+        showToast("Supporter testimonial updated.");
+      } else {
+        await createTestimonial(testimonialForm);
+        showToast("Supporter testimonial published.");
+      }
+      setTestimonialForm(EMPTY_TESTIMONIAL);
+      setEditingTestimonialId(null);
+      await loadAll();
+    } catch {
+      showToast("Could not save testimonial.");
+    }
+  }
+
+  async function handleDeleteTestimonial(docId) {
+    try {
+      await removeTestimonial(docId);
+      showToast("Testimonial deleted.");
+      await loadAll();
+    } catch {
+      showToast("Could not delete testimonial.");
     }
   }
 
@@ -519,12 +591,15 @@ export function AdminPage() {
 
         {/* CMS Tabs */}
         <div className="flex-between mt-6" style={{ gap: 16, flexWrap: "wrap" }}>
-          <div className="segmented" role="tablist" aria-label="Admin sections">
+          <div className="segmented admin-tabs-scroll" role="tablist" aria-label="Admin sections">
             <button type="button" role="tab" aria-selected={tab === "vouchers"} className={`seg-btn${tab === "vouchers" ? " active" : ""}`} onClick={() => setTab("vouchers")}>
               Vouchers
             </button>
             <button type="button" role="tab" aria-selected={tab === "sponsors"} className={`seg-btn${tab === "sponsors" ? " active" : ""}`} onClick={() => setTab("sponsors")}>
               Sponsors
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "testimonials"} className={`seg-btn${tab === "testimonials" ? " active" : ""}`} onClick={() => setTab("testimonials")}>
+              Testimonials ({testimonials.length})
             </button>
             <button type="button" role="tab" aria-selected={tab === "media"} className={`seg-btn${tab === "media" ? " active" : ""}`} onClick={() => setTab("media")}>
               Gallery
@@ -991,30 +1066,80 @@ export function AdminPage() {
                   No cloud donation records saved yet. Sign in while completing a donation to log receipts here.
                 </p>
               ) : (
-                donations.map((d) => (
-                  <div key={d.docId} className="flex-between" style={{ paddingBlock: 10, borderBottom: "1px solid var(--rule)" }}>
-                    <div>
-                      <div className="tabular" style={{ fontWeight: 600, fontSize: 13.5 }}>
-                        {d.receiptNo} · {d.currency === "USD" ? formatUsd(d.amount) : formatInr(d.amount)}
-                      </div>
-                      <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                        {d.donorName} · {d.email} · {d.phone}
+                donations.map((d) => {
+                  const status = d.verificationStatus || "Pending UTR";
+                  return (
+                    <div key={d.docId} className="stack-sm" style={{ paddingBlock: 12, borderBottom: "1px solid var(--rule)" }}>
+                      <div className="flex-between" style={{ gap: 10, flexWrap: "wrap" }}>
+                        <div>
+                          <div className="tabular" style={{ fontWeight: 600, fontSize: 13.5 }}>
+                            {d.receiptNo} · {d.currency === "USD" ? formatUsd(d.amount) : formatInr(d.amount)}
+                          </div>
+                          <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
+                            {d.donorName} · {d.email} · {d.phone}
+                          </div>
+                          <div className="tabular" style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 2 }}>
+                            Ref / UTR: <strong>{d.paymentRef || "—"}</strong> ·{" "}
+                            <span
+                              style={{
+                                fontWeight: 600,
+                                color:
+                                  status === "Verified"
+                                    ? "var(--forest-accent)"
+                                    : status === "Rejected"
+                                    ? "var(--terracotta)"
+                                    : "var(--ochre-deep)",
+                              }}
+                            >
+                              {status}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex-row" style={{ gap: 8, flexWrap: "wrap" }}>
+                          {status !== "Verified" && (
+                            <button
+                              type="button"
+                              className="btn btn-dark btn-sm"
+                              onClick={() => handleVerifyDonation(d.docId, "Verified")}
+                            >
+                              <CheckCircle2 size={13} aria-hidden="true" /> Verify
+                            </button>
+                          )}
+                          <EditorialSelect
+                            compact
+                            value={status}
+                            onChange={(val) => handleVerifyDonation(d.docId, val)}
+                            options={[
+                              { value: "Pending UTR", label: "Pending UTR" },
+                              { value: "Verified", label: "Verified" },
+                              { value: "Rejected", label: "Rejected" },
+                            ]}
+                            ariaLabel={`Verification status for ${d.receiptNo}`}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() =>
+                              download80GReceiptPdf({
+                                ...d,
+                                verificationStatus: status,
+                                dateFormatted: d.createdAt
+                                  ? new Date(d.createdAt).toLocaleDateString("en-IN", {
+                                      day: "2-digit",
+                                      month: "short",
+                                      year: "numeric",
+                                    })
+                                  : new Date().toLocaleDateString("en-IN"),
+                              })
+                            }
+                          >
+                            <Download size={13} /> 80G PDF
+                          </button>
+                        </div>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      onClick={() =>
-                        download80GReceiptPdf({
-                          ...d,
-                          dateFormatted: new Date().toLocaleDateString("en-IN"),
-                        })
-                      }
-                    >
-                      <Download size={13} /> 80G PDF
-                    </button>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -1047,6 +1172,156 @@ export function AdminPage() {
                 ))
               )}
             </div>
+          </div>
+        )}
+
+        {/* ── TAB: SUPPORTER TESTIMONIALS CRUD ── */}
+        {tab === "testimonials" && (
+          <div className="grid-2-uneven mt-6" style={{ alignItems: "start" }}>
+            <div className="stack-sm">
+              {testimonials.length === 0 ? (
+                <div className="surface" style={{ color: "var(--muted)", fontSize: 14 }}>
+                  No testimonials in the database yet. Add your first supporter story on the right.
+                </div>
+              ) : (
+                testimonials.map((item) => (
+                  <div key={item.docId} className="surface stack-sm">
+                    <div className="flex-between" style={{ gap: 10, alignItems: "flex-start" }}>
+                      <div className="flex-row" style={{ gap: 12 }}>
+                        <div
+                          className="testimonial-avatar"
+                          style={{ backgroundColor: item.accent || "#2D5A45", width: 38, height: 38, fontSize: 13 }}
+                          aria-hidden="true"
+                        >
+                          {item.initials || "ET"}
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: 14.5 }}>{item.name}</div>
+                          <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                            {item.role} · {item.location} · {item.since}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex-row" style={{ gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            setEditingTestimonialId(item.docId);
+                            setTestimonialForm({
+                              name: item.name || "",
+                              nameTa: item.nameTa || "",
+                              initials: item.initials || "",
+                              accent: item.accent || "#2D5A45",
+                              role: item.role || "",
+                              roleTa: item.roleTa || "",
+                              location: item.location || "",
+                              locationTa: item.locationTa || "",
+                              since: item.since || "",
+                              sinceTa: item.sinceTa || "",
+                              quote: item.quote || "",
+                              quoteTa: item.quoteTa || "",
+                              order: item.order ?? item.displayOrder ?? 10,
+                            });
+                          }}
+                        >
+                          <Pencil size={13} aria-hidden="true" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => handleDeleteTestimonial(item.docId)}
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    <p style={{ fontSize: 13.5, color: "var(--ink-soft)", lineHeight: 1.55 }}>
+                      “{item.quote}”
+                    </p>
+                    {item.quoteTa && (
+                      <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.55 }}>
+                        “{item.quoteTa}”
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form className="surface stack-sm" onSubmit={submitTestimonial}>
+              <div style={{ fontWeight: 600, fontSize: 15 }}>
+                {editingTestimonialId ? "Edit Supporter Story" : "Add Supporter Story"}
+              </div>
+              <div className="grid-2" style={{ gap: 10 }}>
+                <div className="field-group">
+                  <label className="field-label">Name (EN) *</label>
+                  <input className="input" value={testimonialForm.name} onChange={(e) => setTestimonialForm({ ...testimonialForm, name: e.target.value })} placeholder="e.g. Meena Sundaram" />
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Name (Tamil)</label>
+                  <input className="input" value={testimonialForm.nameTa} onChange={(e) => setTestimonialForm({ ...testimonialForm, nameTa: e.target.value })} placeholder="மீனா சுந்தரம்" />
+                </div>
+              </div>
+              <div className="grid-2" style={{ gap: 10 }}>
+                <div className="field-group">
+                  <label className="field-label">Role (EN)</label>
+                  <input className="input" value={testimonialForm.role} onChange={(e) => setTestimonialForm({ ...testimonialForm, role: e.target.value })} />
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Role (Tamil)</label>
+                  <input className="input" value={testimonialForm.roleTa} onChange={(e) => setTestimonialForm({ ...testimonialForm, roleTa: e.target.value })} />
+                </div>
+              </div>
+              <div className="grid-2" style={{ gap: 10 }}>
+                <div className="field-group">
+                  <label className="field-label">Location (EN)</label>
+                  <input className="input" value={testimonialForm.location} onChange={(e) => setTestimonialForm({ ...testimonialForm, location: e.target.value })} />
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Location (Tamil)</label>
+                  <input className="input" value={testimonialForm.locationTa} onChange={(e) => setTestimonialForm({ ...testimonialForm, locationTa: e.target.value })} />
+                </div>
+              </div>
+              <div className="grid-2" style={{ gap: 10 }}>
+                <div className="field-group">
+                  <label className="field-label">Since (EN)</label>
+                  <input className="input" value={testimonialForm.since} onChange={(e) => setTestimonialForm({ ...testimonialForm, since: e.target.value })} />
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Order / Initials</label>
+                  <div className="flex-row" style={{ gap: 8 }}>
+                    <input className="input tabular" type="number" style={{ width: 80 }} value={testimonialForm.order} onChange={(e) => setTestimonialForm({ ...testimonialForm, order: Number(e.target.value) })} />
+                    <input className="input" maxLength={3} placeholder="MS" value={testimonialForm.initials} onChange={(e) => setTestimonialForm({ ...testimonialForm, initials: e.target.value.toUpperCase() })} />
+                  </div>
+                </div>
+              </div>
+              <div className="field-group">
+                <label className="field-label">Quote (EN) *</label>
+                <textarea className="input" rows={3} value={testimonialForm.quote} onChange={(e) => setTestimonialForm({ ...testimonialForm, quote: e.target.value })} placeholder="Share the supporter's heartfelt message..." />
+              </div>
+              <div className="field-group">
+                <label className="field-label">Quote (Tamil)</label>
+                <textarea className="input" rows={3} value={testimonialForm.quoteTa} onChange={(e) => setTestimonialForm({ ...testimonialForm, quoteTa: e.target.value })} placeholder="ஆதரவாளரின் அன்பு வார்த்தைகள்..." />
+              </div>
+              <div className="flex-row" style={{ gap: 8 }}>
+                <button type="submit" className="btn btn-primary btn-sm">
+                  <Plus size={14} aria-hidden="true" /> {editingTestimonialId ? "Save Changes" : "Publish Story"}
+                </button>
+                {editingTestimonialId && (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      setEditingTestimonialId(null);
+                      setTestimonialForm(EMPTY_TESTIMONIAL);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
           </div>
         )}
 

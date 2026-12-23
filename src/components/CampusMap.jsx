@@ -143,7 +143,7 @@ export function CampusMap() {
             </p>
           </div>
           <span className="tabular" style={{ fontSize: 12, color: "var(--muted)" }}>
-            6 stops · Wardha Campus
+            {lang === "ta" ? "6 நிறுத்தங்கள் · மடிப்பாக்கம் வளாகம்" : "6 stops · Madipakkam Campus"}
           </span>
         </div>
 

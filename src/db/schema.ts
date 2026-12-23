@@ -127,6 +127,7 @@ export const donations = pgTable("donations", {
   fundId: text("fund_id").notNull().default("general"),
   fundLabel: text("fund_label").notNull(),
   modeLabel: text("mode_label").notNull(),
+  verificationStatus: text("verification_status").notNull().default("Pending UTR"), // 'Pending UTR' | 'Verified' | 'Rejected'
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

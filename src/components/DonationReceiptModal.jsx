@@ -255,6 +255,7 @@ export function DonationReceiptModal({
       fundId,
       fundLabel,
       modeLabel: modeMeta.modeLabel,
+      verificationStatus: "Pending UTR",
     };
 
     const updatedLocal = saveDonation(record);
@@ -734,6 +735,25 @@ export function DonationReceiptModal({
                         <div>
                           <dt>{isTa ? "தொடர்பு" : "Contact"}</dt>
                           <dd className="tabular">{receipt.email} · {receipt.phone}</dd>
+                        </div>
+                        <div>
+                          <dt>{isTa ? "சரிபார்ப்பு நிலை" : "Verification"}</dt>
+                          <dd
+                            style={{
+                              color:
+                                receipt.verificationStatus === "Verified"
+                                  ? "var(--forest-accent)"
+                                  : "var(--ochre-deep)",
+                            }}
+                          >
+                            {receipt.verificationStatus === "Verified"
+                              ? isTa
+                                ? "சரிபார்க்கப்பட்டது"
+                                : "Verified by Trust"
+                              : isTa
+                              ? "UTR சரிபார்ப்பு நிலுவையில்"
+                              : "Pending UTR verification"}
+                          </dd>
                         </div>
                         <div>
                           <dt>{receipt.currency === "USD" ? (isTa ? "நாடு / நகரம்" : "Location") : "PAN (80G)"}</dt>

@@ -283,6 +283,7 @@ export async function download80GReceiptPdf(donation = {}) {
   await drawSafeText(doc, page, paymentRef, { x: 405, y: height - 253, size: 10.5, font: sans, color: forest, maxWidth: 130 });
 
   // Donor & Gift Details Table
+  const verificationStatus = String(donation.verificationStatus || "Pending UTR");
   const contactLine = [donation.email, donation.phone].filter(Boolean).join("  |  ") || "Not provided";
   const rows = [
     ["Received With Thanks From", donorName],
@@ -292,26 +293,27 @@ export async function download80GReceiptPdf(donation = {}) {
     ["Designated Fund Purpose", fundLabel],
     ["Contribution Frequency", donation.frequency === "monthly" ? "Monthly Pledge" : "One-Time Contribution"],
     ["Payment Rail / Mode", modeLabel],
+    ["Verification Status", verificationStatus === "Verified" ? "Verified by Trust" : verificationStatus],
   ];
 
-  let y = height - 306;
+  let y = height - 302;
   for (const [label, value] of rows) {
-    await drawSafeText(doc, page, label, { x: 52, y, size: 9.5, font: sansBold, color: muted, maxWidth: 180 });
+    await drawSafeText(doc, page, label, { x: 52, y, size: 9.2, font: sansBold, color: muted, maxWidth: 180 });
     await drawSafeText(doc, page, String(value).slice(0, 62), {
       x: 240,
       y,
-      size: 10,
+      size: 9.6,
       font: sans,
       color: forest,
       maxWidth: 300,
     });
     page.drawLine({
-      start: { x: 52, y: y - 10 },
-      end: { x: width - 52, y: y - 10 },
+      start: { x: 52, y: y - 9 },
+      end: { x: width - 52, y: y - 9 },
       thickness: 0.5,
       color: rule,
     });
-    y -= 28;
+    y -= 24;
   }
 
   // Highlighted Amount Box

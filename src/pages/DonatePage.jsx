@@ -24,10 +24,26 @@ import { EditorialSelect } from "../components/EditorialSelect";
 import { DonationReceiptModal } from "../components/DonationReceiptModal";
 
 const FUND_OPTIONS = [
-  { id: "general", label: "Where Needed Most (Audited Split)" },
-  { id: "nutrition", label: "Midday Nutrition Kitchen (₹32 / meal)" },
-  { id: "education", label: "Education & Classroom Kits (₹650 / kit)" },
-  { id: "community", label: "Mothers' Gardens & Community Welfare" },
+  {
+    id: "general",
+    label: "Where Needed Most (Audited Split)",
+    labelTa: "மிகவும் தேவையான இடத்திற்கு (தணிக்கை செய்யப்பட்ட பகிர்வு)",
+  },
+  {
+    id: "nutrition",
+    label: "Midday Nutrition Kitchen (₹32 / meal)",
+    labelTa: "மதிய உணவுச் சமையலறை (₹32 / உணவு)",
+  },
+  {
+    id: "education",
+    label: "Education & Classroom Kits (₹650 / kit)",
+    labelTa: "கல்வி மற்றும் வகுப்பறைப் பொருட்கள் (₹650 / தொகுப்பு)",
+  },
+  {
+    id: "community",
+    label: "Mothers' Gardens & Community Welfare",
+    labelTa: "தாய்மார் தோட்டங்கள் & சமூக நலன்",
+  },
 ];
 
 const INR_AMOUNTS = [650, 1600, 1850, 3500, 22000];
@@ -103,9 +119,20 @@ export function DonatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  const isTa = lang === "ta";
+
+  const localizedFundOptions = useMemo(
+    () =>
+      FUND_OPTIONS.map((opt) => ({
+        id: opt.id,
+        label: isTa ? opt.labelTa : opt.label,
+      })),
+    [isTa]
+  );
+
   const fundLabel = useMemo(
-    () => FUND_OPTIONS.find((f) => f.id === fundId)?.label || FUND_OPTIONS[0].label,
-    [fundId]
+    () => localizedFundOptions.find((f) => f.id === fundId)?.label || localizedFundOptions[0].label,
+    [fundId, localizedFundOptions]
   );
   const formatVal = (n) => (currency === "USD" ? formatUsd(n) : formatInr(n));
 
@@ -115,7 +142,11 @@ export function DonatePage() {
     setFrequency(tier.frequency);
     setFundId(tier.fundId);
     setLatestReceipt(null);
-    showToast(`${lang === "ta" ? tier.titleTa : tier.titleEn} selected`);
+    showToast(
+      isTa
+        ? `${tier.titleTa} தேர்ந்தெடுக்கப்பட்டது`
+        : `${tier.titleEn} selected`
+    );
   }
 
   function switchCurrency(next) {
@@ -133,21 +164,47 @@ export function DonatePage() {
   async function copyText(text, label) {
     try {
       await navigator.clipboard.writeText(text);
-      showToast(`${label} copied to clipboard`);
+      showToast(
+        isTa
+          ? `${label} நகலெடுக்கப்பட்டது`
+          : `${label} copied to clipboard`
+      );
     } catch {
-      showToast(`Select and copy: ${text}`);
+      showToast(
+        isTa
+          ? `தேர்ந்தெடுத்து நகலெடுக்கவும்: ${text}`
+          : `Select and copy: ${text}`
+      );
     }
   }
 
   function validate() {
     const next = {};
     const min = currency === "USD" ? 10 : 100;
-    if (!amount || amount < min) next.amount = `Minimum contribution is ${formatVal(min)}.`;
-    if (donorName.trim().length < 2) next.donorName = "Please enter the donor's full name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email for receipt delivery.";
-    if (phone.replace(/\D/g, "").length < 8) next.phone = "Enter a valid phone / WhatsApp number.";
+    if (!amount || amount < min) {
+      next.amount = isTa
+        ? `குறைந்தபட்ச நன்கொடை ${formatVal(min)}.`
+        : `Minimum contribution is ${formatVal(min)}.`;
+    }
+    if (donorName.trim().length < 2) {
+      next.donorName = isTa
+        ? "நன்கொடையாளரின் முழுப் பெயரை உள்ளிடவும்."
+        : "Please enter the donor's full name.";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      next.email = isTa
+        ? "ரசீது அனுப்ப சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்."
+        : "Enter a valid email for receipt delivery.";
+    }
+    if (phone.replace(/\D/g, "").length < 8) {
+      next.phone = isTa
+        ? "சரியான தொலைபேசி / WhatsApp எண்ணை உள்ளிடவும்."
+        : "Enter a valid phone / WhatsApp number.";
+    }
     if (currency === "INR" && pan.trim() && !/^[A-Za-z]{5}\d{4}[A-Za-z]$/.test(pan.trim())) {
-      next.pan = "PAN format should look like ABCDE1234F.";
+      next.pan = isTa
+        ? "PAN வடிவம் ABCDE1234F போல இருக்க வேண்டும்."
+        : "PAN format should look like ABCDE1234F.";
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -196,17 +253,29 @@ export function DonatePage() {
     }
 
     setLatestReceipt(record);
-    showToast(`Receipt ${record.receiptNo} ready — PDF download available`);
+    showToast(
+      isTa
+        ? `ரசீது ${record.receiptNo} தயாராக உள்ளது — PDF பதிவிறக்கலாம்`
+        : `Receipt ${record.receiptNo} ready — PDF download available`
+    );
   }
 
   async function handleDownload(rec) {
     try {
       setBusyPdf(true);
       await download80GReceiptPdf(rec);
-      showToast(`Downloaded 80G PDF for ${rec.receiptNo}`);
+      showToast(
+        isTa
+          ? `${rec.receiptNo} 80G PDF பதிவிறக்கப்பட்டது`
+          : `Downloaded 80G PDF for ${rec.receiptNo}`
+      );
     } catch (err) {
       console.error("80G PDF generation failed:", err);
-      showToast("Unable to generate PDF in this browser context.");
+      showToast(
+        isTa
+          ? "இந்த உலாவியில் PDF உருவாக்க முடியவில்லை."
+          : "Unable to generate PDF in this browser context."
+      );
     } finally {
       setBusyPdf(false);
     }
@@ -349,22 +418,39 @@ export function DonatePage() {
                 <div>
                   <div className="flex-row" style={{ color: "var(--forest-accent)", fontWeight: 600, fontSize: 14 }}>
                     <CheckCircle2 size={18} aria-hidden="true" />
-                    {savedToCloud ? t.donate.savedCloud : "Contribution Recorded"}
+                    {savedToCloud
+                      ? t.donate.savedCloud
+                      : isTa
+                        ? "நன்கொடை பதிவு செய்யப்பட்டது"
+                        : "Contribution Recorded"}
                   </div>
-                  <h2 className="h-section mt-2">Thank you, {latestReceipt.donorName}.</h2>
+                  <h2 className="h-section mt-2">
+                    {isTa ? `நன்றி, ${latestReceipt.donorName}.` : `Thank you, ${latestReceipt.donorName}.`}
+                  </h2>
                   <p className="prose-body mt-2">
-                    Your Section 80G tax-exemption receipt PDF (<strong>{latestReceipt.receiptNo}</strong>) is ready
-                    to download immediately. Confirmation details for WhatsApp and Email are summarized below.
+                    {isTa ? (
+                      <>
+                        உங்கள் பிரிவு 80G வரி விலக்கு ரசீது PDF (<strong>{latestReceipt.receiptNo}</strong>)
+                        உடனே பதிவிறக்கத் தயாராக உள்ளது. WhatsApp மற்றும் மின்னஞ்சல் உறுதிப்படுத்தல் விவரங்கள் கீழே உள்ளன.
+                      </>
+                    ) : (
+                      <>
+                        Your Section 80G tax-exemption receipt PDF (<strong>{latestReceipt.receiptNo}</strong>) is ready
+                        to download immediately. Confirmation details for WhatsApp and Email are summarized below.
+                      </>
+                    )}
                   </p>
                 </div>
 
-                <div className="flex-row">
+                <div className="flex-row donate-action-row">
                   <button type="button" className="btn btn-primary" disabled={busyPdf} onClick={() => handleDownload(latestReceipt)}>
                     <Download size={16} aria-hidden="true" />
-                    {busyPdf ? "Preparing PDF…" : "Download 80G Receipt PDF"}
+                    {busyPdf
+                      ? isTa ? "PDF தயாராகிறது…" : "Preparing PDF…"
+                      : isTa ? "80G ரசீது PDF பதிவிறக்கு" : "Download 80G Receipt PDF"}
                   </button>
                   <button type="button" className="btn btn-outline" onClick={() => setLatestReceipt(null)}>
-                    Make another contribution
+                    {isTa ? "மற்றொரு நன்கொடை வழங்குக" : "Make another contribution"}
                   </button>
                 </div>
 
@@ -372,23 +458,42 @@ export function DonatePage() {
                   <div className="surface-soft stack-sm">
                     <div className="flex-row" style={{ fontWeight: 600, fontSize: 13.5 }}>
                       <MessageCircle size={15} aria-hidden="true" style={{ color: "var(--forest-accent)" }} />
-                      WhatsApp Receipt Summary
+                      {isTa ? "WhatsApp ரசீது சுருக்கம்" : "WhatsApp Receipt Summary"}
                     </div>
                     <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--ink-soft)" }}>
-                      To <strong>{latestReceipt.phone}</strong>: “Namaste / வணக்கம் {latestReceipt.donorName},
-                      thank you for contributing {latestReceipt.currency === "USD" ? formatUsd(latestReceipt.amount) : formatInr(latestReceipt.amount)} to {TRUST.name}.
-                      Receipt <strong>{latestReceipt.receiptNo}</strong> (PDF attached) is now ready.”
+                      {isTa ? (
+                        <>
+                          <strong>{latestReceipt.phone}</strong> எண்ணிற்கு: “வணக்கம் {latestReceipt.donorName},
+                          {TRUST.name} அறக்கட்டளைக்கு {latestReceipt.currency === "USD" ? formatUsd(latestReceipt.amount) : formatInr(latestReceipt.amount)} வழங்கியமைக்கு நன்றி.
+                          ரசீது <strong>{latestReceipt.receiptNo}</strong> (PDF) தயாராக உள்ளது.”
+                        </>
+                      ) : (
+                        <>
+                          To <strong>{latestReceipt.phone}</strong>: “Namaste / வணக்கம் {latestReceipt.donorName},
+                          thank you for contributing {latestReceipt.currency === "USD" ? formatUsd(latestReceipt.amount) : formatInr(latestReceipt.amount)} to {TRUST.name}.
+                          Receipt <strong>{latestReceipt.receiptNo}</strong> (PDF attached) is now ready.”
+                        </>
+                      )}
                     </p>
                   </div>
 
                   <div className="surface-mist stack-sm">
                     <div className="flex-row" style={{ fontWeight: 600, fontSize: 13.5 }}>
                       <Mail size={15} aria-hidden="true" />
-                      Email Receipt Summary
+                      {isTa ? "மின்னஞ்சல் ரசீது சுருக்கம்" : "Email Receipt Summary"}
                     </div>
                     <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--ink-soft)" }}>
-                      To <strong>{latestReceipt.email}</strong>: Subject “Your 80G Receipt {latestReceipt.receiptNo} — {TRUST.name}”.
-                      Includes signed PDF, audited FY 2025–26 allocation table, and Form 10BE note.
+                      {isTa ? (
+                        <>
+                          <strong>{latestReceipt.email}</strong> முகவரிக்கு: தலைப்பு “உங்கள் 80G ரசீது {latestReceipt.receiptNo} — {TRUST.name}”.
+                          கையொப்பமிட்ட PDF, தணிக்கை செய்யப்பட்ட FY 2025–26 பகிர்வு மற்றும் Form 10BE குறிப்பு அடங்கும்.
+                        </>
+                      ) : (
+                        <>
+                          To <strong>{latestReceipt.email}</strong>: Subject “Your 80G Receipt {latestReceipt.receiptNo} — {TRUST.name}”.
+                          Includes signed PDF, audited FY 2025–26 allocation table, and Form 10BE note.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -396,13 +501,15 @@ export function DonatePage() {
             ) : (
               <form className="surface stack-md" onSubmit={handleSubmit} noValidate>
                 <div className="flex-between">
-                  <span style={{ fontWeight: 600, fontSize: 15 }}>1. Confirm Contribution</span>
-                  <div className="segmented" role="group" aria-label="Frequency">
+                  <span style={{ fontWeight: 600, fontSize: 15 }}>
+                    {isTa ? "1. நன்கொடையை உறுதிசெய்யுங்கள்" : "1. Confirm Contribution"}
+                  </span>
+                  <div className="segmented" role="group" aria-label={isTa ? "கால அளவு" : "Frequency"}>
                     <button type="button" className={`seg-btn${frequency === "once" ? " active" : ""}`} onClick={() => setFrequency("once")}>
-                      One-Time
+                      {isTa ? "ஒரு முறை" : "One-Time"}
                     </button>
                     <button type="button" className={`seg-btn${frequency === "monthly" ? " active" : ""}`} onClick={() => setFrequency("monthly")}>
-                      Monthly
+                      {isTa ? "மாதாந்திரம்" : "Monthly"}
                     </button>
                   </div>
                 </div>
@@ -425,7 +532,9 @@ export function DonatePage() {
 
                 <div className="grid-2" style={{ gap: 16 }}>
                   <div className="field-group">
-                    <label htmlFor="donate-amount" className="field-label">Custom Amount ({currency})</label>
+                    <label htmlFor="donate-amount" className="field-label">
+                      {isTa ? `தனிப்பயன் தொகை (${currency})` : `Custom Amount (${currency})`}
+                    </label>
                     <input
                       id="donate-amount"
                       type="number"
@@ -440,58 +549,99 @@ export function DonatePage() {
                     {errors.amount && <span className="field-error">{errors.amount}</span>}
                   </div>
                   <div className="field-group">
-                    <label htmlFor="donate-fund" className="field-label">Designate Purpose</label>
+                    <label htmlFor="donate-fund" className="field-label">
+                      {isTa ? "நன்கொடை நோக்கம்" : "Designate Purpose"}
+                    </label>
                     <EditorialSelect
                       id="donate-fund"
                       value={fundId}
                       onChange={setFundId}
-                      options={FUND_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
-                      ariaLabel="Designate Purpose"
+                      options={localizedFundOptions.map((opt) => ({ value: opt.id, label: opt.label }))}
+                      ariaLabel={isTa ? "நன்கொடை நோக்கம்" : "Designate Purpose"}
                     />
                   </div>
                 </div>
 
                 <hr className="divider" />
-                <div style={{ fontWeight: 600, fontSize: 15 }}>2. Donor & 80G Receipt Details</div>
+                <div style={{ fontWeight: 600, fontSize: 15 }}>
+                  {isTa ? "2. நன்கொடையாளர் & 80G ரசீது விவரங்கள்" : "2. Donor & 80G Receipt Details"}
+                </div>
 
                 <div className="grid-2" style={{ gap: 16 }}>
                   <div className="field-group">
-                    <label htmlFor="donor-name" className="field-label">Full Name *</label>
-                    <input id="donor-name" type="text" className="input" placeholder="e.g. Meena Sundaram" value={donorName} onChange={(e) => setDonorName(e.target.value)} />
+                    <label htmlFor="donor-name" className="field-label">
+                      {isTa ? "முழுப் பெயர் *" : "Full Name *"}
+                    </label>
+                    <input
+                      id="donor-name"
+                      type="text"
+                      className="input"
+                      placeholder={isTa ? "எ.கா. மீனா சுந்தரம்" : "e.g. Meena Sundaram"}
+                      value={donorName}
+                      onChange={(e) => setDonorName(e.target.value)}
+                    />
                     {errors.donorName && <span className="field-error">{errors.donorName}</span>}
                   </div>
                   <div className="field-group">
-                    <label htmlFor="donor-phone" className="field-label">WhatsApp / Phone *</label>
-                    <input id="donor-phone" type="tel" className="input tabular" placeholder="+91 98200 12345" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    <label htmlFor="donor-phone" className="field-label">
+                      {isTa ? "WhatsApp / தொலைபேசி *" : "WhatsApp / Phone *"}
+                    </label>
+                    <input id="donor-phone" type="tel" className="input tabular" placeholder="+91 98400 12345" value={phone} onChange={(e) => setPhone(e.target.value)} />
                     {errors.phone && <span className="field-error">{errors.phone}</span>}
                   </div>
                 </div>
 
                 <div className="grid-2" style={{ gap: 16 }}>
                   <div className="field-group">
-                    <label htmlFor="donor-email" className="field-label">Email Address *</label>
+                    <label htmlFor="donor-email" className="field-label">
+                      {isTa ? "மின்னஞ்சல் முகவரி *" : "Email Address *"}
+                    </label>
                     <input id="donor-email" type="email" className="input" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
                     {errors.email && <span className="field-error">{errors.email}</span>}
                   </div>
                   <div className="field-group">
                     <label htmlFor="donor-pan" className="field-label">
-                      {currency === "USD" ? "Country / City" : "PAN Number (for 80G / Form 10BE)"}
+                      {currency === "USD"
+                        ? isTa ? "நாடு / நகரம்" : "Country / City"
+                        : isTa ? "PAN எண் (80G / Form 10BE)" : "PAN Number (for 80G / Form 10BE)"}
                     </label>
                     {currency === "USD" ? (
-                      <input id="donor-pan" type="text" className="input" placeholder="e.g. Singapore" value={city} onChange={(e) => setCity(e.target.value)} />
+                      <input
+                        id="donor-pan"
+                        type="text"
+                        className="input"
+                        placeholder={isTa ? "எ.கா. சிங்கப்பூர்" : "e.g. Singapore"}
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                      />
                     ) : (
-                      <input id="donor-pan" type="text" className="input" placeholder="ABCDE1234F (optional)" maxLength={10} style={{ textTransform: "uppercase" }} value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} />
+                      <input
+                        id="donor-pan"
+                        type="text"
+                        className="input"
+                        placeholder={isTa ? "ABCDE1234F (விருப்பத்திற்குரியது)" : "ABCDE1234F (optional)"}
+                        maxLength={10}
+                        style={{ textTransform: "uppercase" }}
+                        value={pan}
+                        onChange={(e) => setPan(e.target.value.toUpperCase())}
+                      />
                     )}
                     {errors.pan && <span className="field-error">{errors.pan}</span>}
                   </div>
                 </div>
 
-                <div className="flex-between mt-2" style={{ gap: 16 }}>
+                <div className="flex-between mt-2 donate-submit-row" style={{ gap: 16 }}>
                   <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                    {user ? `Signed in as ${user.email} — receipt syncs to cloud.` : "Generates real downloadable A4 80G PDF immediately."}
+                    {user
+                      ? isTa
+                        ? `${user.email} கணக்கில் உள்நுழைந்துள்ளீர்கள் — ரசீது கிளவுடில் சேமிக்கப்படும்.`
+                        : `Signed in as ${user.email} — receipt syncs to cloud.`
+                      : isTa
+                        ? "உடனடியாக பதிவிறக்கக்கூடிய A4 80G PDF உருவாக்கும்."
+                        : "Generates real downloadable A4 80G PDF immediately."}
                   </span>
                   <button type="submit" className="btn btn-primary">
-                    Complete Pledge ({formatVal(amount || 0)})
+                    {isTa ? `நன்கொடையை உறுதிசெய் (${formatVal(amount || 0)})` : `Complete Pledge (${formatVal(amount || 0)})`}
                   </button>
                 </div>
               </form>
@@ -499,37 +649,49 @@ export function DonatePage() {
 
             <aside className="stack-md">
               <div className="surface-ochre stack-sm">
-                <div className="kicker">Impact Preview</div>
+                <div className="kicker">{isTa ? "தாக்க முன்னோட்டம்" : "Impact Preview"}</div>
                 <div className="font-display tabular" style={{ fontSize: 36, fontWeight: 700, lineHeight: 1.05 }}>
                   {formatVal(amount || 0)}{" "}
                   <span style={{ fontSize: 16, fontWeight: 400, color: "var(--muted)" }}>
-                    / {frequency === "monthly" ? "month" : "once"}
+                    / {frequency === "monthly" ? (isTa ? "மாதம்" : "month") : (isTa ? "ஒரு முறை" : "once")}
                   </span>
                 </div>
                 <p style={{ fontSize: 13.5, color: "var(--ink-soft)" }}>
                   {currency === "INR"
-                    ? `Approximately ${Math.floor(((amount || 0) * 0.34) / TRUST.costPerMealInr)} hot midday meals plus classroom supplies under our audited split.`
-                    : `Approximately ${formatInr((amount || 0) * TRUST.usdToInr)} routed to our FCRA designated program pool.`}
+                    ? isTa
+                      ? `தணிக்கை செய்யப்பட்ட பகிர்வின்படி சுமார் ${Math.floor(((amount || 0) * 0.34) / TRUST.costPerMealInr)} சூடான மதிய உணவுகள் மற்றும் வகுப்பறைப் பொருட்கள் வழங்கப்படும்.`
+                      : `Approximately ${Math.floor(((amount || 0) * 0.34) / TRUST.costPerMealInr)} hot midday meals plus classroom supplies under our audited split.`
+                    : isTa
+                      ? `சுமார் ${formatInr((amount || 0) * TRUST.usdToInr)} எமது FCRA திட்ட நிதிக்குச் சேர்க்கப்படும்.`
+                      : `Approximately ${formatInr((amount || 0) * TRUST.usdToInr)} routed to our FCRA designated program pool.`}
                 </p>
                 <div className="flex-row" style={{ fontSize: 12.5, color: "var(--ink)", paddingTop: 10, borderTop: "1px solid rgba(143,96,18,0.2)" }}>
                   <ShieldCheck size={15} aria-hidden="true" style={{ color: "var(--forest-accent)" }} />
-                  <span>Instant 80G PDF · WhatsApp & Email auto-receipt ready</span>
+                  <span>
+                    {isTa
+                      ? "உடனடி 80G PDF · WhatsApp & மின்னஞ்சல் ரசீது தயார்"
+                      : "Instant 80G PDF · WhatsApp & Email auto-receipt ready"}
+                  </span>
                 </div>
               </div>
 
               <div className="surface stack-sm">
                 <div style={{ fontWeight: 600, fontSize: 14 }}>
-                  {user ? "Your Saved Receipts" : "Recent Receipts"}
+                  {user
+                    ? isTa ? "சேமிக்கப்பட்ட உங்கள் ரசீதுகள்" : "Your Saved Receipts"
+                    : isTa ? "சமீபத்திய ரசீதுகள்" : "Recent Receipts"}
                 </div>
                 {history.length === 0 ? (
                   <p style={{ fontSize: 13, color: "var(--muted)" }}>
-                    Submit a pledge to generate your first downloadable 80G PDF receipt here.
+                    {isTa
+                      ? "உங்கள் முதல் பதிவிறக்கக்கூடிய 80G PDF ரசீதை உருவாக்க நன்கொடையைப் பதிவு செய்யுங்கள்."
+                      : "Submit a pledge to generate your first downloadable 80G PDF receipt here."}
                   </p>
                 ) : (
                   <div className="stack-sm">
                     {history.slice(0, 4).map((rec) => (
                       <div key={rec.receiptNo} className="flex-between" style={{ paddingBottom: 10, borderBottom: "1px solid var(--rule)", gap: 8 }}>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <div className="tabular" style={{ fontSize: 13, fontWeight: 600 }}>{rec.receiptNo}</div>
                           <div style={{ fontSize: 12, color: "var(--muted)" }}>
                             {rec.donorName} · {rec.currency === "USD" ? formatUsd(rec.amount) : formatInr(rec.amount)}
@@ -561,26 +723,30 @@ export function DonatePage() {
             >
               <div className="flex-between" style={{ alignItems: "flex-start", gap: 12 }}>
                 <div>
-                  <div className="kicker">Domestic INR · NEFT / RTGS / IMPS</div>
-                  <h2 className="h-card mt-2">Official Domestic Trust Account</h2>
+                  <div className="kicker">
+                    {isTa ? "உள்நாட்டு INR · NEFT / RTGS / IMPS" : "Domestic INR · NEFT / RTGS / IMPS"}
+                  </div>
+                  <h2 className="h-card mt-2">
+                    {isTa ? "அதிகாரப்பூர்வ அறக்கட்டளை வங்கிக் கணக்கு" : "Official Domestic Trust Account"}
+                  </h2>
                   <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 4 }}>
-                    {lang === "ta"
+                    {isTa
                       ? "நேரடி வங்கிப் பரிமாற்றத்திற்குப் பிறகு 80G ரசீது பெற இதைத் தட்டவும்."
                       : "Click anywhere on these bank details after transferring to record your payment and get an 80G receipt."}
                   </p>
                 </div>
               </div>
               {[
-                ["Account Name", TRUST.domesticBank.accountName],
-                ["Bank & Branch", TRUST.domesticBank.bank],
-                ["Account Number", TRUST.domesticBank.accountNumber],
-                ["IFSC Code", TRUST.domesticBank.ifsc],
-                ["UPI ID", TRUST.domesticBank.upiId],
+                [isTa ? "கணக்குப் பெயர்" : "Account Name", TRUST.domesticBank.accountName],
+                [isTa ? "வங்கி மற்றும் கிளை" : "Bank & Branch", TRUST.domesticBank.bank],
+                [isTa ? "கணக்கு எண்" : "Account Number", TRUST.domesticBank.accountNumber],
+                [isTa ? "IFSC குறியீடு" : "IFSC Code", TRUST.domesticBank.ifsc],
+                [isTa ? "UPI முகவரி" : "UPI ID", TRUST.domesticBank.upiId],
               ].map(([label, value]) => (
                 <div key={label} className="flex-between" style={{ paddingBottom: 12, borderBottom: "1px solid var(--rule)" }}>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>{label}</div>
-                    <div className="tabular" style={{ fontWeight: 600, fontSize: 14.5 }}>{value}</div>
+                    <div className="tabular" style={{ fontWeight: 600, fontSize: 14.5, wordBreak: "break-word" }}>{value}</div>
                   </div>
                   <button
                     type="button"
@@ -590,7 +756,7 @@ export function DonatePage() {
                       copyText(value, label);
                     }}
                   >
-                    <Copy size={13} aria-hidden="true" /> Copy
+                    <Copy size={13} aria-hidden="true" /> {isTa ? "நகலெடு" : "Copy"}
                   </button>
                 </div>
               ))}
@@ -617,9 +783,11 @@ export function DonatePage() {
                   openReceiptModal("fcra");
                 }}
               >
-                <div className="kicker">International Wire · FCRA Designated</div>
+                <div className="kicker">
+                  {isTa ? "சர்வதேசப் பரிமாற்றம் · FCRA கணக்கு" : "International Wire · FCRA Designated"}
+                </div>
                 <div style={{ fontSize: 13.5, fontWeight: 600 }}>{TRUST.fcraBank.bank}</div>
-                <div className="tabular" style={{ fontSize: 13 }}>
+                <div className="tabular" style={{ fontSize: 13, wordBreak: "break-word" }}>
                   A/C: {TRUST.fcraBank.accountNumber} · IFSC: {TRUST.fcraBank.ifsc} · SWIFT: {TRUST.fcraBank.swift}
                 </div>
                 <p style={{ fontSize: 12.5, color: "var(--muted)" }}>{TRUST.fcraBank.note}</p>
@@ -629,10 +797,10 @@ export function DonatePage() {
                     className="btn btn-outline btn-sm"
                     onClick={(e) => {
                       e.stopPropagation();
-                      copyText(TRUST.fcraBank.swift, "SWIFT Code");
+                      copyText(TRUST.fcraBank.swift, isTa ? "SWIFT குறியீடு" : "SWIFT Code");
                     }}
                   >
-                    <Copy size={13} aria-hidden="true" /> Copy SWIFT Code
+                    <Copy size={13} aria-hidden="true" /> {isTa ? "SWIFT குறியீட்டை நகலெடு" : "Copy SWIFT Code"}
                   </button>
                   <button
                     type="button"
@@ -643,7 +811,7 @@ export function DonatePage() {
                     }}
                   >
                     <FileText size={13} aria-hidden="true" />
-                    {lang === "ta" ? "FCRA ரசீது" : "Get Wire Receipt"}
+                    {isTa ? "FCRA ரசீது" : "Get Wire Receipt"}
                   </button>
                 </div>
               </div>
@@ -655,8 +823,12 @@ export function DonatePage() {
               onClick={() => openReceiptModal("upi")}
             >
               <div>
-                <div className="kicker">Scan & Pay via Any UPI App</div>
-                <h2 className="h-card mt-2">Dynamic UPI QR Code</h2>
+                <div className="kicker">
+                  {isTa ? "எந்த UPI செயலியிலும் ஸ்கேன் செய்து செலுத்தலாம்" : "Scan & Pay via Any UPI App"}
+                </div>
+                <h2 className="h-card mt-2">
+                  {isTa ? "டைனமிக் UPI QR குறியீடு" : "Dynamic UPI QR Code"}
+                </h2>
               </div>
               <div className="flex-row" style={{ justifyContent: "center" }}>
                 {INR_AMOUNTS.slice(0, 4).map((p) => (
@@ -675,8 +847,8 @@ export function DonatePage() {
               </div>
               <UpiQrCode amountInr={currency === "USD" ? amount * TRUST.usdToInr : amount} size={212} />
               <div style={{ fontSize: 13, color: "var(--ink-soft)", maxWidth: "44ch" }}>
-                {lang === "ta"
-                  ? "UPI மூலம் செலுத்திய பின் கீழேயுள்ள பொத்தானைத் தட்டி 80G ரசீதைப் பதிவிறக்கவும்."
+                {isTa
+                  ? "UPI மூலம் செலுத்திய பின் கீழேயுள்ள பொத்தானைத் தட்டி UTR எண்ணை உள்ளிட்டு 80G ரசீதைப் பதிவிறக்கவும்."
                   : "After paying via UPI, tap below to enter your UTR reference and download your 80G receipt."}
               </div>
               <button
@@ -688,7 +860,7 @@ export function DonatePage() {
                 }}
               >
                 <FileText size={15} aria-hidden="true" />
-                {lang === "ta" ? "UPI செலுத்தியாயிற்று · 80G ரசீது" : "I've Paid via UPI · Get 80G Receipt"}
+                {isTa ? "UPI செலுத்தியாயிற்று · 80G ரசீது" : "I've Paid via UPI · Get 80G Receipt"}
               </button>
             </div>
             </motion.div>
@@ -702,7 +874,7 @@ export function DonatePage() {
         initialAmount={amount}
         initialCurrency={currency}
         initialFundId={fundId}
-        fundOptions={FUND_OPTIONS}
+        fundOptions={localizedFundOptions}
         prefill={{ donorName, email, phone, pan, city }}
         onClose={() => setReceiptModalOpen(false)}
         onReceiptSaved={(updatedLocal, record, synced) => {

@@ -475,6 +475,91 @@ export async function listTestimonials() {
   }
 }
 
+export async function insertTestimonial(payload: Record<string, unknown>) {
+  try {
+    const key = clamp(
+      payload.externalKey || `test_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      80
+    );
+    const name = clamp(payload.name, 120);
+    const initials = clamp(
+      payload.initials ||
+        name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() || "")
+          .join("") ||
+        "ET",
+      4
+    );
+    const [row] = await db
+      .insert(testimonials)
+      .values({
+        externalKey: key,
+        name,
+        nameTa: clamp(payload.nameTa, 140),
+        initials,
+        accent: clamp(payload.accent || "#2D5A45", 20),
+        role: clamp(payload.role, 120),
+        roleTa: clamp(payload.roleTa, 140),
+        location: clamp(payload.location, 100),
+        locationTa: clamp(payload.locationTa, 120),
+        since: clamp(payload.since || "Supporter", 60),
+        sinceTa: clamp(payload.sinceTa, 80),
+        quote: clamp(payload.quote, 600),
+        quoteTa: clamp(payload.quoteTa, 650),
+        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
+          ? Number(payload.order ?? payload.displayOrder)
+          : 10,
+      })
+      .returning();
+    return row;
+  } catch (error) {
+    throw sanitizeError("Database insertTestimonial failed", error);
+  }
+}
+
+export async function editTestimonial(id: number, payload: Record<string, unknown>) {
+  try {
+    const name = clamp(payload.name, 120);
+    const [row] = await db
+      .update(testimonials)
+      .set({
+        name,
+        nameTa: clamp(payload.nameTa, 140),
+        initials: clamp(payload.initials || "ET", 4),
+        accent: clamp(payload.accent || "#2D5A45", 20),
+        role: clamp(payload.role, 120),
+        roleTa: clamp(payload.roleTa, 140),
+        location: clamp(payload.location, 100),
+        locationTa: clamp(payload.locationTa, 120),
+        since: clamp(payload.since || "Supporter", 60),
+        sinceTa: clamp(payload.sinceTa, 80),
+        quote: clamp(payload.quote, 600),
+        quoteTa: clamp(payload.quoteTa, 650),
+        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
+          ? Number(payload.order ?? payload.displayOrder)
+          : 10,
+        updatedAt: new Date(),
+      })
+      .where(eq(testimonials.id, id))
+      .returning();
+    return row ?? null;
+  } catch (error) {
+    throw sanitizeError("Database editTestimonial failed", error);
+  }
+}
+
+export async function deleteTestimonial(id: number) {
+  try {
+    const [row] = await db.delete(testimonials).where(eq(testimonials.id, id)).returning();
+    return row ?? null;
+  } catch (error) {
+    throw sanitizeError("Database deleteTestimonial failed", error);
+  }
+}
+
 // ── Donations ──
 export async function insertDonation(payload: Record<string, unknown>, ownerUserId?: number) {
   try {
@@ -496,11 +581,27 @@ export async function insertDonation(payload: Record<string, unknown>, ownerUser
         fundId: clamp(payload.fundId || "general", 40),
         fundLabel: clamp(payload.fundLabel, 140),
         modeLabel: clamp(payload.modeLabel, 120),
+        verificationStatus: "Pending UTR",
       })
       .returning();
     return { ...row, amount: Number(row.amount) };
   } catch (error) {
     throw sanitizeError("Database insertDonation failed", error);
+  }
+}
+
+export async function editDonationVerification(id: number, status: string) {
+  try {
+    const allowed = ["Pending UTR", "Verified", "Rejected"];
+    const cleanStatus = allowed.includes(status) ? status : "Pending UTR";
+    const [row] = await db
+      .update(donations)
+      .set({ verificationStatus: cleanStatus })
+      .where(eq(donations.id, id))
+      .returning();
+    return row ? { ...row, amount: Number(row.amount) } : null;
+  } catch (error) {
+    throw sanitizeError("Database editDonationVerification failed", error);
   }
 }
 
