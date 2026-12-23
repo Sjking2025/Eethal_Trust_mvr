@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileText,
   Mail,
   MessageCircle,
   Phone,
@@ -20,6 +21,7 @@ import { UpiQrCode } from "../components/UpiQrCode";
 import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 import { EditorialSelect } from "../components/EditorialSelect";
+import { DonationReceiptModal } from "../components/DonationReceiptModal";
 
 const FUND_OPTIONS = [
   { id: "general", label: "Where Needed Most (Audited Split)" },
@@ -68,6 +70,13 @@ export function DonatePage() {
   const [savedToCloud, setSavedToCloud] = useState(false);
   const [busyPdf, setBusyPdf] = useState(false);
   const [history, setHistory] = useState(() => getDonations());
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [receiptModalMode, setReceiptModalMode] = useState("upi");
+
+  function openReceiptModal(mode = "upi") {
+    setReceiptModalMode(mode);
+    setReceiptModalOpen(true);
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -195,7 +204,8 @@ export function DonatePage() {
       setBusyPdf(true);
       await download80GReceiptPdf(rec);
       showToast(`Downloaded 80G PDF for ${rec.receiptNo}`);
-    } catch {
+    } catch (err) {
+      console.error("80G PDF generation failed:", err);
       showToast("Unable to generate PDF in this browser context.");
     } finally {
       setBusyPdf(false);
@@ -545,13 +555,20 @@ export function DonatePage() {
               className="grid-2 mt-6"
               style={{ alignItems: "start" }}
             >
-            <div className="surface stack-md">
-              <div>
-                <div className="kicker">Domestic INR · NEFT / RTGS / IMPS</div>
-                <h2 className="h-card mt-2">Official Domestic Trust Account</h2>
-                <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 4 }}>
-                  Use NEFT, RTGS, IMPS, or scan the UPI QR code for direct bank transfers.
-                </p>
+            <div
+              className="surface stack-md interactive-pay-card"
+              onClick={() => openReceiptModal("bank")}
+            >
+              <div className="flex-between" style={{ alignItems: "flex-start", gap: 12 }}>
+                <div>
+                  <div className="kicker">Domestic INR · NEFT / RTGS / IMPS</div>
+                  <h2 className="h-card mt-2">Official Domestic Trust Account</h2>
+                  <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 4 }}>
+                    {lang === "ta"
+                      ? "நேரடி வங்கிப் பரிமாற்றத்திற்குப் பிறகு 80G ரசீது பெற இதைத் தட்டவும்."
+                      : "Click anywhere on these bank details after transferring to record your payment and get an 80G receipt."}
+                  </p>
+                </div>
               </div>
               {[
                 ["Account Name", TRUST.domesticBank.accountName],
@@ -565,47 +582,135 @@ export function DonatePage() {
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>{label}</div>
                     <div className="tabular" style={{ fontWeight: 600, fontSize: 14.5 }}>{value}</div>
                   </div>
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => copyText(value, label)}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      copyText(value, label);
+                    }}
+                  >
                     <Copy size={13} aria-hidden="true" /> Copy
                   </button>
                 </div>
               ))}
-              <div className="surface-mist stack-sm mt-2">
+              <div className="flex-between" style={{ gap: 12, paddingTop: 2 }}>
+                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
+                  {lang === "ta" ? "உடனடி A4 80G PDF ரசீது" : "Instant A4 80G PDF receipt"}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-dark btn-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openReceiptModal("bank");
+                  }}
+                >
+                  <FileText size={14} aria-hidden="true" />
+                  {lang === "ta" ? "பரிமாற்றம் முடிந்தது · ரசீது" : "I've Transferred · Get Receipt"}
+                </button>
+              </div>
+              <div
+                className="surface-mist stack-sm mt-2 interactive-pay-subcard"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openReceiptModal("fcra");
+                }}
+              >
                 <div className="kicker">International Wire · FCRA Designated</div>
                 <div style={{ fontSize: 13.5, fontWeight: 600 }}>{TRUST.fcraBank.bank}</div>
                 <div className="tabular" style={{ fontSize: 13 }}>
                   A/C: {TRUST.fcraBank.accountNumber} · IFSC: {TRUST.fcraBank.ifsc} · SWIFT: {TRUST.fcraBank.swift}
                 </div>
                 <p style={{ fontSize: 12.5, color: "var(--muted)" }}>{TRUST.fcraBank.note}</p>
-                <div>
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => copyText(TRUST.fcraBank.swift, "SWIFT Code")}>
+                <div className="flex-row" style={{ gap: 10 }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      copyText(TRUST.fcraBank.swift, "SWIFT Code");
+                    }}
+                  >
                     <Copy size={13} aria-hidden="true" /> Copy SWIFT Code
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openReceiptModal("fcra");
+                    }}
+                  >
+                    <FileText size={13} aria-hidden="true" />
+                    {lang === "ta" ? "FCRA ரசீது" : "Get Wire Receipt"}
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="surface-ochre stack-md" style={{ alignItems: "center", textAlign: "center" }}>
+            <div
+              className="surface-ochre stack-md interactive-pay-card"
+              style={{ alignItems: "center", textAlign: "center" }}
+              onClick={() => openReceiptModal("upi")}
+            >
               <div>
                 <div className="kicker">Scan & Pay via Any UPI App</div>
                 <h2 className="h-card mt-2">Dynamic UPI QR Code</h2>
               </div>
               <div className="flex-row" style={{ justifyContent: "center" }}>
                 {INR_AMOUNTS.slice(0, 4).map((p) => (
-                  <button key={p} type="button" className={`btn btn-sm ${amount === p ? "btn-dark" : "btn-outline"}`} onClick={() => setAmount(p)}>
+                  <button
+                    key={p}
+                    type="button"
+                    className={`btn btn-sm ${amount === p ? "btn-dark" : "btn-outline"}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAmount(p);
+                    }}
+                  >
                     {formatInr(p)}
                   </button>
                 ))}
               </div>
               <UpiQrCode amountInr={currency === "USD" ? amount * TRUST.usdToInr : amount} size={212} />
               <div style={{ fontSize: 13, color: "var(--ink-soft)", maxWidth: "44ch" }}>
-                Share your UPI UTR with <strong className="tabular">{TRUST.helpline}</strong> or submit details online to download your 80G certificate.
+                {lang === "ta"
+                  ? "UPI மூலம் செலுத்திய பின் கீழேயுள்ள பொத்தானைத் தட்டி 80G ரசீதைப் பதிவிறக்கவும்."
+                  : "After paying via UPI, tap below to enter your UTR reference and download your 80G receipt."}
               </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openReceiptModal("upi");
+                }}
+              >
+                <FileText size={15} aria-hidden="true" />
+                {lang === "ta" ? "UPI செலுத்தியாயிற்று · 80G ரசீது" : "I've Paid via UPI · Get 80G Receipt"}
+              </button>
             </div>
             </motion.div>
           )}
         </AnimatePresence>
       </section>
+
+      <DonationReceiptModal
+        open={receiptModalOpen}
+        initialMode={receiptModalMode}
+        initialAmount={amount}
+        initialCurrency={currency}
+        initialFundId={fundId}
+        fundOptions={FUND_OPTIONS}
+        prefill={{ donorName, email, phone, pan, city }}
+        onClose={() => setReceiptModalOpen(false)}
+        onReceiptSaved={(updatedLocal, record, synced) => {
+          setHistory(updatedLocal);
+          setLatestReceipt(record);
+          setSavedToCloud(synced);
+        }}
+      />
     </main>
   );
 }

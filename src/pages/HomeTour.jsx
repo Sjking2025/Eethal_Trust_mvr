@@ -7,16 +7,15 @@ import {
   HERO_SLIDES,
   IMPACT_STATS,
   MEDIA,
-  SOCIAL_POSTS,
   TOUR_DOCK,
   TRUST,
   formatInr,
 } from "../data/trustData";
 import { scrollElementIntoStage, scrollStageBy } from "../scroll";
 import { SponsorMarquee } from "../components/SponsorMarquee";
+import { TestimonialCarousel } from "../components/TestimonialCarousel";
 import { BrandMark } from "../components/Shell";
 import { LanguageToggle, useLang } from "../lib/i18n";
-import { fetchPublicSocialPosts } from "../lib/trustStore";
 import { PWAInstallButton } from "../components/PWAInstall";
 import {
   AnimatedAllocBar,
@@ -33,7 +32,6 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
   const [activeStop, setActiveStop] = useState("gate");
   const [simAmount, setSimAmount] = useState(3500);
   const [simDragging, setSimDragging] = useState(false);
-  const [socialFeed, setSocialFeed] = useState(SOCIAL_POSTS);
   const smoothRail = useSpring(Math.max(0.02, rail.pct / 100), {
     stiffness: 160,
     damping: 30,
@@ -43,29 +41,6 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
   useEffect(() => {
     smoothRail.set(Math.max(0.02, rail.pct / 100));
   }, [rail.pct, smoothRail]);
-
-  useEffect(() => {
-    let active = true;
-    fetchPublicSocialPosts()
-      .then((docs) => {
-        if (!active || !docs || docs.length === 0) return;
-        setSocialFeed(
-          docs.map((p) => ({
-            id: p.docId,
-            platform: p.platform,
-            time: p.timeLabel,
-            excerpt: lang === "ta" && p.excerptTa ? p.excerptTa : p.excerpt,
-            metric: p.metric,
-          }))
-        );
-      })
-      .catch(() => {
-        // Fallback to demo SOCIAL_POSTS
-      });
-    return () => {
-      active = false;
-    };
-  }, [lang]);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -552,30 +527,8 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
 
             <SponsorMarquee compact />
 
-            <div className="grid-3 mt-5">
-              {socialFeed.slice(0, 3).map((post) => (
-                <motion.div
-                  key={post.id}
-                  whileHover={{ y: -4 }}
-                  transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
-                >
-                  <Link
-                    to="/gallery#social"
-                    className="surface"
-                    style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, height: "100%" }}
-                  >
-                    <div className="meta-row">
-                      <span style={{ fontWeight: 600, color: "var(--ink)" }}>{post.platform}</span>
-                      <span className="meta-sep">·</span>
-                      <span>{post.time}</span>
-                    </div>
-                    <p style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-soft)" }}>
-                      {String(post.excerpt || "").slice(0, 118)}…
-                    </p>
-                    <span style={{ fontSize: 12, color: "var(--muted)", marginTop: "auto" }}>{post.metric}</span>
-                  </Link>
-                </motion.div>
-              ))}
+            <div className="mt-5">
+              <TestimonialCarousel compact />
             </div>
           </TourPanelReveal>
         </section>

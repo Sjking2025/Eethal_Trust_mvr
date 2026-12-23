@@ -34,8 +34,24 @@ export function AuthProvider({ children }) {
         nextUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL
       ) {
         setIsAdmin(true);
+        // Fire-and-forget atomic sync to Cloud SQL users table
+        import("./apiClient")
+          .then(({ apiJson }) => apiJson("/api/auth/me"))
+          .catch(() => {});
         setAuthReady(true);
         return;
+      }
+
+      try {
+        const { apiJson } = await import("./apiClient");
+        const me = await apiJson("/api/auth/me");
+        if (me && typeof me.isAdmin === "boolean") {
+          setIsAdmin(me.isAdmin);
+          setAuthReady(true);
+          return;
+        }
+      } catch {
+        // Gracefully fall back to Firestore admins check
       }
 
       try {

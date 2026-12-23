@@ -5,9 +5,9 @@ import { TRUST } from "../data/trustData";
 export function UpiQrCode({ amountInr = 1500, size = 196 }) {
   const [dataUrl, setDataUrl] = useState("");
   const upiUri = `upi://pay?pa=${encodeURIComponent(TRUST.domesticBank.upiId)}&pn=${encodeURIComponent(
-    TRUST.name
+    TRUST.domesticBank.accountName
   )}&am=${encodeURIComponent(String(Math.max(1, Math.round(amountInr || 0))))}&cu=INR&tn=${encodeURIComponent(
-    "Contribution to Eethal Trust"
+    "Contribution to Eethal Arakattalai"
   )}`;
 
   useEffect(() => {

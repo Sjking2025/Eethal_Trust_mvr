@@ -102,13 +102,13 @@ export const TRUST = {
   costPerKitInr: 650,
   costPerChildMonthInr: 1850,
   domesticBank: {
-    accountName: "Eethal Trust (Domestic General Fund)",
-    bank: "State Bank of India — Main Branch",
-    accountNumber: "38910000004218",
-    ifsc: "SBIN0000492",
-    branch: "Main Branch, India",
-    accountType: "Current / Savings Trust Account",
-    upiId: "eethaltrust@sbi",
+    accountName: "EETHAL ARAKATTALAI",
+    bank: "Indian Bank - Madipakam Bazar",
+    accountNumber: "8177268390",
+    ifsc: "IDIB000M682",
+    branch: "Madipakam Bazar",
+    accountType: "Trust Account",
+    upiId: "eethalarakkattalai@indianbk",
   },
   fcraBank: {
     accountName: "Eethal Trust — FCRA Designated Account",
@@ -527,6 +527,94 @@ export const SPONSORS = [
   { name: "Narmada Paper & Print", sector: "Education Partner", note: "Annual recycled notebook drive" },
   { name: "Prakriti Organic Farms", sector: "Garden Mentor", note: "Soil composting & seed training" },
   { name: "Maharashtra Rural Bank CSR", sector: "Community Grant", note: "Women's self-help micro-stipends" },
+];
+
+export const TESTIMONIALS = [
+  {
+    id: "test-1",
+    name: "Meena Sundaram",
+    nameTa: "மீனா சுந்தரம்",
+    initials: "MS",
+    accent: "#B35334",
+    role: "Monthly Meal Supporter",
+    roleTa: "மாதாந்திர உணவு ஆதரவாளர்",
+    location: "Chennai",
+    locationTa: "சென்னை",
+    since: "Since 2022",
+    sinceTa: "2022 முதல்",
+    quote:
+      "I share a small part of my salary each month. Knowing it puts a warm meal in front of a hungry child brings a peace nothing else can.",
+    quoteTa:
+      "என் சம்பளத்தில் ஒரு சின்னப் பகுதியை அனுப்புகிறேன். ஆனால் அந்தச் சின்ன உதவி ஒரு குழந்தையின் பசியைப் போக்கும்போது, மனசுக்குக் கிடைக்கும் நிம்மதிக்கு அளவே இல்லை.",
+  },
+  {
+    id: "test-2",
+    name: "Senthil Nathan",
+    nameTa: "செந்தில் நாதன்",
+    initials: "SN",
+    accent: "#2D5A45",
+    role: "Weekend Reading Mentor",
+    roleTa: "வார இறுதி வாசிப்பு வழிகாட்டி",
+    location: "Madurai",
+    locationTa: "மதுரை",
+    since: "3 years with us",
+    sinceTa: "3 ஆண்டுகளாக",
+    quote:
+      "Reading stories with the children on Saturdays never feels like work. Their laughter wipes away an entire week's tiredness.",
+    quoteTa:
+      "சனிக்கிழமைகளில் குழந்தைகளோடு கதை படிப்பது எனக்கு வேலை இல்லை, எனக்குப் பிடித்த நேரம். அவர்களின் சிரிப்பு என் வாரச் சோர்வையே போக்கிவிடும்.",
+  },
+  {
+    id: "test-3",
+    name: "Kavitha Rajan",
+    nameTa: "கவிதா ராஜன்",
+    initials: "KR",
+    accent: "#C28725",
+    role: "Educator & Regular Donor",
+    roleTa: "ஆசிரியர் & தொடர்ந்து உதவுபவர்",
+    location: "Wardha",
+    locationTa: "வர்தா",
+    since: "Since 2021",
+    sinceTa: "2021 முதல்",
+    quote:
+      "You can see openly where every single rupee goes. That honesty makes giving here feel completely effortless and personal.",
+    quoteTa:
+      "ஒவ்வொரு ரூபாயும் எங்கே போகிறது என்பதை வெளிப்படையாகப் பார்க்க முடிகிறது. நம்பிக்கையோடு கொடுக்க இங்கே யோசிக்கவே தேவையில்லை.",
+  },
+  {
+    id: "test-4",
+    name: "Arvind & Priya Kulkarni",
+    nameTa: "அரவிந்த் & பிரியா குல்கர்னி",
+    initials: "PK",
+    accent: "#4B7B7E",
+    role: "Family Supporters",
+    roleTa: "குடும்ப ஆதரவாளர்கள்",
+    location: "Pune",
+    locationTa: "புனே",
+    since: "Since 2023",
+    sinceTa: "2023 முதல்",
+    quote:
+      "Instead of loud birthday parties, we sponsor lunch at the courtyard each year. It has become our family's favorite tradition.",
+    quoteTa:
+      "குழந்தையின் பிறந்தநாளுக்கு ஆடம்பரம் செய்வதற்குப் பதில் இங்கே மதிய உணவு வழங்குகிறோம். இந்தச் சின்னப் பழக்கம் எங்கள் குடும்பத்தையே அன்போடு இணைக்கிறது.",
+  },
+  {
+    id: "test-5",
+    name: "Lakshmi Ammal",
+    nameTa: "லட்சுமி அம்மாள்",
+    initials: "LA",
+    accent: "#8A4A33",
+    role: "Mothers' Garden Collective",
+    roleTa: "தாய்மார்கள் தோட்டக் குழு",
+    location: "Sevagram",
+    locationTa: "சேவாகிராம்",
+    since: "4 years with us",
+    sinceTa: "4 ஆண்டுகளாக",
+    quote:
+      "The garden gave us more than steady income—it gave us dignity and hope. Our children now walk to class with bright smiles.",
+    quoteTa:
+      "இந்தத் தோட்டம் எங்களுக்கு வருமானம் மட்டும் தரலை, சுயமரியாதையையும் நம்பிக்கையையும் கொடுத்திருக்கு. எங்க குழந்தைகள் இப்போ சந்தோஷமா படிக்கிறாங்க.",
+  },
 ];
 
 export const PROGRAMS = [

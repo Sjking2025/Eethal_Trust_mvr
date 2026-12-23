@@ -6,6 +6,7 @@ import { fetchPublicSponsors, fetchPublicVouchers } from "../lib/trustStore";
 import { exportCsrAnnualReportPdf } from "../lib/ledgerExport";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { SponsorMarquee } from "../components/SponsorMarquee";
+import { TestimonialCarousel } from "../components/TestimonialCarousel";
 import { useToast } from "../components/Shell";
 import {
   BotanicalArc,
@@ -140,6 +141,23 @@ export function SponsorsPage() {
               </Link>
             </div>
           </RevealBlock>
+        </div>
+      </section>
+
+      <section className="band band-celadon" aria-label={lang === "ta" ? "ஆதரவாளர்களின் கதைகள்" : "Supporter stories"}>
+        <div className="container">
+          <RevealBlock style={{ marginBottom: 28 }}>
+            <div className="flex-row" style={{ gap: 12 }}>
+              <span className="kicker kicker-accent">
+                {lang === "ta" ? "மனதிலிருந்து வரும் வார்த்தைகள்" : "From Our Regular Supporters"}
+              </span>
+              <BotanicalArc />
+            </div>
+            <h2 className="h-section mt-3">
+              {lang === "ta" ? "அன்பின் சின்னச் சாட்சிகள்" : "Stories of kindness that stay"}
+            </h2>
+          </RevealBlock>
+          <TestimonialCarousel />
         </div>
       </section>
     </main>

@@ -1,0 +1,168 @@
+import { relations } from "drizzle-orm";
+import {
+  integer,
+  numeric,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  uid: text("uid").notNull().unique(), // Firebase Auth UID
+  email: text("email").notNull(),
+  displayName: text("display_name").notNull().default(""),
+  role: text("role").notNull().default("user"), // 'user' | 'staff' | 'admin'
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const vouchers = pgTable("vouchers", {
+  id: serial("id").primaryKey(),
+  voucherCode: text("voucher_code").notNull().unique(),
+  date: text("date").notNull(), // YYYY-MM-DD
+  category: text("category").notNull(), // 'nutrition' | 'education' | 'community' | 'health' | 'operations'
+  particulars: text("particulars").notNull(),
+  particularsTa: text("particulars_ta").notNull().default(""),
+  recipient: text("recipient").notNull(),
+  mode: text("mode").notNull(),
+  amountInr: numeric("amount_inr", { precision: 12, scale: 2 }).notNull(),
+  status: text("status").notNull().default("Settled"), // 'Settled' | 'Audited' | 'In Progress'
+  createdByUserId: integer("created_by_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const sponsors = pgTable("sponsors", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  nameTa: text("name_ta").notNull().default(""),
+  sector: text("sector").notNull(),
+  note: text("note").notNull(),
+  website: text("website").notNull().default(""),
+  displayOrder: integer("display_order").notNull().default(10),
+  createdByUserId: integer("created_by_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const mediaItems = pgTable("media_items", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull().unique(),
+  titleTa: text("title_ta").notNull().default(""),
+  type: text("type").notNull().default("photo"), // 'photo' | 'video'
+  category: text("category").notNull().default("education"),
+  caption: text("caption").notNull().default(""),
+  captionTa: text("caption_ta").notNull().default(""),
+  location: text("location").notNull().default("Trust Campus"),
+  dateLabel: text("date_label").notNull().default(""),
+  duration: text("duration").notNull().default(""),
+  imageUrl: text("image_url").notNull().default("preset:hero"),
+  createdByUserId: integer("created_by_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const socialPosts = pgTable("social_posts", {
+  id: serial("id").primaryKey(),
+  externalKey: text("external_key").notNull().unique(),
+  platform: text("platform").notNull(), // 'Instagram' | 'YouTube' | 'LinkedIn' | 'Facebook'
+  handle: text("handle").notNull().default("@eethaltrust"),
+  excerpt: text("excerpt").notNull(),
+  excerptTa: text("excerpt_ta").notNull().default(""),
+  timeLabel: text("time_label").notNull().default("Today"),
+  metric: text("metric").notNull().default(""),
+  postUrl: text("post_url").notNull().default(""),
+  imageUrl: text("image_url").notNull().default("preset:hero"),
+  displayOrder: integer("display_order").notNull().default(10),
+  createdByUserId: integer("created_by_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const testimonials = pgTable("testimonials", {
+  id: serial("id").primaryKey(),
+  externalKey: text("external_key").notNull().unique(),
+  name: text("name").notNull(),
+  nameTa: text("name_ta").notNull().default(""),
+  initials: text("initials").notNull().default("ET"),
+  accent: text("accent").notNull().default("#2D5A45"),
+  role: text("role").notNull(),
+  roleTa: text("role_ta").notNull().default(""),
+  location: text("location").notNull(),
+  locationTa: text("location_ta").notNull().default(""),
+  since: text("since").notNull(),
+  sinceTa: text("since_ta").notNull().default(""),
+  quote: text("quote").notNull(),
+  quoteTa: text("quote_ta").notNull().default(""),
+  displayOrder: integer("display_order").notNull().default(10),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const donations = pgTable("donations", {
+  id: serial("id").primaryKey(),
+  receiptNo: text("receipt_no").notNull().unique(),
+  paymentRef: text("payment_ref").notNull(),
+  ownerUserId: integer("owner_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  donorName: text("donor_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  pan: text("pan").notNull().default(""),
+  city: text("city").notNull().default(""),
+  currency: text("currency").notNull().default("INR"), // 'INR' | 'USD'
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  frequency: text("frequency").notNull().default("once"), // 'once' | 'monthly'
+  fundId: text("fund_id").notNull().default("general"),
+  fundLabel: text("fund_label").notNull(),
+  modeLabel: text("mode_label").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const enquiries = pgTable("enquiries", {
+  id: serial("id").primaryKey(),
+  ticketId: text("ticket_id").notNull().unique(),
+  ownerUserId: integer("owner_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull().default(""),
+  topic: text("topic").notNull(),
+  message: text("message").notNull(),
+  status: text("status").notNull().default("Open"), // 'Open' | 'Replied' | 'Closed'
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const usersRelations = relations(users, ({ many }) => ({
+  donations: many(donations),
+  enquiries: many(enquiries),
+  vouchers: many(vouchers),
+  sponsors: many(sponsors),
+  mediaItems: many(mediaItems),
+  socialPosts: many(socialPosts),
+}));
+
+export const donationsRelations = relations(donations, ({ one }) => ({
+  owner: one(users, { fields: [donations.ownerUserId], references: [users.id] }),
+}));
+
+export const enquiriesRelations = relations(enquiries, ({ one }) => ({
+  owner: one(users, { fields: [enquiries.ownerUserId], references: [users.id] }),
+}));
+
+export const vouchersRelations = relations(vouchers, ({ one }) => ({
+  creator: one(users, { fields: [vouchers.createdByUserId], references: [users.id] }),
+}));

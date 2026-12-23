@@ -49,13 +49,116 @@ export function numberToWordsUsd(num) {
   return parts.join(" ");
 }
 
+function normalizeCommonUnicode(raw) {
+  return String(raw ?? "")
+    .replace(/\u20B9/g, "Rs. ")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2026/g, "...")
+    .replace(/[\u2010\u2011\u2012]/g, "-")
+    .replace(/\u2192/g, "->")
+    .replace(/\u00A0/g, " ");
+}
+
+function canEncodeWinAnsi(text, font) {
+  try {
+    font.encodeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function stripNonWinAnsi(text, font) {
+  let out = "";
+  for (const ch of text) {
+    if (canEncodeWinAnsi(ch, font)) out += ch;
+  }
+  return out.trim() || "-";
+}
+
+async function drawUnicodeTextAsPng(doc, page, text, { x, y, size, color, bold = false, maxWidth = 290 }) {
+  if (typeof document === "undefined") return false;
+  const scale = 3;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  const fontSpec = `${bold ? "600" : "400"} ${size * scale}px "Noto Sans Tamil", "Noto Serif Tamil", "DM Sans Variable", "DM Sans", sans-serif`;
+  ctx.font = fontSpec;
+  const measured = ctx.measureText(text);
+  const drawW = Math.min(maxWidth, Math.max(12, Math.ceil(measured.width / scale) + 6));
+  const drawH = Math.max(14, Math.ceil(size * 1.55));
+  canvas.width = Math.round(drawW * scale);
+  canvas.height = Math.round(drawH * scale);
+  ctx.font = fontSpec;
+  ctx.textBaseline = "middle";
+  const r = Math.round((color?.red ?? 0.118) * 255);
+  const g = Math.round((color?.green ?? 0.208) * 255);
+  const b = Math.round((color?.blue ?? 0.169) * 255);
+  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+  ctx.fillText(text, 0, canvas.height / 2, canvas.width);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  const base64 = dataUrl.split(",")[1] || "";
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  const pngImage = await doc.embedPng(bytes);
+  page.drawImage(pngImage, {
+    x,
+    y: y - size * 0.42,
+    width: drawW,
+    height: drawH,
+  });
+  return true;
+}
+
+async function drawSafeText(doc, page, rawText, options) {
+  const cleaned = normalizeCommonUnicode(rawText);
+  if (!cleaned) return;
+  const { font, size = 10, x, y, color, maxWidth = 295 } = options;
+  if (canEncodeWinAnsi(cleaned, font)) {
+    page.drawText(cleaned, { x, y, size, font, color });
+    return;
+  }
+  const bold = /bold/i.test(font?.name || "");
+  const drew = await drawUnicodeTextAsPng(doc, page, cleaned, {
+    x,
+    y,
+    size,
+    color,
+    bold,
+    maxWidth,
+  });
+  if (!drew) {
+    page.drawText(stripNonWinAnsi(cleaned, font), { x, y, size, font, color });
+  }
+}
+
 /**
  * Generates and downloads a formal A4 80G Donation Receipt PDF using pdf-lib.
  */
-export async function download80GReceiptPdf(donation) {
+export async function download80GReceiptPdf(donation = {}) {
+  const receiptNo = String(donation.receiptNo || "ET-RECEIPT");
+  const dateFormatted =
+    donation.dateFormatted ||
+    new Date().toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  const amountNum = Math.max(0, Number(donation.amount) || 0);
+  const isUsd = donation.currency === "USD";
+  const donorName = String(donation.donorName || "Donor");
+  const paymentRef = String(donation.paymentRef || "DIRECT-TXN");
+  const fundLabel = String(donation.fundLabel || "Where Needed Most");
+  const modeLabel = String(donation.modeLabel || "Direct Contribution");
+
   const doc = await PDFDocument.create();
-  doc.setTitle(`80G Receipt ${donation.receiptNo} — ${TRUST.name}`);
-  doc.setAuthor(TRUST.name);
+  doc.setTitle(normalizeCommonUnicode(`80G Receipt ${receiptNo} — ${TRUST.name}`));
+  doc.setAuthor(normalizeCommonUnicode(TRUST.name));
 
   const page = doc.addPage([595.28, 841.89]); // A4
   const { width, height } = page.getSize();
@@ -69,7 +172,7 @@ export async function download80GReceiptPdf(donation) {
   const frenchGreen = rgb(0.91, 0.937, 0.898);
   const ivory = rgb(0.973, 0.969, 0.949);
   const forest = rgb(0.118, 0.208, 0.169);
-  const muted = rgb(0.32, 0.40, 0.36);
+  const muted = rgb(0.32, 0.4, 0.36);
   const terracotta = rgb(0.702, 0.325, 0.204);
   const ochre = rgb(0.761, 0.529, 0.145);
   const rule = rgb(0.78, 0.82, 0.77);
@@ -90,28 +193,28 @@ export async function download80GReceiptPdf(donation) {
   page.drawRectangle({ x: 28, y: height - 38, width: width - 56, height: 10, color: terracotta });
 
   // Header block
-  page.drawText("EETHAL TRUST", {
+  await drawSafeText(doc, page, "EETHAL TRUST", {
     x: 52,
     y: height - 86,
     size: 26,
     font: serifBold,
     color: forest,
   });
-  page.drawText("Children's Education, Nutrition & Community Welfare", {
+  await drawSafeText(doc, page, "Children's Education, Nutrition & Community Welfare", {
     x: 52,
     y: height - 106,
     size: 11,
     font: serifItalic,
     color: muted,
   });
-  page.drawText(TRUST.address, {
+  await drawSafeText(doc, page, TRUST.address, {
     x: 52,
     y: height - 124,
     size: 8.5,
     font: sans,
     color: muted,
   });
-  page.drawText(`Helpline: ${TRUST.helpline}  |  ${TRUST.email}`, {
+  await drawSafeText(doc, page, `Helpline: ${TRUST.helpline}  |  ${TRUST.email}`, {
     x: 52,
     y: height - 137,
     size: 8.5,
@@ -120,11 +223,11 @@ export async function download80GReceiptPdf(donation) {
   });
 
   // Registration summary on right
-  page.drawText("TRUST REG. NO.", { x: 405, y: height - 76, size: 7.5, font: sansBold, color: muted });
-  page.drawText(TRUST.regNumber, { x: 405, y: height - 88, size: 8.5, font: sans, color: forest });
-  page.drawText("PAN / 12A / 80G(5)(vi)", { x: 405, y: height - 106, size: 7.5, font: sansBold, color: muted });
-  page.drawText(TRUST.pan, { x: 405, y: height - 118, size: 8.5, font: sans, color: forest });
-  page.drawText(TRUST.cert80G, { x: 405, y: height - 131, size: 8, font: sans, color: forest });
+  await drawSafeText(doc, page, "TRUST REG. NO.", { x: 405, y: height - 76, size: 7.5, font: sansBold, color: muted });
+  await drawSafeText(doc, page, TRUST.regNumber, { x: 405, y: height - 88, size: 8.5, font: sans, color: forest });
+  await drawSafeText(doc, page, "PAN / 12A / 80G(5)(vi)", { x: 405, y: height - 106, size: 7.5, font: sansBold, color: muted });
+  await drawSafeText(doc, page, TRUST.pan, { x: 405, y: height - 118, size: 8.5, font: sans, color: forest });
+  await drawSafeText(doc, page, TRUST.cert80G, { x: 405, y: height - 131, size: 8, font: sans, color: forest });
 
   page.drawLine({
     start: { x: 52, y: height - 156 },
@@ -134,9 +237,10 @@ export async function download80GReceiptPdf(donation) {
   });
 
   // Document title
-  const isUsd = donation.currency === "USD";
-  page.drawText(
-    isUsd ? "DONATION ACKNOWLEDGMENT (FCRA DEMO)" : "DONATION RECEIPT — SECTION 80G CERTIFICATE",
+  await drawSafeText(
+    doc,
+    page,
+    isUsd ? "DONATION ACKNOWLEDGMENT (FCRA)" : "DONATION RECEIPT — SECTION 80G CERTIFICATE",
     {
       x: 52,
       y: height - 186,
@@ -145,13 +249,18 @@ export async function download80GReceiptPdf(donation) {
       color: terracotta,
     }
   );
-  page.drawText("SAMPLE PROTOTYPE RECEIPT — Not valid for live Income Tax filing until trust credentials are supplied.", {
-    x: 52,
-    y: height - 203,
-    size: 8.5,
-    font: serifItalic,
-    color: muted,
-  });
+  await drawSafeText(
+    doc,
+    page,
+    "SAMPLE PROTOTYPE RECEIPT — Not valid for live Income Tax filing until trust credentials are supplied.",
+    {
+      x: 52,
+      y: height - 203,
+      size: 8.5,
+      font: serifItalic,
+      color: muted,
+    }
+  );
 
   // Receipt Meta Box
   page.drawRectangle({
@@ -164,30 +273,38 @@ export async function download80GReceiptPdf(donation) {
     borderWidth: 0.6,
   });
 
-  page.drawText("RECEIPT NUMBER", { x: 66, y: height - 237, size: 7.5, font: sansBold, color: muted });
-  page.drawText(donation.receiptNo, { x: 66, y: height - 253, size: 11, font: sansBold, color: forest });
+  await drawSafeText(doc, page, "RECEIPT NUMBER", { x: 66, y: height - 237, size: 7.5, font: sansBold, color: muted });
+  await drawSafeText(doc, page, receiptNo, { x: 66, y: height - 253, size: 11, font: sansBold, color: forest, maxWidth: 165 });
 
-  page.drawText("DATE OF RECEIPT", { x: 245, y: height - 237, size: 7.5, font: sansBold, color: muted });
-  page.drawText(donation.dateFormatted, { x: 245, y: height - 253, size: 11, font: sans, color: forest });
+  await drawSafeText(doc, page, "DATE OF RECEIPT", { x: 245, y: height - 237, size: 7.5, font: sansBold, color: muted });
+  await drawSafeText(doc, page, dateFormatted, { x: 245, y: height - 253, size: 11, font: sans, color: forest, maxWidth: 145 });
 
-  page.drawText("PAYMENT REFERENCE", { x: 405, y: height - 237, size: 7.5, font: sansBold, color: muted });
-  page.drawText(donation.paymentRef || "DEMO-TXN", { x: 405, y: height - 253, size: 10.5, font: sans, color: forest });
+  await drawSafeText(doc, page, "PAYMENT REFERENCE", { x: 405, y: height - 237, size: 7.5, font: sansBold, color: muted });
+  await drawSafeText(doc, page, paymentRef, { x: 405, y: height - 253, size: 10.5, font: sans, color: forest, maxWidth: 130 });
 
   // Donor & Gift Details Table
+  const contactLine = [donation.email, donation.phone].filter(Boolean).join("  |  ") || "Not provided";
   const rows = [
-    ["Received With Thanks From", donation.donorName],
-    ["Donor PAN (for Form 10BD/10BE)", donation.pan ? donation.pan.toUpperCase() : "Not provided"],
-    ["Email / WhatsApp Contact", `${donation.email}  |  ${donation.phone}`],
+    ["Received With Thanks From", donorName],
+    ["Donor PAN (for Form 10BD/10BE)", donation.pan ? String(donation.pan).toUpperCase() : "Not provided"],
+    ["Email / WhatsApp Contact", contactLine],
     ["Donor Location", donation.city || (isUsd ? "International Donor" : "India")],
-    ["Designated Fund Purpose", donation.fundLabel],
+    ["Designated Fund Purpose", fundLabel],
     ["Contribution Frequency", donation.frequency === "monthly" ? "Monthly Pledge" : "One-Time Contribution"],
-    ["Payment Rail / Mode", donation.modeLabel],
+    ["Payment Rail / Mode", modeLabel],
   ];
 
   let y = height - 306;
   for (const [label, value] of rows) {
-    page.drawText(label, { x: 52, y, size: 9.5, font: sansBold, color: muted });
-    page.drawText(String(value).slice(0, 58), { x: 240, y, size: 10, font: sans, color: forest });
+    await drawSafeText(doc, page, label, { x: 52, y, size: 9.5, font: sansBold, color: muted, maxWidth: 180 });
+    await drawSafeText(doc, page, String(value).slice(0, 62), {
+      x: 240,
+      y,
+      size: 10,
+      font: sans,
+      color: forest,
+      maxWidth: 300,
+    });
     page.drawLine({
       start: { x: 52, y: y - 10 },
       end: { x: width - 52, y: y - 10 },
@@ -199,11 +316,11 @@ export async function download80GReceiptPdf(donation) {
 
   // Highlighted Amount Box
   const amountWords = isUsd
-    ? `US Dollars ${numberToWordsUsd(donation.amount)} Only`
-    : `Indian Rupees ${numberToWordsIndian(donation.amount)} Only`;
+    ? `US Dollars ${numberToWordsUsd(amountNum)} Only`
+    : `Indian Rupees ${numberToWordsIndian(amountNum)} Only`;
   const amountNumeric = isUsd
-    ? `USD ${Number(donation.amount).toLocaleString("en-US")}`
-    : `INR ${Number(donation.amount).toLocaleString("en-IN")}/-`;
+    ? `USD ${amountNum.toLocaleString("en-US")}`
+    : `INR ${amountNum.toLocaleString("en-IN")}/-`;
 
   page.drawRectangle({
     x: 52,
@@ -214,13 +331,15 @@ export async function download80GReceiptPdf(donation) {
     borderColor: ochre,
     borderWidth: 0.8,
   });
-  page.drawText("AMOUNT RECEIVED", { x: 66, y: y - 18, size: 8, font: sansBold, color: rgb(0.56, 0.376, 0.07) });
-  page.drawText(amountNumeric, { x: 66, y: y - 41, size: 20, font: serifBold, color: forest });
-  page.drawText(amountWords.slice(0, 68), { x: 235, y: y - 37, size: 9.5, font: serifItalic, color: forest });
+  await drawSafeText(doc, page, "AMOUNT RECEIVED", { x: 66, y: y - 18, size: 8, font: sansBold, color: rgb(0.56, 0.376, 0.07) });
+  await drawSafeText(doc, page, amountNumeric, { x: 66, y: y - 41, size: 20, font: serifBold, color: forest, maxWidth: 165 });
+  await drawSafeText(doc, page, amountWords.slice(0, 68), { x: 235, y: y - 37, size: 9.5, font: serifItalic, color: forest, maxWidth: 295 });
 
   // Tax Exemption Statement
   y -= 104;
-  page.drawText(
+  await drawSafeText(
+    doc,
+    page,
     isUsd ? "FCRA Compliance Notice" : "Income Tax Exemption Notice (Section 80G)",
     { x: 52, y, size: 10, font: sansBold, color: forest }
   );
@@ -238,13 +357,13 @@ export async function download80GReceiptPdf(donation) {
       ];
   let ly = y - 18;
   for (const line of taxLines) {
-    page.drawText(line, { x: 52, y: ly, size: 8.8, font: sans, color: muted });
+    await drawSafeText(doc, page, line, { x: 52, y: ly, size: 8.8, font: sans, color: muted, maxWidth: width - 104 });
     ly -= 14;
   }
 
   // Transparent allocation breakdown
   ly -= 18;
-  page.drawText("Where This Contribution Goes (Audited FY 2025–26 Split)", {
+  await drawSafeText(doc, page, "Where This Contribution Goes (Audited FY 2025–26 Split)", {
     x: 52,
     y: ly,
     size: 9.5,
@@ -260,12 +379,18 @@ export async function download80GReceiptPdf(donation) {
   ];
   let sy = ly - 20;
   for (const [label, ratio] of splits) {
-    const val = Math.round(donation.amount * ratio);
+    const val = Math.round(amountNum * ratio);
     const valStr = isUsd ? `$${val.toLocaleString("en-US")}` : `INR ${val.toLocaleString("en-IN")}`;
-    page.drawText(`${label} (${Math.round(ratio * 100)}%)`, { x: 52, y: sy, size: 8.5, font: sans, color: forest });
+    await drawSafeText(doc, page, `${label} (${Math.round(ratio * 100)}%)`, {
+      x: 52,
+      y: sy,
+      size: 8.5,
+      font: sans,
+      color: forest,
+    });
     page.drawRectangle({ x: 250, y: sy - 1, width: 170, height: 6, color: frenchGreen });
     page.drawRectangle({ x: 250, y: sy - 1, width: 170 * ratio, height: 6, color: terracotta });
-    page.drawText(valStr, { x: 438, y: sy, size: 8.5, font: sansBold, color: forest });
+    await drawSafeText(doc, page, valStr, { x: 438, y: sy, size: 8.5, font: sansBold, color: forest });
     sy -= 16;
   }
 
@@ -277,14 +402,14 @@ export async function download80GReceiptPdf(donation) {
     thickness: 0.6,
     color: rule,
   });
-  page.drawText("Digitally generated official donation receipt.", {
+  await drawSafeText(doc, page, "Digitally generated official donation receipt.", {
     x: 52,
     y: sigY + 24,
     size: 8.5,
     font: sans,
     color: muted,
   });
-  page.drawText("Issued by Eethal Trust · Wardha, Maharashtra.", {
+  await drawSafeText(doc, page, "Issued by Eethal Trust · Madipakam Bazar, Indian Bank.", {
     x: 52,
     y: sigY + 11,
     size: 8.5,
@@ -293,12 +418,14 @@ export async function download80GReceiptPdf(donation) {
   });
 
   // Right signatory line
-  page.drawText("For Eethal Trust", { x: 392, y: sigY + 28, size: 9.5, font: serifBold, color: forest });
-  page.drawText("Authorized Trustee / Signatory", { x: 392, y: sigY - 4, size: 8.5, font: sans, color: muted });
+  await drawSafeText(doc, page, "For Eethal Trust", { x: 392, y: sigY + 28, size: 9.5, font: serifBold, color: forest });
+  await drawSafeText(doc, page, "Authorized Trustee / Signatory", { x: 392, y: sigY - 4, size: 8.5, font: sans, color: muted });
   page.drawLine({ start: { x: 392, y: sigY + 8 }, end: { x: 530, y: sigY + 8 }, thickness: 0.7, color: forest });
 
   // Subtle bottom line
-  page.drawText(
+  await drawSafeText(
+    doc,
+    page,
     "This is a computer-generated receipt issued under Section 80G · Form 10BE filed annually with CBDT.",
     { x: 52, y: 42, size: 7.5, font: sans, color: muted }
   );
@@ -306,11 +433,13 @@ export async function download80GReceiptPdf(donation) {
   const bytes = await doc.save();
   const blob = new Blob([bytes], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
+  const safeNo = receiptNo.replace(/[^a-zA-Z0-9_-]/g, "-");
   const link = document.createElement("a");
   link.href = url;
-  link.download = `Eethal-Trust-80G-Receipt-${donation.receiptNo.replaceAll("/", "-")}.pdf`;
+  link.download = `Eethal-Trust-80G-Receipt-${safeNo}.pdf`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 25000);
 }
+

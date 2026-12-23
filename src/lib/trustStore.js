@@ -13,6 +13,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db, handleFirestoreError, OperationType } from "./firebase";
+import { apiJson } from "./apiClient";
 import { GALLERY_ITEMS, LEDGER_ENTRIES, MEDIA, SOCIAL_POSTS, SPONSORS } from "../data/trustData";
 
 function safeId(prefix) {
@@ -24,8 +25,28 @@ function clamp(str, max) {
   return String(str || "").trim().slice(0, max);
 }
 
+function normalizeSqlRow(row) {
+  return {
+    ...row,
+    docId: String(row.id ?? row.docId),
+    order: row.displayOrder ?? row.order ?? 10,
+  };
+}
+
+function isSqlNumericId(docId) {
+  return /^\d+$/.test(String(docId || ""));
+}
+
 // ── Public Read: Vouchers ──
 export async function fetchPublicVouchers() {
+  try {
+    const data = await apiJson("/api/public/vouchers");
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      return data.items.map(normalizeSqlRow);
+    }
+  } catch {
+    // Graceful fallback to Firestore
+  }
   const path = "vouchers";
   try {
     const q = query(collection(db, path), orderBy("date", "desc"), limit(100));
@@ -37,6 +58,15 @@ export async function fetchPublicVouchers() {
 }
 
 export async function createVoucher(payload, uid) {
+  try {
+    const data = await apiJson("/api/vouchers", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (data?.item) return normalizeSqlRow(data.item);
+  } catch {
+    // Fallback to Firestore
+  }
   const docId = safeId("vch");
   const path = `vouchers/${docId}`;
   const data = {
@@ -62,6 +92,13 @@ export async function createVoucher(payload, uid) {
 }
 
 export async function updateVoucher(docId, payload) {
+  if (isSqlNumericId(docId)) {
+    const data = await apiJson(`/api/vouchers/${docId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return data?.item ? normalizeSqlRow(data.item) : null;
+  }
   const path = `vouchers/${docId}`;
   const patch = {
     voucherCode: clamp(payload.voucherCode, 40).replace(/[^a-zA-Z0-9_-]/g, "-"),
@@ -83,6 +120,10 @@ export async function updateVoucher(docId, payload) {
 }
 
 export async function removeVoucher(docId) {
+  if (isSqlNumericId(docId)) {
+    await apiJson(`/api/vouchers/${docId}`, { method: "DELETE" });
+    return;
+  }
   const path = `vouchers/${docId}`;
   try {
     await deleteDoc(doc(db, "vouchers", docId));
@@ -93,6 +134,14 @@ export async function removeVoucher(docId) {
 
 // ── Public Read: Sponsors ──
 export async function fetchPublicSponsors() {
+  try {
+    const data = await apiJson("/api/public/sponsors");
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      return data.items.map(normalizeSqlRow);
+    }
+  } catch {
+    // Fallback to Firestore
+  }
   const path = "sponsors";
   try {
     const q = query(collection(db, path), orderBy("order", "asc"), limit(50));
@@ -104,6 +153,15 @@ export async function fetchPublicSponsors() {
 }
 
 export async function createSponsor(payload, uid) {
+  try {
+    const data = await apiJson("/api/sponsors", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (data?.item) return normalizeSqlRow(data.item);
+  } catch {
+    // Fallback to Firestore
+  }
   const docId = safeId("spn");
   const path = `sponsors/${docId}`;
   const data = {
@@ -126,6 +184,13 @@ export async function createSponsor(payload, uid) {
 }
 
 export async function updateSponsor(docId, payload) {
+  if (isSqlNumericId(docId)) {
+    const data = await apiJson(`/api/sponsors/${docId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return data?.item ? normalizeSqlRow(data.item) : null;
+  }
   const path = `sponsors/${docId}`;
   const patch = {
     name: clamp(payload.name, 120),
@@ -144,6 +209,10 @@ export async function updateSponsor(docId, payload) {
 }
 
 export async function removeSponsor(docId) {
+  if (isSqlNumericId(docId)) {
+    await apiJson(`/api/sponsors/${docId}`, { method: "DELETE" });
+    return;
+  }
   const path = `sponsors/${docId}`;
   try {
     await deleteDoc(doc(db, "sponsors", docId));
@@ -154,6 +223,14 @@ export async function removeSponsor(docId) {
 
 // ── Public Read: Media Items ──
 export async function fetchPublicMedia() {
+  try {
+    const data = await apiJson("/api/public/media");
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      return data.items.map(normalizeSqlRow);
+    }
+  } catch {
+    // Fallback to Firestore
+  }
   const path = "media_items";
   try {
     const q = query(collection(db, path), limit(60));
@@ -165,6 +242,15 @@ export async function fetchPublicMedia() {
 }
 
 export async function createMediaItem(payload, uid) {
+  try {
+    const data = await apiJson("/api/media", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (data?.item) return normalizeSqlRow(data.item);
+  } catch {
+    // Fallback to Firestore
+  }
   const docId = safeId("med");
   const path = `media_items/${docId}`;
   const data = {
@@ -193,6 +279,13 @@ export async function createMediaItem(payload, uid) {
 }
 
 export async function updateMediaItem(docId, payload) {
+  if (isSqlNumericId(docId)) {
+    const data = await apiJson(`/api/media/${docId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return data?.item ? normalizeSqlRow(data.item) : null;
+  }
   const path = `media_items/${docId}`;
   const patch = {
     title: clamp(payload.title, 140),
@@ -217,6 +310,10 @@ export async function updateMediaItem(docId, payload) {
 }
 
 export async function removeMediaItem(docId) {
+  if (isSqlNumericId(docId)) {
+    await apiJson(`/api/media/${docId}`, { method: "DELETE" });
+    return;
+  }
   const path = `media_items/${docId}`;
   try {
     await deleteDoc(doc(db, "media_items", docId));
@@ -236,6 +333,15 @@ export function resolveMediaSrc(imageUrl) {
 
 // ── Private Donations (Owner / Admin only) ──
 export async function saveDonationCloud(record, uid) {
+  try {
+    const data = await apiJson("/api/donations", {
+      method: "POST",
+      body: JSON.stringify(record),
+    });
+    if (data?.item) return normalizeSqlRow(data.item);
+  } catch {
+    // Fallback to Firestore
+  }
   const docId = safeId("don");
   const path = `donations/${docId}`;
   const data = {
@@ -264,6 +370,14 @@ export async function saveDonationCloud(record, uid) {
 }
 
 export async function fetchDonationsCloud(uid, isAdmin) {
+  try {
+    const data = await apiJson("/api/donations");
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      return data.items.map(normalizeSqlRow);
+    }
+  } catch {
+    // Fallback to Firestore
+  }
   const path = "donations";
   try {
     const q = isAdmin
@@ -278,6 +392,15 @@ export async function fetchDonationsCloud(uid, isAdmin) {
 
 // ── Private Enquiries (Owner / Admin only) ──
 export async function saveEnquiryCloud(record, uid) {
+  try {
+    const data = await apiJson("/api/enquiries", {
+      method: "POST",
+      body: JSON.stringify(record),
+    });
+    if (data?.item) return normalizeSqlRow(data.item);
+  } catch {
+    // Fallback to Firestore
+  }
   const docId = safeId("enq");
   const path = `enquiries/${docId}`;
   const data = {
@@ -301,6 +424,14 @@ export async function saveEnquiryCloud(record, uid) {
 }
 
 export async function fetchEnquiriesCloud(uid, isAdmin) {
+  try {
+    const data = await apiJson("/api/enquiries");
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      return data.items.map(normalizeSqlRow);
+    }
+  } catch {
+    // Fallback to Firestore
+  }
   const path = "enquiries";
   try {
     const q = isAdmin
@@ -314,6 +445,13 @@ export async function fetchEnquiriesCloud(uid, isAdmin) {
 }
 
 export async function updateEnquiryStatus(docId, status) {
+  if (isSqlNumericId(docId)) {
+    const data = await apiJson(`/api/enquiries/${docId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+    return data?.item ? normalizeSqlRow(data.item) : null;
+  }
   const path = `enquiries/${docId}`;
   try {
     await updateDoc(doc(db, "enquiries", docId), {
@@ -327,6 +465,14 @@ export async function updateEnquiryStatus(docId, status) {
 
 // ── Public Read: Social Feed Posts ──
 export async function fetchPublicSocialPosts() {
+  try {
+    const data = await apiJson("/api/public/social");
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      return data.items.map(normalizeSqlRow);
+    }
+  } catch {
+    // Fallback to Firestore
+  }
   const path = "social_posts";
   try {
     const q = query(collection(db, path), orderBy("order", "asc"), limit(40));
@@ -338,6 +484,15 @@ export async function fetchPublicSocialPosts() {
 }
 
 export async function createSocialPost(payload, uid) {
+  try {
+    const data = await apiJson("/api/social", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (data?.item) return normalizeSqlRow(data.item);
+  } catch {
+    // Fallback to Firestore
+  }
   const docId = safeId("soc");
   const path = `social_posts/${docId}`;
   const validPlatform = ["Instagram", "YouTube", "LinkedIn", "Facebook"].includes(payload.platform)
@@ -366,6 +521,13 @@ export async function createSocialPost(payload, uid) {
 }
 
 export async function updateSocialPost(docId, payload) {
+  if (isSqlNumericId(docId)) {
+    const data = await apiJson(`/api/social/${docId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return data?.item ? normalizeSqlRow(data.item) : null;
+  }
   const path = `social_posts/${docId}`;
   const validPlatform = ["Instagram", "YouTube", "LinkedIn", "Facebook"].includes(payload.platform)
     ? payload.platform
@@ -390,6 +552,10 @@ export async function updateSocialPost(docId, payload) {
 }
 
 export async function removeSocialPost(docId) {
+  if (isSqlNumericId(docId)) {
+    await apiJson(`/api/social/${docId}`, { method: "DELETE" });
+    return;
+  }
   const path = `social_posts/${docId}`;
   try {
     await deleteDoc(doc(db, "social_posts", docId));
@@ -400,6 +566,14 @@ export async function removeSocialPost(docId) {
 
 // ── Admin Team Management ──
 export async function fetchAdminsCloud() {
+  try {
+    const data = await apiJson("/api/admins");
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      return data.items.map(normalizeSqlRow);
+    }
+  } catch {
+    // Fallback to Firestore
+  }
   const path = "admins";
   try {
     const q = query(collection(db, path), limit(50));
@@ -411,6 +585,15 @@ export async function fetchAdminsCloud() {
 }
 
 export async function addAdminCloud(payload, addedByUid) {
+  try {
+    const data = await apiJson("/api/admins", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (data?.item) return normalizeSqlRow(data.item);
+  } catch {
+    // Fallback to Firestore
+  }
   const cleanEmail = clamp(payload.email, 160).toLowerCase();
   const path = `admins/${cleanEmail}`;
   const data = {
@@ -430,6 +613,13 @@ export async function addAdminCloud(payload, addedByUid) {
 }
 
 export async function updateAdminCloud(docId, payload) {
+  if (isSqlNumericId(docId)) {
+    const data = await apiJson(`/api/admins/${docId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return data?.item ? normalizeSqlRow(data.item) : null;
+  }
   const path = `admins/${docId}`;
   const patch = {
     displayName: clamp(payload.displayName, 120),
@@ -444,6 +634,10 @@ export async function updateAdminCloud(docId, payload) {
 }
 
 export async function removeAdminCloud(docId) {
+  if (isSqlNumericId(docId)) {
+    await apiJson(`/api/admins/${docId}`, { method: "DELETE" });
+    return;
+  }
   const path = `admins/${docId}`;
   try {
     await deleteDoc(doc(db, "admins", docId));
