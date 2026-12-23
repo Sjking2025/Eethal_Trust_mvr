@@ -17,6 +17,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
+import { EditorialSelect } from "../components/EditorialSelect";
 
 const TOPICS = [
   "General Enquiry",
@@ -150,11 +151,15 @@ export function ContactPage() {
   }
 
   async function handleSignIn() {
-    try {
-      await signInGoogle();
+    const res = await signInGoogle();
+    if (res?.ok) {
       showToast("Signed in — enquiries will sync with Staff CMS");
-    } catch {
+    } else if (res?.status === "blocked") {
+      showToast("Popup blocked — please allow popups to sign in");
+    } else if (res?.status === "cancelled") {
       showToast("Sign-in cancelled");
+    } else {
+      showToast(res?.message || "Unable to sign in right now");
     }
   }
 
@@ -320,16 +325,13 @@ export function ContactPage() {
                 </div>
                 <div className="field-group">
                   <label htmlFor="enq-topic" className="field-label">Topic</label>
-                  <select
+                  <EditorialSelect
                     id="enq-topic"
-                    className="select"
                     value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
-                  >
-                    {TOPICS.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
+                    onChange={setTopic}
+                    options={TOPICS.map((item) => ({ value: item, label: item }))}
+                    ariaLabel="Topic"
+                  />
                 </div>
               </div>
 

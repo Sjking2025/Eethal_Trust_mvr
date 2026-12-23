@@ -179,9 +179,11 @@ export function EditorialRuleDraw({ className = "", style, color }) {
  */
 export function CountUpNumber({ value, className = "" }) {
   const ref = useRef(null);
+  const animatedForRef = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
   const raw = String(value);
   const match = raw.match(/^([^\d]*)([\d,]+(?:\.\d+)?)(.*)$/);
+  const hasMatch = Boolean(match);
   const prefix = match ? match[1] : "";
   const numericStr = match ? match[2] : "0";
   const suffix = match ? match[3] : "";
@@ -191,14 +193,18 @@ export function CountUpNumber({ value, className = "" }) {
   const [display, setDisplay] = useState(raw);
 
   useEffect(() => {
-    if (!inView || !match) return;
+    if (!inView || !hasMatch) return;
+    if (animatedForRef.current === raw) return;
+    animatedForRef.current = raw;
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setDisplay(raw);
       return;
     }
+
     let frame = 0;
     const start = performance.now();
-    const duration = 1250;
+    const duration = 1150;
 
     const tick = (now) => {
       const elapsed = Math.min(1, (now - start) / duration);
@@ -216,7 +222,7 @@ export function CountUpNumber({ value, className = "" }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [inView, raw, target, hasComma, prefix, suffix, match]);
+  }, [inView, raw, hasMatch, target, hasComma, prefix, suffix]);
 
   return (
     <span ref={ref} className={`tabular ${className}`}>

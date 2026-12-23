@@ -58,7 +58,27 @@ export function AuthProvider({ children }) {
   }, []);
 
   async function signInGoogle() {
-    await signInWithPopup(auth, googleProvider);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      return { ok: true, status: "signed_in" };
+    } catch (err) {
+      const code = err?.code || "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return { ok: false, status: "cancelled", message: "Sign-in cancelled." };
+      }
+      if (code === "auth/popup-blocked") {
+        return {
+          ok: false,
+          status: "blocked",
+          message: "Sign-in popup was blocked by your browser. Please allow popups and try again.",
+        };
+      }
+      return {
+        ok: false,
+        status: "error",
+        message: "Unable to sign in right now. Please try again.",
+      };
+    }
   }
 
   async function signOutUser() {

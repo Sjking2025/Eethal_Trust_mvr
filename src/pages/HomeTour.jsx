@@ -32,6 +32,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [activeStop, setActiveStop] = useState("gate");
   const [simAmount, setSimAmount] = useState(3500);
+  const [simDragging, setSimDragging] = useState(false);
   const [socialFeed, setSocialFeed] = useState(SOCIAL_POSTS);
   const smoothRail = useSpring(Math.max(0.02, rail.pct / 100), {
     stiffness: 160,
@@ -138,6 +139,32 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
           </AnimatePresence>
           <div className="tour-hero-scrim" aria-hidden="true" />
 
+          {/* Hero slideshow edge-pinned prev/next buttons */}
+          <div className="hero-edge-arrow hero-edge-prev">
+            <motion.button
+              type="button"
+              className="circle-btn hero-carousel-btn"
+              aria-label="Previous campus scene"
+              whileHover={{ scale: 1.07 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => setSlideIdx((slideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+            >
+              <ArrowLeft size={19} />
+            </motion.button>
+          </div>
+          <div className="hero-edge-arrow hero-edge-next">
+            <motion.button
+              type="button"
+              className="circle-btn hero-carousel-btn"
+              aria-label="Next campus scene"
+              whileHover={{ scale: 1.07 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => setSlideIdx((slideIdx + 1) % HERO_SLIDES.length)}
+            >
+              <ArrowRight size={19} />
+            </motion.button>
+          </div>
+
           <div className="tour-hero-content">
             <div>
               <motion.div
@@ -211,28 +238,6 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                   <span>{HERO_SLIDES[slideIdx].caption}</span>
                 </motion.div>
               </AnimatePresence>
-              <div className="slide-btns">
-                <motion.button
-                  type="button"
-                  className="circle-btn"
-                  aria-label="Previous campus scene"
-                  whileHover={{ scale: 1.06 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => setSlideIdx((slideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
-                >
-                  <ArrowLeft size={18} />
-                </motion.button>
-                <motion.button
-                  type="button"
-                  className="circle-btn"
-                  aria-label="Next campus scene"
-                  whileHover={{ scale: 1.06 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => setSlideIdx((slideIdx + 1) % HERO_SLIDES.length)}
-                >
-                  <ArrowRight size={18} />
-                </motion.button>
-              </div>
             </motion.div>
           </div>
         </section>
@@ -445,28 +450,46 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
               <p className="prose-body">{t.home.fundsBody}</p>
 
               <div className="surface-soft">
-                <div className="flex-between">
+                <div className="flex-between" style={{ gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
                   <label htmlFor="home-sim-range" className="field-label">
                     {t.home.simLabel}
                   </label>
-                  <span className="font-display tabular" style={{ fontSize: 30, fontWeight: 700 }}>
+                  <span
+                    className={`range-value-live${simDragging ? " is-dragging" : ""}`}
+                    style={{ fontSize: 30 }}
+                  >
                     {formatInr(simAmount)}
                   </span>
                 </div>
-                <input
-                  id="home-sim-range"
-                  type="range"
-                  min="500"
-                  max="50000"
-                  step="500"
-                  value={simAmount}
-                  onChange={(e) => setSimAmount(Number(e.target.value))}
-                  className="range-slider mt-3"
-                />
-                <div className="meta-row mt-2">
-                  <span className="tabular">~{mealsFunded} {lang === "ta" ? "சூடான உணவுகள்" : "hot meals funded"}</span>
+                <div className="range-control">
+                  <input
+                    id="home-sim-range"
+                    type="range"
+                    min="500"
+                    max="50000"
+                    step="500"
+                    value={simAmount}
+                    onChange={(e) => setSimAmount(Number(e.target.value))}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      setSimDragging(true);
+                    }}
+                    onPointerUp={() => setSimDragging(false)}
+                    onPointerCancel={() => setSimDragging(false)}
+                    onBlur={() => setSimDragging(false)}
+                    className="range-slider"
+                    style={{ "--slider-pct": `${((simAmount - 500) / (50000 - 500)) * 100}%` }}
+                  />
+                  <div className="range-scale" aria-hidden="true">
+                    <span>₹500</span>
+                    <span>₹25,000</span>
+                    <span>₹50,000</span>
+                  </div>
+                </div>
+                <div className="meta-row mt-3">
+                  <span className="tabular">~{mealsFunded.toLocaleString("en-IN")} {lang === "ta" ? "சூடான உணவுகள்" : "hot meals funded"}</span>
                   <span className="meta-sep">·</span>
-                  <span className="tabular">~{kitsFunded} {lang === "ta" ? "பள்ளித் தொகுப்பு" : `annual school kit${kitsFunded > 1 ? "s" : ""}`}</span>
+                  <span className="tabular">~{kitsFunded.toLocaleString("en-IN")} {lang === "ta" ? "பள்ளித் தொகுப்பு" : `annual school kit${kitsFunded > 1 ? "s" : ""}`}</span>
                   <span className="meta-sep">·</span>
                   <span>80G</span>
                 </div>

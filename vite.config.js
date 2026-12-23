@@ -41,11 +41,16 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,woff,woff2}"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/([^/]+\.)?(googleapis\.com|firebaseio\.com|firebaseapp\.com|gstatic\.com)\//i,
+            handler: "NetworkOnly",
+          },
+        ],
       },
       devOptions: {
-        enabled: true,
-        type: "module",
+        enabled: false,
       },
     }),
   ],

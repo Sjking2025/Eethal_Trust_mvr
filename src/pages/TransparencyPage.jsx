@@ -49,6 +49,7 @@ export function TransparencyPage() {
   const [query, setQuery] = useState("");
   const [entries, setEntries] = useState(LEDGER_ENTRIES);
   const [fromCloud, setFromCloud] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -201,7 +202,7 @@ export function TransparencyPage() {
                 </button>
               </div>
 
-              <div className="flex-row">
+              <div className="flex-row" style={{ flexWrap: "wrap", gap: 8 }}>
                 {(currency === "INR" ? INR_PRESETS : USD_PRESETS).map((preset) => (
                   <button key={preset} type="button" className={`btn btn-sm ${amount === preset ? "btn-dark" : "btn-outline"}`} onClick={() => setAmount(preset)}>
                     {formatValue(preset)}
@@ -210,32 +211,59 @@ export function TransparencyPage() {
               </div>
 
               <div className="surface">
-                <div className="flex-between">
-                  <label htmlFor="sim-amount-input" className="field-label">{t.home.simLabel} ({currency})</label>
-                  <span className="font-display tabular" style={{ fontSize: 32, fontWeight: 700 }}>{formatValue(amount)}</span>
-                </div>
-                <input
-                  id="sim-amount-input"
-                  type="range"
-                  min={currency === "INR" ? 500 : 10}
-                  max={currency === "INR" ? 100000 : 1200}
-                  step={currency === "INR" ? 500 : 10}
-                  value={amount}
-                  onChange={(e) => setAmount(Number(e.target.value))}
-                  className="range-slider mt-3"
-                />
-                <div className="grid-3 mt-5" style={{ paddingTop: 16, borderTop: "1px solid var(--rule)" }}>
+                {(() => {
+                  const minVal = currency === "INR" ? 500 : 10;
+                  const maxVal = currency === "INR" ? 100000 : 1200;
+                  const midVal = currency === "INR" ? 50000 : 600;
+                  const pct = Math.max(0, Math.min(100, ((amount - minVal) / (maxVal - minVal)) * 100));
+                  return (
+                    <>
+                      <div className="flex-between" style={{ gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
+                        <label htmlFor="sim-amount-input" className="field-label">{t.home.simLabel} ({currency})</label>
+                        <span
+                          className={`range-value-live${dragging ? " is-dragging" : ""}`}
+                          style={{ fontSize: 32 }}
+                        >
+                          {formatValue(amount)}
+                        </span>
+                      </div>
+                      <div className="range-control">
+                        <input
+                          id="sim-amount-input"
+                          type="range"
+                          min={minVal}
+                          max={maxVal}
+                          step={currency === "INR" ? 500 : 10}
+                          value={amount}
+                          onChange={(e) => setAmount(Number(e.target.value))}
+                          onPointerDown={() => setDragging(true)}
+                          onPointerUp={() => setDragging(false)}
+                          onPointerCancel={() => setDragging(false)}
+                          onBlur={() => setDragging(false)}
+                          className="range-slider"
+                          style={{ "--slider-pct": `${pct}%` }}
+                        />
+                        <div className="range-scale" aria-hidden="true">
+                          <span>{formatValue(minVal)}</span>
+                          <span>{formatValue(midVal)}</span>
+                          <span>{formatValue(maxVal)}</span>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+                <div className="range-impact-row">
                   <div>
-                    <div className="font-display tabular" style={{ fontSize: 28, fontWeight: 700 }}>{mealsFunded}</div>
-                    <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{lang === "ta" ? "மதிய உணவுகள்" : "Hot midday meals"}</div>
+                    <div className="range-impact-num">{mealsFunded.toLocaleString("en-IN")}</div>
+                    <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>{lang === "ta" ? "மதிய உணவுகள்" : "Hot midday meals"}</div>
                   </div>
                   <div>
-                    <div className="font-display tabular" style={{ fontSize: 28, fontWeight: 700 }}>{kitsFunded}</div>
-                    <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{lang === "ta" ? "பள்ளித் தொகுப்புகள்" : "Yearly school kits"}</div>
+                    <div className="range-impact-num">{kitsFunded.toLocaleString("en-IN")}</div>
+                    <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>{lang === "ta" ? "பள்ளித் தொகுப்புகள்" : "Yearly school kits"}</div>
                   </div>
                   <div>
-                    <div className="font-display tabular" style={{ fontSize: 28, fontWeight: 700 }}>{gardenHours}</div>
-                    <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{lang === "ta" ? "தோட்ட பணி மணி" : "Garden hrs supported"}</div>
+                    <div className="range-impact-num">{gardenHours.toLocaleString("en-IN")}</div>
+                    <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>{lang === "ta" ? "தோட்ட பணி மணி" : "Garden hrs supported"}</div>
                   </div>
                 </div>
               </div>
@@ -248,17 +276,19 @@ export function TransparencyPage() {
             </div>
 
             <RevealBlock className="surface stack-md" delay={0.08}>
-              <div className="flex-between">
+              <div className="flex-between" style={{ gap: 12, flexWrap: "wrap" }}>
                 <span style={{ fontWeight: 600, fontSize: 14 }}>{t.home.auditTitle}</span>
                 <span className="tabular" style={{ fontSize: 13, color: "var(--muted)" }}>Total: {formatValue(amount)}</span>
               </div>
               {ALLOCATION_BUCKETS.map((bucket, idx) => {
-                const splitVal = (amount * bucket.pct) / 100;
+                const splitVal = currency === "USD"
+                  ? Math.round((amount * bucket.pct)) / 100
+                  : Math.round((amount * bucket.pct) / 100);
                 return (
                   <div key={bucket.id} style={{ paddingBottom: 14, borderBottom: "1px solid var(--rule)" }}>
-                    <div className="flex-between" style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>
+                    <div className="flex-between" style={{ fontSize: 14, fontWeight: 500, marginBottom: 8, gap: 10 }}>
                       <span>{bucket.name}</span>
-                      <span className="tabular">{bucket.pct}% · {formatValue(splitVal)}</span>
+                      <span className="tabular" style={{ whiteSpace: "nowrap" }}>{bucket.pct}% · {formatValue(splitVal)}</span>
                     </div>
                     <AnimatedAllocBar pct={bucket.pct} color={bucket.color} delay={idx * 0.07} />
                     <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 6 }}>{bucket.summary}</p>

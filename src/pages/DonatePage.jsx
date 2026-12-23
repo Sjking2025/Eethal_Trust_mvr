@@ -19,6 +19,7 @@ import { LanguageToggle, useLang } from "../lib/i18n";
 import { UpiQrCode } from "../components/UpiQrCode";
 import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
+import { EditorialSelect } from "../components/EditorialSelect";
 
 const FUND_OPTIONS = [
   { id: "general", label: "Where Needed Most (Audited Split)" },
@@ -307,7 +308,16 @@ export function DonatePage() {
           </div>
 
           {!user && (
-            <button type="button" className="btn btn-outline btn-sm" onClick={signInGoogle}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={async () => {
+                const res = await signInGoogle();
+                if (res?.ok) showToast(lang === "ta" ? "உள்நுழைந்துவிட்டீர்கள்" : "Signed in — receipts will sync");
+                else if (res?.status === "blocked") showToast(res.message);
+                else if (res?.status === "error") showToast(res.message);
+              }}
+            >
               {t.donate.signInSave}
             </button>
           )}
@@ -421,11 +431,13 @@ export function DonatePage() {
                   </div>
                   <div className="field-group">
                     <label htmlFor="donate-fund" className="field-label">Designate Purpose</label>
-                    <select id="donate-fund" className="select" value={fundId} onChange={(e) => setFundId(e.target.value)}>
-                      {FUND_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>{opt.label}</option>
-                      ))}
-                    </select>
+                    <EditorialSelect
+                      id="donate-fund"
+                      value={fundId}
+                      onChange={setFundId}
+                      options={FUND_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+                      ariaLabel="Designate Purpose"
+                    />
                   </div>
                 </div>
 

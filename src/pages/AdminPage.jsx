@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/authContext";
 import { BOOTSTRAPPED_ADMIN_EMAIL } from "../lib/firebase";
+import { EditorialSelect } from "../components/EditorialSelect";
 import {
   addAdminCloud,
   createMediaItem,
@@ -404,7 +405,18 @@ export function AdminPage() {
               donor receipts and enquiry tickets stored in Firestore.
             </p>
             <div className="flex-row mt-2">
-              <button type="button" className="btn btn-primary" onClick={signInGoogle}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  const res = await signInGoogle();
+                  if (res?.status === "blocked" || res?.status === "error") {
+                    showToast(res.message);
+                  } else if (res?.status === "cancelled") {
+                    showToast("Sign-in cancelled");
+                  }
+                }}
+              >
                 Sign in with Google
               </button>
               <Link to="/" className="btn btn-outline">
@@ -683,21 +695,31 @@ export function AdminPage() {
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="field-group">
                   <label className="field-label">Category</label>
-                  <select className="select" value={voucherForm.category} onChange={(e) => setVoucherForm({ ...voucherForm, category: e.target.value })}>
-                    <option value="nutrition">Nutrition</option>
-                    <option value="education">Education</option>
-                    <option value="community">Community</option>
-                    <option value="health">Health</option>
-                    <option value="operations">Operations</option>
-                  </select>
+                  <EditorialSelect
+                    value={voucherForm.category}
+                    onChange={(val) => setVoucherForm({ ...voucherForm, category: val })}
+                    options={[
+                      { value: "nutrition", label: "Nutrition" },
+                      { value: "education", label: "Education" },
+                      { value: "community", label: "Community" },
+                      { value: "health", label: "Health" },
+                      { value: "operations", label: "Operations" },
+                    ]}
+                    ariaLabel="Voucher category"
+                  />
                 </div>
                 <div className="field-group">
                   <label className="field-label">Status</label>
-                  <select className="select" value={voucherForm.status} onChange={(e) => setVoucherForm({ ...voucherForm, status: e.target.value })}>
-                    <option value="Settled">Settled</option>
-                    <option value="Audited">Audited</option>
-                    <option value="In Progress">In Progress</option>
-                  </select>
+                  <EditorialSelect
+                    value={voucherForm.status}
+                    onChange={(val) => setVoucherForm({ ...voucherForm, status: val })}
+                    options={[
+                      { value: "Settled", label: "Settled" },
+                      { value: "Audited", label: "Audited" },
+                      { value: "In Progress", label: "In Progress" },
+                    ]}
+                    ariaLabel="Voucher status"
+                  />
                 </div>
               </div>
               <div className="field-group">
@@ -894,28 +916,41 @@ export function AdminPage() {
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="field-group">
                   <label className="field-label">Type</label>
-                  <select className="select" value={mediaForm.type} onChange={(e) => setMediaForm({ ...mediaForm, type: e.target.value })}>
-                    <option value="photo">Photograph</option>
-                    <option value="video">Video Reel</option>
-                  </select>
+                  <EditorialSelect
+                    value={mediaForm.type}
+                    onChange={(val) => setMediaForm({ ...mediaForm, type: val })}
+                    options={[
+                      { value: "photo", label: "Photograph" },
+                      { value: "video", label: "Video Reel" },
+                    ]}
+                    ariaLabel="Media type"
+                  />
                 </div>
                 <div className="field-group">
                   <label className="field-label">Category</label>
-                  <select className="select" value={mediaForm.category} onChange={(e) => setMediaForm({ ...mediaForm, category: e.target.value })}>
-                    <option value="education">Education</option>
-                    <option value="nutrition">Nutrition</option>
-                    <option value="community">Community</option>
-                  </select>
+                  <EditorialSelect
+                    value={mediaForm.category}
+                    onChange={(val) => setMediaForm({ ...mediaForm, category: val })}
+                    options={[
+                      { value: "education", label: "Education" },
+                      { value: "nutrition", label: "Nutrition" },
+                      { value: "community", label: "Community" },
+                    ]}
+                    ariaLabel="Media category"
+                  />
                 </div>
               </div>
               <div className="field-group">
                 <label className="field-label">Campus Photo Preset or Image URL</label>
-                <select className="select" value={PRESET_IMAGES.some((p) => p.value === mediaForm.imageUrl) ? mediaForm.imageUrl : ""} onChange={(e) => e.target.value && setMediaForm({ ...mediaForm, imageUrl: e.target.value })}>
-                  <option value="">— Custom URL below —</option>
-                  {PRESET_IMAGES.map((p) => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
-                  ))}
-                </select>
+                <EditorialSelect
+                  value={PRESET_IMAGES.some((p) => p.value === mediaForm.imageUrl) ? mediaForm.imageUrl : ""}
+                  onChange={(val) => val && setMediaForm({ ...mediaForm, imageUrl: val })}
+                  options={[
+                    { value: "", label: "Custom URL below" },
+                    ...PRESET_IMAGES.map((p) => ({ value: p.value, label: p.label })),
+                  ]}
+                  ariaLabel="Campus photo preset"
+                />
                 <input className="input mt-2" placeholder="preset:hero or https://…" value={mediaForm.imageUrl} onChange={(e) => setMediaForm({ ...mediaForm, imageUrl: e.target.value })} required />
               </div>
               <div className="grid-2" style={{ gap: 10 }}>
@@ -994,16 +1029,17 @@ export function AdminPage() {
                   <div key={q.docId} className="stack-sm" style={{ paddingBlock: 10, borderBottom: "1px solid var(--rule)" }}>
                     <div className="flex-between">
                       <span className="tabular" style={{ fontWeight: 600, fontSize: 13 }}>{q.ticketId} · {q.topic}</span>
-                      <select
-                        className="select"
-                        style={{ width: "auto", padding: "4px 8px", fontSize: 12 }}
+                      <EditorialSelect
+                        compact
                         value={q.status}
-                        onChange={(e) => handleEnquiryStatus(q.docId, e.target.value)}
-                      >
-                        <option value="Open">Open</option>
-                        <option value="Replied">Replied</option>
-                        <option value="Closed">Closed</option>
-                      </select>
+                        onChange={(val) => handleEnquiryStatus(q.docId, val)}
+                        options={[
+                          { value: "Open", label: "Open" },
+                          { value: "Replied", label: "Replied" },
+                          { value: "Closed", label: "Closed" },
+                        ]}
+                        ariaLabel={`Status for ${q.ticketId}`}
+                      />
                     </div>
                     <div style={{ fontSize: 13, color: "var(--ink-soft)" }}>{q.message}</div>
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>{q.name} · {q.email} · {q.phone}</div>
@@ -1087,12 +1123,17 @@ export function AdminPage() {
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="field-group">
                   <label className="field-label">Platform</label>
-                  <select className="select" value={socialForm.platform} onChange={(e) => setSocialForm({ ...socialForm, platform: e.target.value })}>
-                    <option value="Instagram">Instagram</option>
-                    <option value="YouTube">YouTube</option>
-                    <option value="LinkedIn">LinkedIn</option>
-                    <option value="Facebook">Facebook</option>
-                  </select>
+                  <EditorialSelect
+                    value={socialForm.platform}
+                    onChange={(val) => setSocialForm({ ...socialForm, platform: val })}
+                    options={[
+                      { value: "Instagram", label: "Instagram" },
+                      { value: "YouTube", label: "YouTube" },
+                      { value: "LinkedIn", label: "LinkedIn" },
+                      { value: "Facebook", label: "Facebook" },
+                    ]}
+                    ariaLabel="Social platform"
+                  />
                 </div>
                 <div className="field-group">
                   <label className="field-label">Handle</label>
@@ -1123,12 +1164,15 @@ export function AdminPage() {
               </div>
               <div className="field-group">
                 <label className="field-label">Thumbnail Preset or Image URL</label>
-                <select className="select" value={PRESET_IMAGES.some((p) => p.value === socialForm.imageUrl) ? socialForm.imageUrl : ""} onChange={(e) => e.target.value && setSocialForm({ ...socialForm, imageUrl: e.target.value })}>
-                  <option value="">— Custom URL below —</option>
-                  {PRESET_IMAGES.map((p) => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
-                  ))}
-                </select>
+                <EditorialSelect
+                  value={PRESET_IMAGES.some((p) => p.value === socialForm.imageUrl) ? socialForm.imageUrl : ""}
+                  onChange={(val) => val && setSocialForm({ ...socialForm, imageUrl: val })}
+                  options={[
+                    { value: "", label: "Custom URL below" },
+                    ...PRESET_IMAGES.map((p) => ({ value: p.value, label: p.label })),
+                  ]}
+                  ariaLabel="Thumbnail preset"
+                />
                 <input className="input mt-2" value={socialForm.imageUrl} onChange={(e) => setSocialForm({ ...socialForm, imageUrl: e.target.value })} required />
               </div>
               <div className="field-group">
@@ -1174,16 +1218,17 @@ export function AdminPage() {
                         <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{member.email}</div>
                       </div>
                       <div className="flex-row" style={{ gap: 8 }}>
-                        <select
-                          className="select"
-                          style={{ width: "auto", padding: "5px 8px", fontSize: 12 }}
+                        <EditorialSelect
+                          compact
                           value={member.role}
-                          onChange={(e) => handleRoleChange(member.docId, member.displayName, e.target.value)}
+                          onChange={(val) => handleRoleChange(member.docId, member.displayName, val)}
                           disabled={isSelf}
-                        >
-                          <option value="staff">Staff</option>
-                          <option value="admin">Admin</option>
-                        </select>
+                          options={[
+                            { value: "staff", label: "Staff" },
+                            { value: "admin", label: "Admin" },
+                          ]}
+                          ariaLabel={`Role for ${member.email}`}
+                        />
                         {!isSelf && (
                           <button type="button" className="btn btn-outline btn-sm" onClick={() => handleRemoveStaff(member.docId)}>
                             <Trash2 size={13} />
@@ -1224,10 +1269,15 @@ export function AdminPage() {
               </div>
               <div className="field-group">
                 <label className="field-label">Role</label>
-                <select className="select" value={staffForm.role} onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}>
-                  <option value="staff">Staff (CMS Editor)</option>
-                  <option value="admin">Admin (Full Console)</option>
-                </select>
+                <EditorialSelect
+                  value={staffForm.role}
+                  onChange={(val) => setStaffForm({ ...staffForm, role: val })}
+                  options={[
+                    { value: "staff", label: "Staff (CMS Editor)" },
+                    { value: "admin", label: "Admin (Full Console)" },
+                  ]}
+                  ariaLabel="Staff role"
+                />
               </div>
               <button type="submit" className="btn btn-primary mt-2">
                 <UserPlus size={15} aria-hidden="true" /> Grant CMS Access
