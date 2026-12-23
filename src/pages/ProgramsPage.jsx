@@ -79,7 +79,7 @@ export function ProgramsPage() {
                   </ul>
                   <div className="flex-row mt-2">
                     <Link
-                      to={`/donate?fund=${program.id === "library" || program.id === "health" ? "education" : program.id}`}
+                      to={`/donate?fund=${program.id === "library" ? "education" : program.id}`}
                       className="btn btn-primary"
                     >
                       {isTa ? "இதற்கு உதவுங்கள்" : "Support this care"}

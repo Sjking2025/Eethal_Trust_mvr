@@ -22,6 +22,7 @@ import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 import { EditorialSelect } from "../components/EditorialSelect";
 import { DonationReceiptModal } from "../components/DonationReceiptModal";
+import { SponsorshipCardFolder } from "../components/SponsorshipCardFolder";
 
 const FUND_OPTIONS = [
   {
@@ -43,6 +44,21 @@ const FUND_OPTIONS = [
     id: "community",
     label: "Mothers' Gardens & Community Welfare",
     labelTa: "தாய்மார் தோட்டங்கள் & சமூக நலன்",
+  },
+  {
+    id: "health",
+    label: "Eye Donation & Vision Care Camps",
+    labelTa: "கண் தான முகாம் & பார்வை நலன்",
+  },
+  {
+    id: "temple-restoration",
+    label: "Restoring Dilapidated Temples",
+    labelTa: "சிதிலமடைந்த கோவில்களை மீட்பது",
+  },
+  {
+    id: "tree-planting",
+    label: "Tree Planting & Green Drives",
+    labelTa: "மரம் நடும் பணி & பசுமை வளர்ப்பு",
   },
 ];
 
@@ -73,6 +89,8 @@ export function DonatePage() {
   const [tab, setTab] = useState(initialTab);
   const [currency, setCurrency] = useState(initialCurrency);
   const [selectedTierId, setSelectedTierId] = useState(matchedTier?.id || "tier-child-month");
+  const [openTierId, setOpenTierId] = useState(matchedTier?.id || "tier-child-month");
+  const [detailsTierId, setDetailsTierId] = useState(null);
   const [frequency, setFrequency] = useState(matchedTier?.frequency || "once");
   const [amount, setAmount] = useState(initialAmount);
   const [fundId, setFundId] = useState(initialFund);
@@ -136,8 +154,18 @@ export function DonatePage() {
   );
   const formatVal = (n) => (currency === "USD" ? formatUsd(n) : formatInr(n));
 
-  function applyTier(tier) {
+  function applyTier(tier, { toggleLift = false } = {}) {
+    if (toggleLift && selectedTierId === tier.id) {
+      setOpenTierId((prev) => {
+        const next = prev === tier.id ? null : tier.id;
+        if (!next && detailsTierId === tier.id) setDetailsTierId(null);
+        return next;
+      });
+      return;
+    }
     setSelectedTierId(tier.id);
+    setOpenTierId(tier.id);
+    setDetailsTierId((prev) => (prev && prev !== tier.id ? null : prev));
     setAmount(currency === "USD" ? tier.amountUsd : tier.amountInr);
     setFrequency(tier.frequency);
     setFundId(tier.fundId);
@@ -147,6 +175,13 @@ export function DonatePage() {
         ? `${tier.titleTa} தேர்ந்தெடுக்கப்பட்டது`
         : `${tier.titleEn} selected`
     );
+  }
+
+  function proceedWithTier(tier) {
+    if (selectedTierId !== tier.id) applyTier(tier);
+    else setOpenTierId(tier.id);
+    const el = document.getElementById("donate-mode-tabs");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function switchCurrency(next) {
@@ -332,51 +367,42 @@ export function DonatePage() {
             </div>
           </div>
 
-          <div className="tier-grid">
+          <div className="tier-grid giving-folder-grid">
             {SPONSORSHIP_TIERS.map((tier, idx) => {
               const active = selectedTierId === tier.id;
+              const isOpen = openTierId === tier.id;
+              const showDetails = detailsTierId === tier.id;
               const price = currency === "USD" ? tier.amountUsd : tier.amountInr;
               return (
-                <motion.button
+                <SponsorshipCardFolder
                   key={tier.id}
-                  type="button"
-                  className={`tier-card${active ? " selected" : ""}`}
-                  onClick={() => applyTier(tier)}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  whileHover={{ y: -4 }}
-                  whileTap={{ scale: 0.99 }}
-                  transition={{ duration: 0.45, delay: idx * 0.055, ease: EDITORIAL_EASE }}
-                >
-                  <div className="tier-media">
-                    <img src={tier.image} alt={tier.titleEn} referrerPolicy="no-referrer" />
-                  </div>
-                  <div className="tier-body">
-                    <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--terracotta)" }}>
-                      {lang === "ta" ? tier.badgeTa : tier.badgeEn}
-                    </div>
-                    <div className="font-display" style={{ fontSize: "1.28rem", fontWeight: 700, lineHeight: 1.15 }}>
-                      {lang === "ta" ? tier.titleTa : tier.titleEn}
-                    </div>
-                    <p style={{ fontSize: 12.5, lineHeight: 1.48, color: "var(--ink-soft)" }}>
-                      {lang === "ta" ? tier.descTa : tier.descEn}
-                    </p>
-                    <div className="tier-price">
-                      {formatVal(price)}
-                      <span style={{ fontSize: 12, fontWeight: 400, color: "var(--muted)", marginLeft: 4 }}>
-                        / {tier.frequency === "monthly" ? (lang === "ta" ? "மாதம்" : "month") : (lang === "ta" ? "ஒரு முறை" : "once")}
-                      </span>
-                    </div>
-                  </div>
-                </motion.button>
+                  tier={tier}
+                  index={idx}
+                  selected={active}
+                  open={isOpen}
+                  detailsVisible={showDetails}
+                  priceLabel={formatVal(price)}
+                  frequencyLabel={
+                    tier.frequency === "monthly"
+                      ? isTa ? "மாதம்" : "month"
+                      : isTa ? "ஒரு முறை" : "once"
+                  }
+                  lang={lang}
+                  onPress={() => applyTier(tier, { toggleLift: true })}
+                  onToggleDetails={() => {
+                    if (selectedTierId !== tier.id) applyTier(tier);
+                    setOpenTierId(tier.id);
+                    setDetailsTierId((prev) => (prev === tier.id ? null : tier.id));
+                  }}
+                  onProceed={() => proceedWithTier(tier)}
+                />
               );
             })}
           </div>
         </div>
 
         {/* Mode Tabs */}
-        <div className="flex-between mt-6" style={{ gap: 16 }}>
+        <div id="donate-mode-tabs" className="flex-between mt-6" style={{ gap: 16, scrollMarginTop: 92 }}>
           <div className="segmented" role="tablist" aria-label="Payment method tabs">
             <button type="button" role="tab" aria-selected={tab === "online"} className={`seg-btn${tab === "online" ? " active" : ""}`} onClick={() => setTab("online")}>
               {t.donate.onlineTab}

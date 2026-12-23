@@ -14,6 +14,7 @@ import {
 import { scrollElementIntoStage, scrollStageBy } from "../scroll";
 import { SponsorMarquee } from "../components/SponsorMarquee";
 import { TestimonialCarousel } from "../components/TestimonialCarousel";
+import { useSwipeGesture } from "../lib/touchEffects";
 import { BrandMark } from "../components/Shell";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { PWAInstallButton } from "../components/PWAInstall";
@@ -89,11 +90,17 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
   const mealsFunded = Math.floor((simAmount * 0.34) / TRUST.costPerMealInr);
   const kitsFunded = Math.max(1, Math.floor((simAmount * 0.32) / TRUST.costPerKitInr));
 
+  const heroSwipe = useSwipeGesture({
+    onSwipeLeft: () => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length),
+    onSwipeRight: () => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length),
+    threshold: 44,
+  });
+
   return (
     <>
       <main id="main" className="tour-main" tabIndex={-1}>
         {/* ── 00. HERO ARRIVAL ── */}
-        <section className="tour-hero" aria-label={t.brand}>
+        <section className="tour-hero" aria-label={t.brand} {...heroSwipe}>
           <AnimatePresence mode="sync">
             <motion.img
               key={HERO_SLIDES[slideIdx].id}

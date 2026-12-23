@@ -8,6 +8,9 @@ import banyanCourtyard from "../assets/images/banyan_courtyard_morning_179801899
 import storytellingArts from "../assets/images/storytelling_arts_table_1798018995154.jpg";
 import mothersHarvest from "../assets/images/mothers_garden_harvest_1798018996376.jpg";
 import healthVisionCamp from "../assets/images/health_vision_camp_1798018995775.jpg";
+import eyeDonationCamp from "../assets/images/eye_donation_camp_1798041893271.jpg";
+import templeRestoration from "../assets/images/temple_restoration_1798041897107.jpg";
+import treePlantingDrive from "../assets/images/tree_planting_drive_1798041896639.jpg";
 
 export const MEDIA = {
   hero: heroCampusDawn,
@@ -20,6 +23,9 @@ export const MEDIA = {
   arts: storytellingArts,
   harvest: mothersHarvest,
   health: healthVisionCamp,
+  eyeCamp: eyeDonationCamp,
+  templeRestoration,
+  treePlanting: treePlantingDrive,
 };
 
 export const SPONSORSHIP_TIERS = [
@@ -154,6 +160,24 @@ export const HERO_SLIDES = [
     caption: "15:00 · Books & clay art",
   },
   {
+    id: "eye-camp",
+    image: MEDIA.eyeCamp,
+    alt: "Doctors and Eethal Trust volunteers welcoming elders at a community eye donation and vision care camp",
+    caption: "Seva · Eye donation & vision camp",
+  },
+  {
+    id: "temple-restoration",
+    image: MEDIA.templeRestoration,
+    alt: "Local volunteers and stone artisans restoring a weathered granite village temple under neem trees",
+    caption: "Heritage · Restoring ancient temples",
+  },
+  {
+    id: "tree-planting",
+    image: MEDIA.treePlanting,
+    alt: "Elders, mothers, and schoolchildren planting native neem and peepal saplings together along a village lane",
+    caption: "Green · Community tree planting",
+  },
+  {
     id: "evening",
     image: MEDIA.evening,
     alt: "Older students reading under warm amber lanterns in the evening courtyard",
@@ -169,7 +193,7 @@ export const TOUR_DOCK = [
   { id: "garden", label: "17:00 Garden" },
   { id: "funds", label: "18:30 Funds" },
   { id: "partners", label: "20:00 Voices" },
-  { id: "closing", label: "21:30 Give" },
+  { id: "closing", label: "21:30 Donate" },
 ];
 
 export const IMPACT_STATS = [
@@ -474,6 +498,45 @@ export const GALLERY_ITEMS = [
     caption: "Free checkups and glasses so every child reads and sees clearly.",
     captionTa: "ஒவ்வொரு குழந்தையும் தெளிவாகப் படிக்க, இலவசப் பரிசோதனையும் கண்ணாடியும்.",
   },
+  {
+    id: "gal-11",
+    type: "photo",
+    category: "community",
+    categoryLabel: "Community",
+    image: MEDIA.eyeCamp,
+    title: "Eye Donation Camp Conducted",
+    titleTa: "கண் தான முகாம்",
+    date: "December 2026",
+    location: "Madipakkam Community Courtyard",
+    caption: "Eye donation pledges, free vision screening, and reading glasses conducted for elders and families.",
+    captionTa: "பெரியோர்கள் மற்றும் குடும்பங்களுக்காக கண் தானப் பதிவு, இலவசக் கண் பரிசோதனை மற்றும் கண்ணாடி வழங்கும் முகாம் நடத்தப்பட்டது.",
+  },
+  {
+    id: "gal-12",
+    type: "photo",
+    category: "community",
+    categoryLabel: "Community",
+    image: MEDIA.templeRestoration,
+    title: "Restoring Dilapidated Temples",
+    titleTa: "சிதிலமடைந்த கோவில்களை மீட்பது",
+    date: "November 2026",
+    location: "Kanchipuram & Chengalpattu Villages",
+    caption: "Volunteers and stone artisans clearing overgrown vines and reviving heritage village shrines with reverence.",
+    captionTa: "தன்னார்வலர்களும் சிற்பக் கலைஞர்களும் இணைந்து சிதிலமடைந்த பழமையான கிராமக் கோவில்களைச் சுத்தம் செய்து மீட்கும் பணியில் ஈடுபட்டுள்ளனர்.",
+  },
+  {
+    id: "gal-13",
+    type: "photo",
+    category: "community",
+    categoryLabel: "Community",
+    image: MEDIA.treePlanting,
+    title: "Community Tree Planting Drive",
+    titleTa: "மரம் நடும் பணி",
+    date: "December 2026",
+    location: "Madipakkam & Surrounding Lanes",
+    caption: "Elders, mothers, and schoolchildren planting native neem and peepal saplings for a cooler tomorrow.",
+    captionTa: "பசுமையான எதிர்காலத்திற்காக பெரியோர்கள், தாய்மார்கள் மற்றும் மாணவர்கள் இணைந்து வேம்பு மற்றும் அரச மரக்கன்றுகளை நட்டனர்.",
+  },
 ];
 
 export const SOCIAL_POSTS = [
@@ -516,6 +579,36 @@ export const SOCIAL_POSTS = [
     excerpt: "Thank you to the mothers and friends who planted four new vegetable beds this week.",
     excerptTa: "இந்த வாரம் நான்கு புதிய காய்கறிப் பாத்திகள் அமைத்த தாய்மார்களுக்கு நன்றி.",
     metric: "264 likes",
+  },
+  {
+    id: "soc-5",
+    platform: "Instagram",
+    handle: "@eethaltrust",
+    time: "3 days ago",
+    image: MEDIA.eyeCamp,
+    excerpt: "Eye donation camp conducted with local doctors — free screening, spectacles, and heartfelt eye-donation pledges.",
+    excerptTa: "மருத்துவர்கள் துணையுடன் நடத்தப்பட்ட கண் தான முகாமில் இலவசப் பரிசோதனையும், கண் தானப் பதிவுகளும் நடைபெற்றன.",
+    metric: "538 likes",
+  },
+  {
+    id: "soc-6",
+    platform: "Facebook",
+    handle: "Eethal Family",
+    time: "6 days ago",
+    image: MEDIA.templeRestoration,
+    excerpt: "Sidhalamadaindha kovilgalai meetpathu — volunteers cleared moss, swept the stone mandapam, and revived a cherished village shrine.",
+    excerptTa: "சிதிலமடைந்த கோவில்களை மீட்பது: பழமையான கிராமக் கோவில் மண்டபத்தைத் தன்னார்வலர்கள் அன்புடன் சுத்தம் செய்து மீட்டெடுத்தனர்.",
+    metric: "614 reactions",
+  },
+  {
+    id: "soc-7",
+    platform: "LinkedIn",
+    handle: "Eethal Trust",
+    time: "1 week ago",
+    image: MEDIA.treePlanting,
+    excerpt: "Native neem and peepal saplings planted with elders and schoolchildren across our community lanes.",
+    excerptTa: "பெரியோர்களும் மாணவர்களும் இணைந்து வேம்பு மற்றும் அரச மரக்கன்றுகளை நட்டுப் பசுமை சேவையில் ஈடுபட்டனர்.",
+    metric: "308 reactions",
   },
 ];
 
@@ -700,22 +793,62 @@ export const PROGRAMS = [
   },
   {
     id: "health",
-    time: "Quarterly Camps",
-    title: "Health & Eye Care",
-    titleTa: "நலப் பரிசோதனை & கண் முகாம்",
-    image: MEDIA.health,
+    time: "Community Camps",
+    title: "Eye Donation & Vision Camps",
+    titleTa: "கண் தான முகாம் & பார்வை நலன்",
+    image: MEDIA.eyeCamp,
     tone: "band-mist",
-    summary: "Free checkups and spectacles so every child sees and smiles clearly.",
-    summaryTa: "ஒவ்வொரு குழந்தையும் நலமாகப் படிக்க இலவச மருத்துவப் பரிசோதனை.",
+    summary: "Eye donation awareness camps, free vision screening, and spectacles conducted for elders and children.",
+    summaryTa: "முதியோர் மற்றும் குழந்தைகளுக்காக கண் தான விழிப்புணர்வு முகாம்கள், இலவசக் கண் பரிசோதனை மற்றும் கண்ணாடி வழங்கல்.",
     details: [
-      "Quarterly pediatric & eye-screening camps.",
-      "Free spectacles and iron care when needed.",
-      "Clean RO drinking water across campus.",
+      "Eye donation pledge registration & community awareness camps.",
+      "Free vision screening and prescription spectacles for students and elders.",
+      "Partnered with local ophthalmologists and Madipakkam Vision Clinic.",
     ],
     detailsTa: [
-      "மூன்று மாதத்திற்கு ஒருமுறை இலவச முகாம்.",
-      "தேவைப்படும் குழந்தைகளுக்கு இலவச கண்ணாடி.",
-      "வளாகம் முழுவதும் சுத்தமான குடிநீர்.",
+      "கண் தான விழிப்புணர்வு மற்றும் பதிவு முகாம்கள்.",
+      "மாணவர்களுக்கும் பெரியோர்களுக்கும் இலவசப் பரிசோதனை & கண்ணாடி.",
+      "உள்ளூர் கண் மருத்துவர்களின் ஒத்துழைப்புடன் சேவை.",
+    ],
+  },
+  {
+    id: "temple-restoration",
+    time: "Heritage Seva",
+    title: "Restoring Dilapidated Temples",
+    titleTa: "சிதிலமடைந்த கோவில்களை மீட்பது",
+    image: MEDIA.templeRestoration,
+    tone: "band-ochre",
+    summary: "Preserving weathered village temples through careful volunteer cleaning, masonry care, and community revival.",
+    summaryTa: "பழமையான, சிதிலமடைந்த கிராமக் கோவில்களைச் சுத்தம் செய்து, பராமரித்து மீண்டும் வழிபாட்டிற்கு உயிர்ப்பிக்கும் சேவை.",
+    details: [
+      "Clearing overgrown vines, moss, and debris around ancient stone shrines.",
+      "Supporting traditional artisans with structural repair and lime-plaster work.",
+      "Uniting village elders and youth to protect sacred heritage spaces.",
+    ],
+    detailsTa: [
+      "பழமையான கல் கோவில்களில் உள்ள புதர்கள், பாசி மற்றும் குப்பைகளை அகற்றுதல்.",
+      "பாரம்பரிய சிற்பக் கலைஞர்கள் மூலம் சீரமைப்புப் பணிகளுக்குத் துணை நிற்றல்.",
+      "ஊர் பெரியோர்களும் இளைஞர்களும் இணைந்து பாரம்பரியத்தைக் காத்தல்.",
+    ],
+  },
+  {
+    id: "tree-planting",
+    time: "Green Drives",
+    title: "Tree Planting & Canopy Care",
+    titleTa: "மரம் நடும் பணி",
+    image: MEDIA.treePlanting,
+    tone: "band-celadon",
+    summary: "Planting and nurturing native neem, peepal, and banyan saplings with families and schoolchildren.",
+    summaryTa: "பசுமையான சுற்றுச்சூழலுக்காக மாணவர்களும் ஊர் மக்களும் இணைந்து வேம்பு, அரசு, ஆல மரக்கன்றுகளை நட்டு வளர்த்தல்.",
+    details: [
+      "Seasonal planting of native Tamil Nadu shade and fruit-bearing saplings.",
+      "Community watering and tree-guard follow-up to ensure strong survival.",
+      "Hands-on nature stewardship with local students and village elders.",
+    ],
+    detailsTa: [
+      "தமிழ்நாட்டு மண்ணிற்கு ஏற்ற வேம்பு, அரசு மற்றும் நிழல் மரக்கன்றுகள் நடவு.",
+      "நட்ட மரங்கள் வளர தொடர்ந்து நீரூற்றி பாதுகாக்கும் பராமரிப்புப் பணி.",
+      "பள்ளி மாணவர்களையும் குடும்பங்களையும் இணைத்துப் பசுமை விழிப்புணர்வு.",
     ],
   },
 ];

@@ -5,6 +5,7 @@ import { GALLERY_ITEMS, SOCIAL_POSTS } from "../data/trustData";
 import { fetchPublicMedia, fetchPublicSocialPosts, resolveMediaSrc } from "../lib/trustStore";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
+import { useSwipeGesture } from "../lib/touchEffects";
 
 const FILTERS = [
   { id: "all", label: "All Media", labelTa: "அனைத்தும்" },
@@ -53,6 +54,13 @@ function MediaModal({ item, lang, onClose, onStep }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onStep]);
 
+  const lightboxSwipe = useSwipeGesture({
+    onSwipeLeft: () => onStep(1),
+    onSwipeRight: () => onStep(-1),
+    onSwipeDown: onClose,
+    threshold: 42,
+  });
+
   if (!item) return null;
 
   const displayTitle = lang === "ta" && item.titleTa ? item.titleTa : item.title;
@@ -67,6 +75,7 @@ function MediaModal({ item, lang, onClose, onStep }) {
         e.preventDefault();
         onClose();
       }}
+      {...lightboxSwipe}
     >
       <div className="lightbox-body">
         <div className="flex-between">

@@ -4,6 +4,7 @@ import { ArrowUp, Check, Menu as MenuIcon, Phone, X } from "lucide-react";
 import { MEDIA, TRUST } from "../data/trustData";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { PWAInstallButton } from "./PWAInstall";
+import { prefersReducedMotion, triggerHaptic, useTouchRipple } from "../lib/touchEffects";
 
 const ToastContext = createContext(() => {});
 
@@ -12,6 +13,7 @@ export function useToast() {
 }
 
 export function ToastProvider({ children }) {
+  useTouchRipple();
   const [toast, setToast] = useState(null);
   const timerRef = useRef(null);
 
@@ -119,33 +121,159 @@ export function TopBar({ heroOverlay = false, onOpenMenu }) {
 export function IndexDrawer({ open, onClose }) {
   const { t } = useLang();
   const ref = useRef(null);
+  const innerRef = useRef(null);
+  const dragRef = useRef({ active: false, axis: null, startX: 0, startY: 0, startTime: 0, dx: 0, dy: 0 });
+  const closeTimerRef = useRef(null);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const [dragStyle, setDragStyle] = useState(null);
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      setDragStyle(null);
+    } else if (rendered) {
+      if (prefersReducedMotion()) {
+        setRendered(false);
+        setClosing(false);
+        setDragStyle(null);
+      } else {
+        setClosing(true);
+        closeTimerRef.current = window.setTimeout(() => {
+          setRendered(false);
+          setClosing(false);
+          setDragStyle(null);
+        }, 260);
+      }
+    }
+  }, [open, rendered]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (rendered && !dialog.open) dialog.showModal();
+    if (!rendered && dialog.open) dialog.close();
+  }, [rendered]);
 
   useEffect(() => {
     if (open) onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  if (!open) return null;
+  const handleTouchStart = (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    const t0 = e.touches[0];
+    const bodyEl = innerRef.current?.querySelector(".drawer-body");
+    dragRef.current = {
+      active: true,
+      axis: null,
+      startX: t0.clientX,
+      startY: t0.clientY,
+      startTime: Date.now(),
+      dx: 0,
+      dy: 0,
+      atTop: !bodyEl || bodyEl.scrollTop <= 2,
+      startedOnHead: Boolean(e.target?.closest?.(".drawer-head, .drawer-grip")),
+    };
+  };
+
+  const handleTouchMove = (e) => {
+    const d = dragRef.current;
+    if (!d.active || !e.touches || e.touches.length !== 1) return;
+    const t0 = e.touches[0];
+    const rawDx = t0.clientX - d.startX;
+    const rawDy = t0.clientY - d.startY;
+
+    if (!d.axis) {
+      if (Math.abs(rawDx) < 8 && Math.abs(rawDy) < 8) return;
+      if (Math.abs(rawDx) > Math.abs(rawDy) * 1.15 && rawDx > 0) {
+        d.axis = "x";
+      } else if (rawDy > 0 && Math.abs(rawDy) > Math.abs(rawDx) && (d.startedOnHead || d.atTop)) {
+        d.axis = "y";
+      } else {
+        d.active = false;
+        return;
+      }
+    }
+
+    if (d.axis === "x") {
+      d.dx = Math.max(0, rawDx);
+      const opacity = Math.max(0.45, 1 - d.dx / 380);
+      setDragStyle({
+        transform: `translate3d(${d.dx}px, 0, 0)`,
+        opacity,
+        transition: "none",
+      });
+    } else if (d.axis === "y") {
+      d.dy = Math.max(0, rawDy);
+      const opacity = Math.max(0.45, 1 - d.dy / 420);
+      setDragStyle({
+        transform: `translate3d(0, ${d.dy}px, 0)`,
+        opacity,
+        transition: "none",
+      });
+    }
+  };
+
+  const handleTouchEnd = () => {
+    const d = dragRef.current;
+    if (!d.active || !d.axis) {
+      dragRef.current.active = false;
+      return;
+    }
+    const dt = Math.max(1, Date.now() - d.startTime);
+    const velX = d.dx / dt;
+    const velY = d.dy / dt;
+    const shouldClose =
+      (d.axis === "x" && (d.dx > 92 || (d.dx > 40 && velX > 0.42))) ||
+      (d.axis === "y" && (d.dy > 110 || (d.dy > 48 && velY > 0.45)));
+
+    dragRef.current = { active: false, axis: null, startX: 0, startY: 0, startTime: 0, dx: 0, dy: 0 };
+
+    if (shouldClose) {
+      triggerHaptic(10);
+      setDragStyle(null);
+      onClose();
+    } else {
+      setDragStyle({
+        transform: "translate3d(0, 0, 0)",
+        opacity: 1,
+        transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease",
+      });
+      window.setTimeout(() => setDragStyle(null), 230);
+    }
+  };
+
+  if (!rendered) return null;
 
   return (
     <dialog
       ref={ref}
-      className="drawer-dialog"
+      className={`drawer-dialog${closing ? " is-closing" : ""}`}
       aria-label="Site directory"
+      style={dragStyle || undefined}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
     >
-      <div className="drawer-inner">
+      <div ref={innerRef} className="drawer-inner">
         <div className="drawer-photo">
           <img
             src={MEDIA.hero}
@@ -167,6 +295,9 @@ export function IndexDrawer({ open, onClose }) {
         </div>
 
         <div className="drawer-body">
+          <div className="drawer-grip" aria-hidden="true">
+            <span />
+          </div>
           <div className="drawer-head">
             <span className="font-display" style={{ fontSize: 22, fontWeight: 700 }}>
               {t.brand}

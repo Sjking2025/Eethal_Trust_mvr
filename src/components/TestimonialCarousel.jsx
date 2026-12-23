@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { TESTIMONIALS } from "../data/trustData";
 import { useLang } from "../lib/i18n";
 import { EDITORIAL_EASE } from "./MotionPrimitives";
+import { triggerHaptic } from "../lib/touchEffects";
 
 const AUTO_INTERVAL_MS = 7500;
 const SWIPE_THRESHOLD = 55;
@@ -145,8 +146,13 @@ export function TestimonialCarousel({ compact = false, items = TESTIMONIALS }) {
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.18}
               onDragEnd={(_, info) => {
-                if (info.offset.x < -SWIPE_THRESHOLD) step(1);
-                else if (info.offset.x > SWIPE_THRESHOLD) step(-1);
+                if (info.offset.x < -SWIPE_THRESHOLD || info.velocity.x < -380) {
+                  triggerHaptic(7);
+                  step(1);
+                } else if (info.offset.x > SWIPE_THRESHOLD || info.velocity.x > 380) {
+                  triggerHaptic(7);
+                  step(-1);
+                }
               }}
             >
               <blockquote className="testimonial-quote">

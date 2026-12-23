@@ -23,6 +23,7 @@ import { UpiQrCode } from "./UpiQrCode";
 import { EditorialSelect } from "./EditorialSelect";
 import { EDITORIAL_EASE } from "./MotionPrimitives";
 import { useToast } from "./Shell";
+import { triggerHaptic } from "../lib/touchEffects";
 
 const INR_QUICK = [650, 1600, 1850, 3500];
 const USD_QUICK = [10, 25, 50, 100];
@@ -81,6 +82,9 @@ export function DonationReceiptModal({
 
   const dialogRef = useRef(null);
   const closeBtnRef = useRef(null);
+  const sheetDragRef = useRef({ active: false, startY: 0, startTime: 0, dy: 0 });
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const [sheetDragging, setSheetDragging] = useState(false);
 
   const [mode, setMode] = useState(initialMode);
   const [amount, setAmount] = useState(initialAmount || 1850);
@@ -307,11 +311,49 @@ export function DonationReceiptModal({
 
   const quickAmounts = currency === "USD" ? USD_QUICK : INR_QUICK;
 
+  const handleSheetTouchStart = (e) => {
+    if (e.target?.closest?.("button")) return;
+    if (!e.touches || e.touches.length !== 1) return;
+    sheetDragRef.current = {
+      active: true,
+      startY: e.touches[0].clientY,
+      startTime: Date.now(),
+      dy: 0,
+    };
+    setSheetDragging(true);
+  };
+
+  const handleSheetTouchMove = (e) => {
+    const d = sheetDragRef.current;
+    if (!d.active || !e.touches || e.touches.length !== 1) return;
+    const dy = Math.max(0, e.touches[0].clientY - d.startY);
+    d.dy = dy;
+    setSheetDragY(dy);
+  };
+
+  const handleSheetTouchEnd = () => {
+    const d = sheetDragRef.current;
+    if (!d.active) return;
+    const dt = Math.max(1, Date.now() - d.startTime);
+    const velY = d.dy / dt;
+    const shouldClose = d.dy > 96 || (d.dy > 42 && velY > 0.45);
+    sheetDragRef.current = { active: false, startY: 0, startTime: 0, dy: 0 };
+    setSheetDragging(false);
+    setSheetDragY(0);
+    if (shouldClose) {
+      triggerHaptic(10);
+      onClose?.();
+    }
+  };
+
+  const backdropFade = sheetDragY > 0 ? Math.max(0.35, 1 - sheetDragY / 420) : 1;
+
   return (
     <AnimatePresence>
       {open && (
         <motion.div
           className="receipt-modal-backdrop"
+          style={sheetDragY > 0 ? { opacity: backdropFade, transition: "none" } : undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -326,13 +368,26 @@ export function DonationReceiptModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="receipt-modal-title"
-            initial={{ opacity: 0, y: reducedMotion ? 0 : 18, scale: reducedMotion ? 1 : 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: reducedMotion ? 0 : 10, scale: reducedMotion ? 1 : 0.985 }}
-            transition={{ duration: reducedMotion ? 0.12 : 0.28, ease: EDITORIAL_EASE }}
+            initial={{ opacity: 0, y: reducedMotion ? 0 : 28, scale: reducedMotion ? 1 : 0.985 }}
+            animate={{ opacity: 1, y: sheetDragY, scale: 1 }}
+            exit={{ opacity: 0, y: reducedMotion ? 0 : 24, scale: reducedMotion ? 1 : 0.985 }}
+            transition={
+              sheetDragging
+                ? { duration: 0 }
+                : { duration: reducedMotion ? 0.12 : 0.26, ease: EDITORIAL_EASE }
+            }
           >
-            {/* Header */}
-            <div className="receipt-modal-head">
+            {/* Header / Swipe-to-dismiss handle */}
+            <div
+              className="receipt-modal-head"
+              onTouchStart={handleSheetTouchStart}
+              onTouchMove={handleSheetTouchMove}
+              onTouchEnd={handleSheetTouchEnd}
+              onTouchCancel={handleSheetTouchEnd}
+            >
+              <div className="receipt-sheet-grip" aria-hidden="true">
+                <span />
+              </div>
               <div>
                 <div className="kicker">
                   {receipt

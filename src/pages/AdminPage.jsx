@@ -69,6 +69,9 @@ const PRESET_IMAGES = [
   { value: "preset:garden", label: "Mothers' Kitchen Garden" },
   { value: "preset:harvest", label: "Dawn Greens Harvest" },
   { value: "preset:health", label: "Pediatric Vision Camp" },
+  { value: "preset:eyeCamp", label: "Eye Donation Camp Conducted" },
+  { value: "preset:templeRestoration", label: "Temple Restoration Seva" },
+  { value: "preset:treePlanting", label: "Community Tree Planting Drive" },
   { value: "preset:evening", label: "Evening Study Circle" },
 ];
 
