@@ -90,7 +90,7 @@ const DICT = {
       bankBtn: "வங்கி & UPI QR",
       helpline: "உதவி எண்",
       replay: "மீண்டும் பார்",
-      dock: ["வாயில்", "வகுப்பு", "உணவு", "நூலகம்", "தோட்டம்", "கணக்கு", "நண்பர்கள்", "உதவ"],
+      dock: ["வாயில்", "வகுப்பு", "உணவு", "நூலகம்", "தோட்டம்", "கணக்கு", "நண்பர்கள்", "சேவை", "உதவ"],
       tierTitle: "ஒரு குழந்தைக்கு உதவு",
     },
     transparency: {
@@ -224,7 +224,7 @@ const DICT = {
       bankBtn: "Bank & UPI QR",
       helpline: "Helpline",
       replay: "Replay tour",
-      dock: ["Gate", "Class", "Lunch", "Library", "Garden", "Books", "Allies", "Donate"],
+      dock: ["Gate", "Class", "Lunch", "Library", "Garden", "Books", "Allies", "Seva", "Donate"],
       tierTitle: "Help a Child",
     },
     transparency: {

@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Phone, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion, useSpring } from "framer-motion";
 import {
   ALLOCATION_BUCKETS,
+  COMMUNITY_SEVA_HIGHLIGHTS,
   HERO_SLIDES,
   IMPACT_STATS,
   MEDIA,
@@ -14,6 +15,8 @@ import {
 import { scrollElementIntoStage, scrollStageBy } from "../scroll";
 import { SponsorMarquee } from "../components/SponsorMarquee";
 import { TestimonialCarousel } from "../components/TestimonialCarousel";
+import { SocialLinks } from "../components/SocialLinks";
+import { SevaThread } from "../components/SevaThread";
 import { useSwipeGesture } from "../lib/touchEffects";
 import { BrandMark } from "../components/Shell";
 import { LanguageToggle, useLang } from "../lib/i18n";
@@ -33,6 +36,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
   const [activeStop, setActiveStop] = useState("gate");
   const [simAmount, setSimAmount] = useState(3500);
   const [simDragging, setSimDragging] = useState(false);
+  const sevaCtrlRef = useRef(null);
   const smoothRail = useSpring(Math.max(0.02, rail.pct / 100), {
     stiffness: 160,
     damping: 30,
@@ -76,6 +80,26 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
       if (raf) cancelAnimationFrame(raf);
     };
   }, [stageRef]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (activeStop !== "seva" || window.innerWidth <= 960) return;
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const target = e.target;
+      if (target instanceof Element && target.closest("input, textarea, select, [role='tab']")) {
+        return;
+      }
+      if (e.key === "ArrowRight" && sevaCtrlRef.current?.stepNext) {
+        e.preventDefault();
+        sevaCtrlRef.current.stepNext();
+      } else if (e.key === "ArrowLeft" && sevaCtrlRef.current?.stepPrev) {
+        e.preventDefault();
+        sevaCtrlRef.current.stepPrev();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [activeStop]);
 
   function jumpTo(id) {
     const el = document.getElementById(`tour-${id}`);
@@ -517,14 +541,18 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
         {/* ── 07. 20:00 SPONSORS & FIELD VOICES ── */}
         <section id="tour-partners" className="tour-panel panel-partners">
           <TourPanelReveal style={{ width: "100%" }}>
-            <div className="flex-between" style={{ marginBottom: 16 }}>
+            <div className="tour-band-head">
               <div>
                 <div className="kicker">{t.home.partnersKicker}</div>
-                <h2 className="h-section mt-2">{t.home.partnersTitle}</h2>
+                <h2 className="h-section mt-2">
+                  <Link to="/allies" className="panel-heading-link">
+                    {t.home.partnersTitle}
+                  </Link>
+                </h2>
               </div>
-              <div className="flex-row">
-                <Link to="/sponsors" className="link-underline">
-                  {t.home.allPartners}
+              <div className="flex-row" style={{ gap: 18 }}>
+                <Link to="/allies" className="link-underline">
+                  {t.home.allPartners} <ArrowRight size={14} aria-hidden="true" />
                 </Link>
                 <Link to="/gallery#social" className="link-underline">
                   {t.home.fullSocial}
@@ -534,9 +562,36 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
 
             <SponsorMarquee compact />
 
-            <div className="mt-5">
+            <div className="testimonial-slot">
               <TestimonialCarousel compact />
             </div>
+          </TourPanelReveal>
+        </section>
+
+        {/* ── 07B. COMMUNITY SEVA HIGHLIGHTS (Eye Camp, Temple Restoration, Tree Planting) ── */}
+        <section id="tour-seva" className="tour-panel panel-seva">
+          <TourPanelReveal style={{ width: "100%" }}>
+            <div className="tour-band-head">
+              <div>
+                <div className="kicker kicker-accent">
+                  {lang === "ta" ? "சமூக சேவைப் பணிகள் · தமிழ்நாடு" : "Community Seva · Tamil Nadu"}
+                </div>
+                <h2 className="h-section mt-2">
+                  {lang === "ta" ? "நமது மூன்று சிறப்புப் பணிகள்" : "Serving sight, heritage & earth."}
+                </h2>
+              </div>
+              <Link to="/programs" className="link-underline">
+                {lang === "ta" ? "அனைத்துப் பணிகள்" : "All programs"} <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+
+            <SevaThread
+              items={COMMUNITY_SEVA_HIGHLIGHTS}
+              lang={lang}
+              controlRef={sevaCtrlRef}
+              onPrevSection={() => jumpTo("partners")}
+              onNextSection={() => jumpTo("closing")}
+            />
           </TourPanelReveal>
         </section>
 
@@ -589,6 +644,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                   {TRUST.helpline}
                 </a>
               </div>
+              <SocialLinks variant="dark" compact className="mt-1" />
             </div>
           </TourPanelReveal>
         </section>
@@ -609,6 +665,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
               <LanguageToggle compact dark />
               <PWAInstallButton dark />
             </div>
+            <SocialLinks variant="dark" compact className="mt-4" />
           </div>
 
           <div className="grid-2" style={{ gap: 28 }}>
@@ -618,7 +675,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                 <Link to="/programs">{t.drawer.routes["/programs"][0]}</Link>
                 <Link to="/transparency">{t.drawer.routes["/transparency"][0]}</Link>
                 <Link to="/gallery">{t.drawer.routes["/gallery"][0]}</Link>
-                <Link to="/sponsors">{t.drawer.routes["/sponsors"][0]}</Link>
+                <Link to="/allies">{t.drawer.routes["/sponsors"][0]}</Link>
               </div>
             </div>
             <div>
@@ -694,7 +751,13 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
           className="circle-btn circle-btn-dark"
           aria-label="Scroll left"
           disabled={!rail.canPrev}
-          onClick={() => scrollStageBy(-Math.min(780, window.innerWidth * 0.72))}
+          onClick={() => {
+            if (activeStop === "seva" && sevaCtrlRef.current?.stepPrev) {
+              sevaCtrlRef.current.stepPrev();
+              return;
+            }
+            scrollStageBy(-Math.min(780, window.innerWidth * 0.72));
+          }}
         >
           <ArrowLeft size={18} />
         </button>
@@ -703,7 +766,13 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
           className="circle-btn circle-btn-dark"
           aria-label="Scroll right"
           disabled={!rail.canNext}
-          onClick={() => scrollStageBy(Math.min(780, window.innerWidth * 0.72))}
+          onClick={() => {
+            if (activeStop === "seva" && sevaCtrlRef.current?.stepNext) {
+              sevaCtrlRef.current.stepNext();
+              return;
+            }
+            scrollStageBy(Math.min(780, window.innerWidth * 0.72));
+          }}
         >
           <ArrowRight size={18} />
         </button>

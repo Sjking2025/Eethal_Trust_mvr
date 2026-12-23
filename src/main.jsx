@@ -26,6 +26,7 @@ import { AuthProvider, ErrorBoundary } from "./lib/authContext";
 import { LanguageProvider } from "./lib/i18n";
 import { IndexDrawer, SiteFooter, ToastProvider, TopBar } from "./components/Shell";
 import { OfflineBanner } from "./components/PWAInstall";
+import { StatusErrorPage } from "./components/StatusErrorPage";
 import { PageFade, ScrollProgressHairline } from "./components/MotionPrimitives";
 import { HomeTour } from "./pages/HomeTour";
 import { TransparencyPage } from "./pages/TransparencyPage";
@@ -43,7 +44,8 @@ const PAGE_TITLES = {
   "/donate": "Donate & Instant 80G Receipt",
   "/gallery": "Photo, Video Gallery & Social Feed",
   "/programs": "Daily Programs",
-  "/sponsors": "Sponsors & Partners",
+  "/allies": "Allies & Partners",
+  "/sponsors": "Allies & Partners",
   "/contact": "Enquiries & Donor Helpline",
   "/admin": "Staff Admin CMS",
 };
@@ -174,6 +176,7 @@ function App() {
               <Route path="/donate" element={<PageFade><DonatePage /></PageFade>} />
               <Route path="/gallery" element={<PageFade><GalleryPage /></PageFade>} />
               <Route path="/programs" element={<PageFade><ProgramsPage /></PageFade>} />
+              <Route path="/allies" element={<PageFade><SponsorsPage /></PageFade>} />
               <Route path="/sponsors" element={<PageFade><SponsorsPage /></PageFade>} />
               <Route path="/contact" element={<PageFade><ContactPage /></PageFade>} />
               <Route path="/admin" element={<PageFade><AdminPage /></PageFade>} />
@@ -181,17 +184,7 @@ function App() {
                 path="*"
                 element={
                   <PageFade>
-                    <main id="main" className="page-shell">
-                      <div className="container stack-md" style={{ paddingBlock: 80 }}>
-                        <div className="kicker">404 · Not Found</div>
-                        <h1 className="h-section">This courtyard path does not exist.</h1>
-                        <div>
-                          <Link to="/" className="btn btn-primary">
-                            Return to campus tour
-                          </Link>
-                        </div>
-                      </div>
-                    </main>
+                    <StatusErrorPage code={404} />
                   </PageFade>
                 }
               />

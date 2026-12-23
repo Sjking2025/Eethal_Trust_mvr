@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, BOOTSTRAPPED_ADMIN_EMAIL, db, googleProvider } from "./firebase";
+import { StatusErrorPage, inferStatusCode } from "../components/StatusErrorPage";
 
 const AuthContext = createContext({
   user: null,
@@ -111,12 +112,13 @@ export function AuthProvider({ children }) {
 export class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, message: "" };
+    this.state = { hasError: false, message: "", statusCode: 500 };
   }
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
       message: error instanceof Error ? error.message : String(error),
+      statusCode: inferStatusCode(error),
     };
   }
   componentDidCatch(error) {
@@ -125,24 +127,12 @@ export class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="container" style={{ paddingBlock: 96 }}>
-          <div className="surface stack-md" style={{ maxWidth: 620, marginInline: "auto" }}>
-            <div className="kicker kicker-accent">Something went wrong</div>
-            <h1 className="h-section">Unable to load this view</h1>
-            <p className="prose-body" style={{ fontSize: 14 }}>
-              Please refresh the page or check your permissions if you were modifying trust records.
-            </p>
-            <div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => window.location.reload()}
-              >
-                Reload page
-              </button>
-            </div>
-          </div>
-        </div>
+        <StatusErrorPage
+          code={this.state.statusCode}
+          errorMessage={this.state.message}
+          standalone
+          onRetry={() => window.location.reload()}
+        />
       );
     }
     return this.props.children;

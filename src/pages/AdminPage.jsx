@@ -57,6 +57,7 @@ import {
   exportLedgerPdf,
 } from "../lib/ledgerExport";
 import { useToast } from "../components/Shell";
+import { StatusErrorPage } from "../components/StatusErrorPage";
 import { LanguageToggle } from "../lib/i18n";
 
 const PRESET_IMAGES = [
@@ -506,27 +507,11 @@ export function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <main id="main" className="page-shell">
-        <div className="container">
-          <div className="surface stack-md" style={{ maxWidth: 620, marginInline: "auto", padding: 36 }}>
-            <div className="kicker">Restricted Staff Area</div>
-            <h1 className="h-section">Staff permission required</h1>
-            <p className="prose-body">
-              Signed in as <strong>{user.email}</strong>. This account does not currently have
-              admin write privileges for trust vouchers, sponsors, or the media gallery. You can
-              still view your own saved donation receipts on the Donate page.
-            </p>
-            <div className="flex-row">
-              <Link to="/donate" className="btn btn-primary">
-                Go to Donate & My Receipts
-              </Link>
-              <button type="button" className="btn btn-outline" onClick={signOutUser}>
-                <LogOut size={15} aria-hidden="true" /> Sign out
-              </button>
-            </div>
-          </div>
-        </div>
-      </main>
+      <StatusErrorPage
+        code={403}
+        signedInEmail={user.email}
+        onSignOut={signOutUser}
+      />
     );
   }
 

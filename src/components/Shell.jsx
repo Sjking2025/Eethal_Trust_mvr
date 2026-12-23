@@ -4,6 +4,7 @@ import { ArrowUp, Check, Menu as MenuIcon, Phone, X } from "lucide-react";
 import { MEDIA, TRUST } from "../data/trustData";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { PWAInstallButton } from "./PWAInstall";
+import { SocialLinks } from "./SocialLinks";
 import { prefersReducedMotion, triggerHaptic, useTouchRipple } from "../lib/touchEffects";
 
 const ToastContext = createContext(() => {});
@@ -327,8 +328,11 @@ export function IndexDrawer({ open, onClose }) {
             })}
           </div>
 
-          <div className="flex-between" style={{ paddingTop: 16, borderTop: "1px solid var(--rule)", gap: 10, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 13, color: "var(--muted)" }}>{t.drawer.demoNote}</span>
+          <div className="flex-between" style={{ paddingTop: 16, borderTop: "1px solid var(--rule)", gap: 12, flexWrap: "wrap" }}>
+            <div className="stack-sm" style={{ gap: 8 }}>
+              <span style={{ fontSize: 13, color: "var(--muted)" }}>{t.drawer.demoNote}</span>
+              <SocialLinks variant="light" compact showLabel={false} />
+            </div>
             <div className="flex-row">
               <PWAInstallButton />
               <Link to="/donate" className="btn btn-primary" onClick={onClose}>
@@ -362,6 +366,7 @@ export function SiteFooter() {
               <LanguageToggle compact dark />
               <PWAInstallButton dark />
             </div>
+            <SocialLinks variant="dark" className="mt-4" />
             <p className="mt-4" style={{ fontSize: 13.5, color: "var(--ivory)" }}>
               {t.home.helpline}: <span className="tabular">{TRUST.helpline}</span>
             </p>

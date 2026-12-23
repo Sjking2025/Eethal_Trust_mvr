@@ -126,6 +126,43 @@ export const TRUST = {
     branch: "11 Sansad Marg, New Delhi 110001",
     note: "Required for foreign-source contributions under FCRA 2010.",
   },
+  socialLinks: [
+    {
+      id: "whatsapp",
+      label: "WhatsApp",
+      labelTa: "வாட்ஸ்அப்",
+      handle: "+91 98200 00000",
+      url: "https://wa.me/919820000000?text=Vanakkam%20Eethal%20Trust",
+    },
+    {
+      id: "instagram",
+      label: "Instagram",
+      labelTa: "இன்ஸ்டாகிராம்",
+      handle: "@eethaltrust",
+      url: "https://www.instagram.com/eethaltrust/",
+    },
+    {
+      id: "youtube",
+      label: "YouTube",
+      labelTa: "யூடியூப்",
+      handle: "Eethal Trust Stories",
+      url: "https://www.youtube.com/@eethaltrust",
+    },
+    {
+      id: "facebook",
+      label: "Facebook",
+      labelTa: "ஃபேஸ்புக்",
+      handle: "Eethal Family",
+      url: "https://www.facebook.com/eethaltrust",
+    },
+    {
+      id: "linkedin",
+      label: "LinkedIn",
+      labelTa: "லிங்க்ட்இன்",
+      handle: "Eethal Trust",
+      url: "https://www.linkedin.com/company/eethaltrust",
+    },
+  ],
 };
 
 export const HERO_SLIDES = [
@@ -192,8 +229,45 @@ export const TOUR_DOCK = [
   { id: "library", label: "15:00 Library" },
   { id: "garden", label: "17:00 Garden" },
   { id: "funds", label: "18:30 Funds" },
-  { id: "partners", label: "20:00 Voices" },
+  { id: "partners", label: "20:00 Allies" },
+  { id: "seva", label: "Seva" },
   { id: "closing", label: "21:30 Donate" },
+];
+
+export const COMMUNITY_SEVA_HIGHLIGHTS = [
+  {
+    id: "eye-camp",
+    href: "/programs#health",
+    image: MEDIA.eyeCamp,
+    tagEn: "Community Camps",
+    tagTa: "மருத்துவ முகாம்",
+    titleEn: "Eye Donation & Vision Camps",
+    titleTa: "கண் தான முகாம்",
+    descEn: "Awareness pledges, free vision screening, and spectacles for elders and families.",
+    descTa: "கண் தானப் பதிவு, இலவசக் கண் பரிசோதனை மற்றும் கண்ணாடி வழங்கல்.",
+  },
+  {
+    id: "temple-restoration",
+    href: "/programs#temple-restoration",
+    image: MEDIA.templeRestoration,
+    tagEn: "Heritage Seva",
+    tagTa: "பாரம்பரிய சேவை",
+    titleEn: "Restoring Dilapidated Temples",
+    titleTa: "சிதிலமடைந்த கோவில்களை மீட்பது",
+    descEn: "Cleaning, caring for, and reviving ancient weathered village shrines with local artisans.",
+    descTa: "பழமையான கிராமக் கோவில்களைச் சுத்தம் செய்து சீரமைத்து உயிர்ப்பிக்கும் பணி.",
+  },
+  {
+    id: "tree-planting",
+    href: "/programs#tree-planting",
+    image: MEDIA.treePlanting,
+    tagEn: "Green Drives",
+    tagTa: "பசுமைப் பணி",
+    titleEn: "Tree Planting & Canopy Care",
+    titleTa: "மரம் நடும் பணி",
+    descEn: "Planting native neem and peepal saplings with elders, mothers, and schoolchildren.",
+    descTa: "வேம்பு மற்றும் அரச மரக்கன்றுகளை நட்டு வளர்க்கும் சமூகப் பசுமை சேவை.",
+  },
 ];
 
 export const IMPACT_STATS = [
@@ -612,14 +686,147 @@ export const SOCIAL_POSTS = [
   },
 ];
 
+export function allySlug(name = "") {
+  return String(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 export const SPONSORS = [
-  { name: "Cauvery Foods Cooperative", sector: "Nutrition Partner", note: "Grain supply ally since 2021" },
-  { name: "Chennai Heritage Foundation", sector: "CSR Grantmaker", note: "Classroom library endowment" },
-  { name: "Madras Solar Works", sector: "Energy Partner", note: "Evening study lantern fleet" },
-  { name: "Adyar Health Guild", sector: "Medical Ally", note: "Quarterly pediatric & eye camps" },
-  { name: "Vaigai Paper & Print", sector: "Education Partner", note: "Annual recycled notebook drive" },
-  { name: "Kanchipuram Organic Farms", sector: "Garden Mentor", note: "Soil composting & seed training" },
-  { name: "Tamil Nadu Rural Bank CSR", sector: "Community Grant", note: "Women's self-help micro-stipends" },
+  {
+    name: "Cauvery Foods Cooperative",
+    nameTa: "காவிரி உணவு கூட்டுறவு சங்கம்",
+    sector: "Nutrition Partner",
+    sectorTa: "உணவுப் பங்காளர்",
+    category: "nutrition",
+    note: "Grain supply ally since 2021",
+    since: "2021",
+    location: "Chengalpattu & Tanjore Delta",
+    programHref: "/programs#nutrition",
+    programLabel: "Warm Midday Meals",
+    programLabelTa: "சூடான மதிய உணவு",
+    impact: "900 kg unpolished rice & 420 kg dal sourced monthly",
+    impactTa: "மாதந்தோறும் 900 கிலோ அரிசி மற்றும் 420 கிலோ பருப்பு வழங்கல்",
+    description:
+      "Partners directly with delta farmers to deliver unpolished sona masoori rice, tur dal, and millets to the Eethal Trust kitchen at fair cooperative rates, keeping every midday meal warm, wholesome, and fully traceable.",
+    descriptionTa:
+      "டெல்டா விவசாயிகளிடம் இருந்து நேரடியாகத் தீட்டாத அரிசி, துவரம் பருப்பு மற்றும் சிறுதானியங்களை நியாயமான விலையில் ஈதல் அறக்கட்டளையின் மதிய சமையலறைக்கு வழங்கி, ஆரோக்கியமான உணவுக்குத் துணை நிற்கிறார்கள்.",
+  },
+  {
+    name: "Chennai Heritage Foundation",
+    nameTa: "சென்னை பாரம்பரிய அறக்கட்டளை",
+    sector: "CSR Grantmaker",
+    sectorTa: "சி.எஸ்.ஆர். நன்கொடையாளர்",
+    category: "education",
+    note: "Classroom library endowment",
+    since: "2022",
+    location: "Mylapore, Chennai",
+    programHref: "/programs#library",
+    programLabel: "Books & Art Corner",
+    programLabelTa: "புத்தகமும் ஓவியமும்",
+    impact: "1,240+ bilingual storybooks & reading tables funded",
+    impactTa: "1,240+ தமிழ்–ஆங்கிலக் கதைப் புத்தகங்கள் மற்றும் வாசிப்பு மேசைகள்",
+    description:
+      "Supports our afternoon reading room endowment, helping replenish illustrated Tamil and English books, art supplies, and safe reading desks—and advising on traditional masonry preservation for dilapidated village temples.",
+    descriptionTa:
+      "குழந்தைகளின் மாலை வாசிப்பு அறையை மேம்படுத்த தமிழ்–ஆங்கிலப் புத்தகங்கள், ஓவியப் பொருட்கள் வழங்கியதுடன், சிதிலமடைந்த கிராமக் கோவில்களை மீட்கும் பணியிலும் வழிகாட்டுகிறது.",
+  },
+  {
+    name: "Madras Solar Works",
+    nameTa: "மெட்ராஸ் சோலார் ஒர்க்ஸ்",
+    sector: "Energy Partner",
+    sectorTa: "சூரிய ஆற்றல் பங்காளர்",
+    category: "education",
+    note: "Evening study lantern fleet",
+    since: "2023",
+    location: "Guindy Industrial Estate, Chennai",
+    programHref: "/programs#education",
+    programLabel: "Small, Caring Classrooms",
+    programLabelTa: "அன்போடு கற்கும் வகுப்பறை",
+    impact: "35 rechargeable solar lanterns maintained free",
+    impactTa: "35 சோலார் விளக்குகள் இலவசப் பராமரிப்புடன் இயக்கம்",
+    description:
+      "Equipped and services the solar study lanterns used in our evening Grade 10 courtyard circle so first-generation learners have dependable, glare-free light during exam preparation nights.",
+    descriptionTa:
+      "10-ஆம் வகுப்பு மாணவர்கள் மாலை நேரங்களில் அமைதியாகவும் தெளிவாகவும் படிக்க 35 சோலார் விளக்குகளை வழங்கித் தொடர்ந்து பராமரித்து வருகிறார்கள்.",
+  },
+  {
+    name: "Adyar Health Guild",
+    nameTa: "அடையாறு நல மருத்துவக் குழு",
+    sector: "Medical Ally",
+    sectorTa: "மருத்துவப் பங்காளர்",
+    category: "health",
+    note: "Quarterly pediatric & eye camps",
+    since: "2021",
+    location: "Adyar & Madipakkam, Chennai",
+    programHref: "/programs#health",
+    programLabel: "Eye Donation & Vision Camps",
+    programLabelTa: "கண் தான முகாம் & பார்வை நலன்",
+    impact: "4+ vision & eye-donation awareness camps yearly",
+    impactTa: "ஆண்டிற்கு 4+ கண் தான மற்றும் பார்வைப் பரிசோதனை முகாம்கள்",
+    description:
+      "Brings volunteer ophthalmologists, pediatricians, and optical technicians to conduct seasonal eye-donation pledge camps, free vision screening, and prescription spectacles for both students and village elders.",
+    descriptionTa:
+      "கண் மருத்துவர்கள் மற்றும் தன்னார்வலர்கள் துணையுடன் மாணவர்களுக்கும் முதியோர்களுக்கும் இலவசக் கண் பரிசோதனை, கண்ணாடி வழங்கல் மற்றும் கண் தான விழிப்புணர்வு முகாம்களை நடத்தி வருகிறார்கள்.",
+  },
+  {
+    name: "Vaigai Paper & Print",
+    nameTa: "வைகை பேப்பர் & பிரிண்ட்",
+    sector: "Education Partner",
+    sectorTa: "கல்விப் பங்காளர்",
+    category: "education",
+    note: "Annual recycled notebook drive",
+    since: "2022",
+    location: "Madurai & Chennai",
+    programHref: "/programs#education",
+    programLabel: "School Kits & Books",
+    programLabelTa: "பள்ளித் தொகுப்பு & புத்தகங்கள்",
+    impact: "342 complete annual notebook packs every June",
+    impactTa: "ஒவ்வொரு ஜூனிலும் 342 முழு ஆண்டு நோட்புக் தொகுப்புகள்",
+    description:
+      "Produces eco-friendly recycled notebooks, drawing pads, and bilingual worksheets at cost each academic year so every child starts school with clean, sturdy supplies.",
+    descriptionTa:
+      "ஒவ்வொரு கல்வியாண்டும் 342 குழந்தைகளுக்கும் சுற்றுச்சூழலுக்கு உகந்த நோட்புக்குகள் மற்றும் பயிற்சித் தாள்களை அச்சிட்டு வழங்குகிறார்கள்.",
+  },
+  {
+    name: "Kanchipuram Organic Farms",
+    nameTa: "காஞ்சிபுரம் இயற்கை விவசாயப் பண்ணைகள்",
+    sector: "Garden Mentor",
+    sectorTa: "தோட்ட வழிகாட்டி",
+    category: "community",
+    note: "Soil composting & seed training",
+    since: "2021",
+    location: "Kanchipuram District",
+    programHref: "/programs#tree-planting",
+    programLabel: "Mothers' Garden & Tree Planting",
+    programLabelTa: "தோட்டம் & மரம் நடும் பணி",
+    impact: "Native neem & peepal saplings + heirloom seeds",
+    impactTa: "நாட்டு வேம்பு, அரச மரக்கன்றுகள் மற்றும் விதைப் பயிற்சி",
+    description:
+      "Mentors our 18 mothers on drip irrigation and organic composting for the terrace kitchen garden, and supplies hardy native neem, peepal, and banyan saplings for our village tree-planting drives.",
+    descriptionTa:
+      "தாய்மார்களின் இயற்கை காய்கறித் தோட்டத்திற்கு விதை மற்றும் உரப் பயிற்சி வழங்குவதுடன், மரம் நடும் பணிக்காக நாட்டு வேம்பு மற்றும் அரச மரக்கன்றுகளை வழங்கி வருகிறார்கள்.",
+  },
+  {
+    name: "Tamil Nadu Rural Bank CSR",
+    nameTa: "தமிழ்நாடு கிராம வங்கி சி.எஸ்.ஆர்.",
+    sector: "Community Grant",
+    sectorTa: "சமூக நல மானியம்",
+    category: "community",
+    note: "Women's self-help micro-stipends",
+    since: "2023",
+    location: "Chennai & Chengalpattu",
+    programHref: "/programs#community",
+    programLabel: "Mothers' Kitchen Garden",
+    programLabelTa: "தாய்மார்கள் வளர்க்கும் தோட்டம்",
+    impact: "14 mothers supported with steady monthly stipends",
+    impactTa: "14 தாய்மார்களுக்கு மாதந்திர உதவித்தொகை ஆதரவு",
+    description:
+      "Co-funds direct bank-transfer micro-stipends for mothers preparing morning produce and maintaining the courtyard, ensuring financial dignity alongside child welfare.",
+    descriptionTa:
+      "சமையலறை மற்றும் தோட்டப் பராமரிப்பில் ஈடுபடும் தாய்மார்களுக்கு நேரடி வங்கிக் கணக்கு மூலம் மாதாந்திர உதவித்தொகை வழங்கத் துணை நிற்கிறார்கள்.",
+  },
 ];
 
 export const TESTIMONIALS = [

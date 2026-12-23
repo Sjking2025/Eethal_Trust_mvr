@@ -18,6 +18,7 @@ import { LanguageToggle, useLang } from "../lib/i18n";
 import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 import { EditorialSelect } from "../components/EditorialSelect";
+import { SocialLinks } from "../components/SocialLinks";
 
 const TOPICS = [
   "General Enquiry",
@@ -215,6 +216,10 @@ export function ContactPage() {
               {TRUST.address}
             </div>
           </div>
+        </RevealBlock>
+
+        <RevealBlock delay={0.14} className="mt-4">
+          <SocialLinks variant="light" />
         </RevealBlock>
 
         <div className="grid-2-uneven mt-6" style={{ alignItems: "start" }}>

@@ -17,13 +17,19 @@ const RIPPLE_SELECTOR = [
   ".giving-folder-icon-btn",
   ".gallery-card",
   ".interactive-pay-card",
+  ".social-link-btn",
+  ".ally-card",
+  ".marquee-item-link",
+  ".seva-morph-arrow",
 ].join(",");
 
 const LIGHT_RIPPLE_SELECTOR = [
   ".btn-dark",
   ".hero-carousel-btn",
+  ".seva-morph-arrow:not(.is-forward)",
   ".lightbox-dialog .circle-btn",
   ".drawer-close:hover",
+  ".social-links-wrap.is-dark .social-link-btn",
 ].join(",");
 
 export function triggerHaptic(ms = 8) {

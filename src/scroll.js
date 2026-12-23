@@ -76,12 +76,12 @@ export function useHorizontalEngine(stageRef, enabled = true) {
       const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
       anim.current.target = Math.max(0, Math.min(max, anim.current.target));
       const diff = anim.current.target - stage.scrollLeft;
-      if (Math.abs(diff) < 0.75) {
+      if (Math.abs(diff) < 0.5) {
         stage.scrollLeft = anim.current.target;
         stopAnim();
         return;
       }
-      stage.scrollLeft += diff * 0.22;
+      stage.scrollLeft += diff * 0.16;
       anim.current.raf = requestAnimationFrame(stepAnim);
     };
 
@@ -122,7 +122,7 @@ export function useHorizontalEngine(stageRef, enabled = true) {
           anim.current.target = stage.scrollLeft;
           anim.current.active = true;
         }
-        anim.current.target += delta * 1.15;
+        anim.current.target += delta * 1.05;
         if (!anim.current.raf) {
           anim.current.raf = requestAnimationFrame(stepAnim);
         }
@@ -130,6 +130,7 @@ export function useHorizontalEngine(stageRef, enabled = true) {
     };
 
     const onKeyDown = (e) => {
+      if (e.defaultPrevented) return;
       if (document.querySelector("dialog[open]")) return;
       const tag = document.activeElement?.tagName;
       if (
