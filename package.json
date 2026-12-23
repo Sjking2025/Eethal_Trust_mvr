@@ -22,6 +22,7 @@
     "@fontsource/noto-serif-tamil": "^5.3.1",
     "eslint": "^10.17.0",
     "firebase": "^13.5.1",
+    "framer-motion": "^15.0.3",
     "lucide-react": "^1.96.0",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",

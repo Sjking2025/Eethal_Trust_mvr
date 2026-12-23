@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Clock, MapPin, Users } from "lucide-react";
 import { MEDIA } from "../data/trustData";
 import { useLang } from "../lib/i18n";
+import { EDITORIAL_EASE } from "./MotionPrimitives";
 
 const CAMPUS_WINGS = [
   {
@@ -19,7 +21,7 @@ const CAMPUS_WINGS = [
       "ஒவ்வொரு நாளும் காலையில் பத்து கிராமங்களிலிருந்து 342 குழந்தைகள் ஆலமர நிழலில் கூடி வருகைப் பதிவும் குடிநீர் பரிசோதனையும் முடித்து வகுப்புகளுக்குச் செல்கின்றனர்.",
     statEn: "342 children · 10 hamlets",
     statTa: "342 குழந்தைகள் · 10 கிராமங்கள்",
-    image: MEDIA.hero,
+    image: MEDIA.courtyard,
     link: "/programs",
     ctaEn: "Explore daily schedule",
     ctaTa: "தினசரி அட்டவணையைப் பார்",
@@ -82,7 +84,7 @@ const CAMPUS_WINGS = [
       "ஒவ்வொரு வெள்ளிக்கிழமையும் மாணவர்கள் தமிழ், மராத்தி மற்றும் ஆங்கிலக் கதைப் புத்தகங்களை வீட்டிற்கு இரவல் எடுத்துச் செல்கின்றனர்.",
     statEn: "1,240 books · Fri borrow club",
     statTa: "1,240 நூல்கள் · வெள்ளி நூலகம்",
-    image: MEDIA.library,
+    image: MEDIA.arts,
     link: "/programs#library",
     ctaEn: "Open library details",
     ctaTa: "நூலக விவரங்களைப் பார்",
@@ -103,7 +105,7 @@ const CAMPUS_WINGS = [
       "பதினெட்டு உள்ளூர் தாய்மார்கள் சொட்டு நீர் பாசனத்தின் மூலம் சமையலறையின் வாராந்திர தேவையில் 40% காய்கறிகளை விளைவிக்கின்றனர்.",
     statEn: "18 mothers · 40% kitchen supply",
     statTa: "18 தாய்மார்கள் · 40% விளைச்சல்",
-    image: MEDIA.garden,
+    image: MEDIA.harvest,
     link: "/programs#community",
     ctaEn: "Community welfare details",
     ctaTa: "சமூக நல விவரங்கள்",
@@ -347,52 +349,62 @@ export function CampusMap() {
       </div>
 
       {/* Selected Wing Detail Panel */}
-      <aside className="surface campus-map-detail" aria-live="polite">
-        <div className="tour-photo-frame" style={{ aspectRatio: "16 / 10" }}>
-          <img
-            src={active.image}
-            alt={lang === "ta" ? active.labelTa : active.labelEn}
-            referrerPolicy="no-referrer"
-          />
-        </div>
-        <div className="stack-sm mt-4">
-          <div className="meta-row">
-            <span className="flex-row" style={{ gap: 5 }}>
-              <Clock size={13} aria-hidden="true" />
-              <span className="tabular">{active.time}</span>
-            </span>
-            <span className="meta-sep">·</span>
-            <span className="flex-row" style={{ gap: 5 }}>
-              <MapPin size={13} aria-hidden="true" />
-              <span>{lang === "ta" ? active.labelTa : active.labelEn}</span>
-            </span>
-          </div>
-          <h3 className="h-card" style={{ fontSize: "1.55rem" }}>
-            {lang === "ta" ? active.titleTa : active.titleEn}
-          </h3>
-          <p style={{ fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.6 }}>
-            {lang === "ta" ? active.descTa : active.descEn}
-          </p>
-          <div
-            className="flex-row"
-            style={{
-              fontSize: 13,
-              fontWeight: 600,
-              color: "var(--forest-accent)",
-              paddingTop: 10,
-              borderTop: "1px solid var(--rule)",
-            }}
+      <aside className="surface campus-map-detail" aria-live="polite" style={{ overflow: "hidden" }}>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
           >
-            <Users size={14} aria-hidden="true" />
-            <span>{lang === "ta" ? active.statTa : active.statEn}</span>
-          </div>
-          <div className="mt-2">
-            <Link to={active.link} className="btn btn-primary btn-sm">
-              {lang === "ta" ? active.ctaTa : active.ctaEn}
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
+            <div className="tour-photo-frame" style={{ aspectRatio: "16 / 10" }}>
+              <img
+                src={active.image}
+                alt={lang === "ta" ? active.labelTa : active.labelEn}
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div className="stack-sm mt-4">
+              <div className="meta-row">
+                <span className="flex-row" style={{ gap: 5 }}>
+                  <Clock size={13} aria-hidden="true" />
+                  <span className="tabular">{active.time}</span>
+                </span>
+                <span className="meta-sep">·</span>
+                <span className="flex-row" style={{ gap: 5 }}>
+                  <MapPin size={13} aria-hidden="true" />
+                  <span>{lang === "ta" ? active.labelTa : active.labelEn}</span>
+                </span>
+              </div>
+              <h3 className="h-card" style={{ fontSize: "1.55rem" }}>
+                {lang === "ta" ? active.titleTa : active.titleEn}
+              </h3>
+              <p style={{ fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.6 }}>
+                {lang === "ta" ? active.descTa : active.descEn}
+              </p>
+              <div
+                className="flex-row"
+                style={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "var(--forest-accent)",
+                  paddingTop: 10,
+                  borderTop: "1px solid var(--rule)",
+                }}
+              >
+                <Users size={14} aria-hidden="true" />
+                <span>{lang === "ta" ? active.statTa : active.statEn}</span>
+              </div>
+              <div className="mt-2">
+                <Link to={active.link} className="btn btn-primary btn-sm">
+                  {lang === "ta" ? active.ctaTa : active.ctaEn}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </aside>
     </div>
   );

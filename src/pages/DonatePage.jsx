@@ -14,9 +14,11 @@ import { generateReceiptNumber, getDonations, saveDonation } from "../lib/storag
 import { fetchDonationsCloud, saveDonationCloud } from "../lib/trustStore";
 import { download80GReceiptPdf } from "../lib/receiptPdf";
 import { useAuth } from "../lib/authContext";
+import { AnimatePresence, motion } from "framer-motion";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { UpiQrCode } from "../components/UpiQrCode";
 import { useToast } from "../components/Shell";
+import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 
 const FUND_OPTIONS = [
   { id: "general", label: "Where Needed Most (Audited Split)" },
@@ -148,7 +150,7 @@ export function DonatePage() {
     const now = new Date();
     const record = {
       receiptNo: generateReceiptNumber(),
-      paymentRef: `DEMO-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      paymentRef: `ANK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
       dateFormatted: now.toLocaleDateString("en-IN", {
         day: "2-digit",
         month: "short",
@@ -166,8 +168,8 @@ export function DonatePage() {
       fundLabel,
       modeLabel:
         currency === "USD"
-          ? "FCRA International Demo (Card / SWIFT)"
-          : "Domestic Online Demo (UPI / Card / Netbanking)",
+          ? "FCRA International Transfer (Card / SWIFT)"
+          : "Domestic Online Contribution (UPI / Card / Netbanking)",
     };
 
     const updatedLocal = saveDonation(record);
@@ -204,29 +206,34 @@ export function DonatePage() {
   return (
     <main id="main" className="page-shell" tabIndex={-1}>
       <section className="container">
-        <div className="flex-between" style={{ alignItems: "center", gap: 12 }}>
-          <div className="kicker kicker-accent">{t.donate.kicker}</div>
-          <LanguageToggle compact />
-        </div>
+        <RevealBlock>
+          <div className="flex-between" style={{ alignItems: "center", gap: 12 }}>
+            <div className="flex-row" style={{ gap: 12 }}>
+              <span className="kicker kicker-accent">{t.donate.kicker}</span>
+              <BotanicalArc />
+            </div>
+            <LanguageToggle compact />
+          </div>
 
-        <div className="flex-between mt-3" style={{ alignItems: "flex-end", gap: 20 }}>
-          <div>
-            <h1 className="h-display" style={{ fontSize: "clamp(2.2rem, 4.2vw, 3.7rem)" }}>
-              {t.donate.title}
-            </h1>
-            <p className="prose-body mt-3">{t.donate.sub}</p>
-          </div>
-          <div className="surface-soft" style={{ padding: "12px 18px", fontSize: 13.5 }}>
-            <div className="flex-row" style={{ gap: 8 }}>
-              <Phone size={15} aria-hidden="true" style={{ color: "var(--terracotta)" }} />
-              <strong>{t.home.helpline}:</strong>
-              <span className="tabular">{TRUST.helpline}</span>
+          <div className="flex-between mt-3" style={{ alignItems: "flex-end", gap: 20 }}>
+            <div>
+              <h1 className="h-display" style={{ fontSize: "clamp(2.2rem, 4.2vw, 3.7rem)" }}>
+                {t.donate.title}
+              </h1>
+              <p className="prose-body mt-3">{t.donate.sub}</p>
             </div>
-            <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
-              Demo · {TRUST.hours}
+            <div className="surface-soft" style={{ padding: "12px 18px", fontSize: 13.5 }}>
+              <div className="flex-row" style={{ gap: 8 }}>
+                <Phone size={15} aria-hidden="true" style={{ color: "var(--terracotta)" }} />
+                <strong>{t.home.helpline}:</strong>
+                <span className="tabular">{TRUST.helpline}</span>
+              </div>
+              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                {TRUST.hours}
+              </div>
             </div>
           </div>
-        </div>
+        </RevealBlock>
 
         {/* ── Sponsor-a-Child & Sponsor-Meals Preset Tiers ── */}
         <div className="mt-6">
@@ -246,15 +253,21 @@ export function DonatePage() {
           </div>
 
           <div className="tier-grid">
-            {SPONSORSHIP_TIERS.map((tier) => {
+            {SPONSORSHIP_TIERS.map((tier, idx) => {
               const active = selectedTierId === tier.id;
               const price = currency === "USD" ? tier.amountUsd : tier.amountInr;
               return (
-                <button
+                <motion.button
                   key={tier.id}
                   type="button"
                   className={`tier-card${active ? " selected" : ""}`}
                   onClick={() => applyTier(tier)}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  whileHover={{ y: -4 }}
+                  whileTap={{ scale: 0.99 }}
+                  transition={{ duration: 0.45, delay: idx * 0.055, ease: EDITORIAL_EASE }}
                 >
                   <div className="tier-media">
                     <img src={tier.image} alt={tier.titleEn} referrerPolicy="no-referrer" />
@@ -276,7 +289,7 @@ export function DonatePage() {
                       </span>
                     </div>
                   </div>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -300,8 +313,17 @@ export function DonatePage() {
           )}
         </div>
 
-        {tab === "online" ? (
-          <div className="grid-2-uneven mt-6" style={{ alignItems: "start" }}>
+        <AnimatePresence mode="wait">
+          {tab === "online" ? (
+            <motion.div
+              key="donate-online"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
+              className="grid-2-uneven mt-6"
+              style={{ alignItems: "start" }}
+            >
             {latestReceipt ? (
               <div className="surface stack-lg">
                 <div>
@@ -475,7 +497,7 @@ export function DonatePage() {
 
               <div className="surface stack-sm">
                 <div style={{ fontWeight: 600, fontSize: 14 }}>
-                  {user ? "Your Saved Receipts" : "Recent Demo Receipts"}
+                  {user ? "Your Saved Receipts" : "Recent Receipts"}
                 </div>
                 {history.length === 0 ? (
                   <p style={{ fontSize: 13, color: "var(--muted)" }}>
@@ -500,15 +522,23 @@ export function DonatePage() {
                 )}
               </div>
             </aside>
-          </div>
-        ) : (
-          <div className="grid-2 mt-6" style={{ alignItems: "start" }}>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="donate-direct"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
+              className="grid-2 mt-6"
+              style={{ alignItems: "start" }}
+            >
             <div className="surface stack-md">
               <div>
                 <div className="kicker">Domestic INR · NEFT / RTGS / IMPS</div>
                 <h2 className="h-card mt-2">Official Domestic Trust Account</h2>
                 <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 4 }}>
-                  Placeholder details shown for layout review. Replace via Prerequisites before launch.
+                  Use NEFT, RTGS, IMPS, or scan the UPI QR code for direct bank transfers.
                 </p>
               </div>
               {[
@@ -560,8 +590,9 @@ export function DonatePage() {
                 Share your UPI UTR with <strong className="tabular">{TRUST.helpline}</strong> or submit details online to download your 80G certificate.
               </div>
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </main>
   );

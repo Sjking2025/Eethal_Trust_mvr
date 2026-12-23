@@ -21,10 +21,12 @@ import "@fontsource/noto-serif-tamil/600.css";
 import "@fontsource/noto-serif-tamil/700.css";
 import "./ankur.css";
 
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { AuthProvider, ErrorBoundary } from "./lib/authContext";
 import { LanguageProvider } from "./lib/i18n";
 import { IndexDrawer, SiteFooter, ToastProvider, TopBar } from "./components/Shell";
 import { OfflineBanner } from "./components/PWAInstall";
+import { PageFade, ScrollProgressHairline } from "./components/MotionPrimitives";
 import { HomeTour } from "./pages/HomeTour";
 import { TransparencyPage } from "./pages/TransparencyPage";
 import { DonatePage } from "./pages/DonatePage";
@@ -61,7 +63,8 @@ function useIsDesktop() {
 }
 
 function App() {
-  const { pathname, hash } = useLocation();
+  const location = useLocation();
+  const { pathname, hash } = location;
   const path = pathname.replace(/\/+$/, "") || "/";
   const isHome = path === "/";
   const isDesktop = useIsDesktop();
@@ -149,6 +152,8 @@ function App() {
 
       <IndexDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
 
+      {!horizontalActive && <ScrollProgressHairline />}
+
       {isHome ? (
         <div
           id="h-stage"
@@ -163,31 +168,35 @@ function App() {
         </div>
       ) : (
         <>
-          <Routes>
-            <Route path="/transparency" element={<TransparencyPage />} />
-            <Route path="/donate" element={<DonatePage />} />
-            <Route path="/gallery" element={<GalleryPage />} />
-            <Route path="/programs" element={<ProgramsPage />} />
-            <Route path="/sponsors" element={<SponsorsPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route
-              path="*"
-              element={
-                <main id="main" className="page-shell">
-                  <div className="container stack-md" style={{ paddingBlock: 80 }}>
-                    <div className="kicker">404 · Not Found</div>
-                    <h1 className="h-section">This courtyard path does not exist.</h1>
-                    <div>
-                      <Link to="/" className="btn btn-primary">
-                        Return to campus tour
-                      </Link>
-                    </div>
-                  </div>
-                </main>
-              }
-            />
-          </Routes>
+          <AnimatePresence mode="wait">
+            <Routes location={location} key={path}>
+              <Route path="/transparency" element={<PageFade><TransparencyPage /></PageFade>} />
+              <Route path="/donate" element={<PageFade><DonatePage /></PageFade>} />
+              <Route path="/gallery" element={<PageFade><GalleryPage /></PageFade>} />
+              <Route path="/programs" element={<PageFade><ProgramsPage /></PageFade>} />
+              <Route path="/sponsors" element={<PageFade><SponsorsPage /></PageFade>} />
+              <Route path="/contact" element={<PageFade><ContactPage /></PageFade>} />
+              <Route path="/admin" element={<PageFade><AdminPage /></PageFade>} />
+              <Route
+                path="*"
+                element={
+                  <PageFade>
+                    <main id="main" className="page-shell">
+                      <div className="container stack-md" style={{ paddingBlock: 80 }}>
+                        <div className="kicker">404 · Not Found</div>
+                        <h1 className="h-section">This courtyard path does not exist.</h1>
+                        <div>
+                          <Link to="/" className="btn btn-primary">
+                            Return to campus tour
+                          </Link>
+                        </div>
+                      </div>
+                    </main>
+                  </PageFade>
+                }
+              />
+            </Routes>
+          </AnimatePresence>
           <SiteFooter />
         </>
       )}
@@ -198,14 +207,16 @@ function App() {
 
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
-    <BrowserRouter>
-      <LanguageProvider>
-        <AuthProvider>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        </AuthProvider>
-      </LanguageProvider>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <LanguageProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </BrowserRouter>
+    </MotionConfig>
   </ErrorBoundary>
 );

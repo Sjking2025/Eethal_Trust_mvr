@@ -7,6 +7,12 @@ import { exportCsrAnnualReportPdf } from "../lib/ledgerExport";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { SponsorMarquee } from "../components/SponsorMarquee";
 import { useToast } from "../components/Shell";
+import {
+  BotanicalArc,
+  RevealBlock,
+  StaggerGroup,
+  StaggerItem,
+} from "../components/MotionPrimitives";
 
 export function SponsorsPage() {
   const { lang } = useLang();
@@ -54,10 +60,13 @@ export function SponsorsPage() {
   return (
     <main id="main" className="page-shell" tabIndex={-1}>
       <section className="container">
-        <div className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
+        <RevealBlock className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
           <div>
-            <div className="kicker kicker-accent">
-              {lang === "ta" ? "சமூக நம்பிக்கை & நிறுவனக் கூட்டாளர்கள்" : "Social Proof & Institutional Allies"}
+            <div className="flex-row" style={{ gap: 12 }}>
+              <span className="kicker kicker-accent">
+                {lang === "ta" ? "சமூக நம்பிக்கை & நிறுவனக் கூட்டாளர்கள்" : "Social Proof & Institutional Allies"}
+              </span>
+              <BotanicalArc />
             </div>
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)", maxWidth: "18ch" }}>
               {lang === "ta" ? "முற்றத்தின் அருகில் நிற்கும் கூட்டாளர்கள்" : "Partners standing beside the courtyard"}
@@ -82,7 +91,7 @@ export function SponsorsPage() {
             </div>
           </div>
           <LanguageToggle compact />
-        </div>
+        </RevealBlock>
       </section>
 
       <div className="mt-8">
@@ -91,11 +100,11 @@ export function SponsorsPage() {
 
       <section className="band band-ivory">
         <div className="container">
-          <div className="grid-3">
+          <StaggerGroup className="grid-3">
             {partners.map((partner, idx) => {
               const displayName = lang === "ta" && partner.nameTa ? partner.nameTa : partner.name;
               return (
-                <div key={partner.docId || partner.name} className="surface-soft stack-sm">
+                <StaggerItem key={partner.docId || partner.name} className="surface-soft stack-sm">
                   <div className="meta-row">
                     <span className="tabular">{String(idx + 1).padStart(2, "0")}</span>
                     <span className="meta-sep">·</span>
@@ -103,12 +112,12 @@ export function SponsorsPage() {
                   </div>
                   <h2 className="h-card" style={{ fontSize: "1.45rem" }}>{displayName}</h2>
                   <p style={{ fontSize: 13.5, color: "var(--ink-soft)" }}>{partner.note}</p>
-                </div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
 
-          <div className="surface-ochre mt-8 flex-between" style={{ gap: 24, flexWrap: "wrap" }}>
+          <RevealBlock className="surface-ochre mt-8 flex-between" style={{ gap: 24, flexWrap: "wrap" }}>
             <div>
               <div className="kicker">Corporate Social Responsibility (CSR)</div>
               <h2 className="h-card mt-2">Explore a CSR partnership or campus audit visit</h2>
@@ -126,7 +135,7 @@ export function SponsorsPage() {
                 Start CSR enquiry <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
-          </div>
+          </RevealBlock>
         </div>
       </section>
     </main>

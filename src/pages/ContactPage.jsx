@@ -13,8 +13,10 @@ import { TRUST } from "../data/trustData";
 import { generateTicketId, getEnquiries, saveEnquiry } from "../lib/storage";
 import { fetchEnquiriesCloud, saveEnquiryCloud } from "../lib/trustStore";
 import { useAuth } from "../lib/authContext";
+import { AnimatePresence, motion } from "framer-motion";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { useToast } from "../components/Shell";
+import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 
 const TOPICS = [
   "General Enquiry",
@@ -159,19 +161,22 @@ export function ContactPage() {
   return (
     <main id="main" className="page-shell" tabIndex={-1}>
       <section className="container">
-        <div className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
+        <RevealBlock className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
           <div>
-            <div className="kicker kicker-accent">{t.contact.kicker}</div>
+            <div className="flex-row" style={{ gap: 12 }}>
+              <span className="kicker kicker-accent">{t.contact.kicker}</span>
+              <BotanicalArc />
+            </div>
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)" }}>
               {t.contact.title}
             </h1>
             <p className="prose-body mt-3">{t.contact.sub}</p>
           </div>
           <LanguageToggle compact />
-        </div>
+        </RevealBlock>
 
         {/* Prominent Helpline Strip */}
-        <div className="surface-ochre mt-6 grid-3" style={{ gap: 24 }}>
+        <RevealBlock delay={0.1} className="surface-ochre mt-6 grid-3" style={{ gap: 24 }}>
           <div>
             <div className="flex-row" style={{ fontWeight: 600, fontSize: 13.5 }}>
               <Phone size={16} aria-hidden="true" style={{ color: "var(--terracotta)" }} />
@@ -205,11 +210,19 @@ export function ContactPage() {
               {TRUST.address}
             </div>
           </div>
-        </div>
+        </RevealBlock>
 
         <div className="grid-2-uneven mt-6" style={{ alignItems: "start" }}>
+          <AnimatePresence mode="wait">
           {submitted ? (
-            <div className="surface stack-lg">
+            <motion.div
+              key="contact-submitted"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
+              className="surface stack-lg"
+            >
               <div>
                 <div className="flex-row" style={{ color: "var(--forest-accent)", fontWeight: 600, fontSize: 14 }}>
                   <CheckCircle2 size={18} aria-hidden="true" />
@@ -251,9 +264,18 @@ export function ContactPage() {
                   Send another enquiry
                 </button>
               </div>
-            </div>
+            </motion.div>
           ) : (
-            <form className="surface stack-md" onSubmit={handleSubmit} noValidate>
+            <motion.form
+              key="contact-form"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
+              className="surface stack-md"
+              onSubmit={handleSubmit}
+              noValidate
+            >
               <div style={{ fontWeight: 600, fontSize: 15 }}>Send an Enquiry</div>
 
               <div className="grid-2" style={{ gap: 16 }}>
@@ -343,8 +365,9 @@ export function ContactPage() {
                   </button>
                 </div>
               )}
-            </form>
+            </motion.form>
           )}
+          </AnimatePresence>
 
           <aside className="surface stack-sm">
             <div style={{ fontWeight: 600, fontSize: 14 }}>

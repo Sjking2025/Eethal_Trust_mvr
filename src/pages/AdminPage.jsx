@@ -54,10 +54,14 @@ import { LanguageToggle } from "../lib/i18n";
 
 const PRESET_IMAGES = [
   { value: "preset:hero", label: "Campus Courtyard Dawn" },
+  { value: "preset:courtyard", label: "Banyan Shade Morning Walk" },
   { value: "preset:classroom", label: "Morning Classroom" },
   { value: "preset:kitchen", label: "Midday Nutrition Kitchen" },
   { value: "preset:library", label: "Reading Room & Library" },
+  { value: "preset:arts", label: "Terracotta Arts & Story Table" },
   { value: "preset:garden", label: "Mothers' Kitchen Garden" },
+  { value: "preset:harvest", label: "Dawn Greens Harvest" },
+  { value: "preset:health", label: "Pediatric Vision Camp" },
   { value: "preset:evening", label: "Evening Study Circle" },
 ];
 

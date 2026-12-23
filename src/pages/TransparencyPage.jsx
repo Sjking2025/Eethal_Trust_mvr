@@ -19,6 +19,13 @@ import { fetchPublicVouchers } from "../lib/trustStore";
 import { exportLedgerCsv, exportLedgerPdf } from "../lib/ledgerExport";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { useToast } from "../components/Shell";
+import {
+  AnimatedAllocBar,
+  BotanicalArc,
+  RevealBlock,
+  StaggerGroup,
+  StaggerItem,
+} from "../components/MotionPrimitives";
 
 const CATEGORIES = [
   { id: "all", label: "All Entries" },
@@ -102,23 +109,28 @@ export function TransparencyPage() {
   return (
     <main id="main" className="page-shell" tabIndex={-1}>
       <section className="container">
-        <div className="flex-between" style={{ alignItems: "center", gap: 12 }}>
-          <div className="kicker kicker-accent">{t.transparency.kicker}</div>
-          <LanguageToggle compact />
-        </div>
-        <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.3rem, 4.4vw, 3.9rem)", maxWidth: "19ch" }}>
-          {t.transparency.title}
-        </h1>
-        <p className="prose-body mt-4">{t.transparency.sub}</p>
+        <RevealBlock>
+          <div className="flex-between" style={{ alignItems: "center", gap: 12 }}>
+            <div className="flex-row" style={{ gap: 12 }}>
+              <span className="kicker kicker-accent">{t.transparency.kicker}</span>
+              <BotanicalArc />
+            </div>
+            <LanguageToggle compact />
+          </div>
+          <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.3rem, 4.4vw, 3.9rem)", maxWidth: "19ch" }}>
+            {t.transparency.title}
+          </h1>
+          <p className="prose-body mt-4">{t.transparency.sub}</p>
 
-        <div className="notice-bar mt-5">
-          <span>
-            {fromCloud ? t.transparency.cloudBadge : t.transparency.demoBadge}
-          </span>
-          <Link to="/admin" className="link-underline">
-            {t.nav.admin}
-          </Link>
-        </div>
+          <div className="notice-bar mt-5">
+            <span>
+              {fromCloud ? t.transparency.cloudBadge : t.transparency.demoBadge}
+            </span>
+            <Link to="/admin" className="link-underline">
+              {t.nav.admin}
+            </Link>
+          </div>
+        </RevealBlock>
       </section>
 
       {/* End-to-End Visual Journey */}
@@ -135,14 +147,14 @@ export function TransparencyPage() {
             </div>
           </div>
 
-          <div className="grid-4 mt-6">
+          <StaggerGroup className="grid-4 mt-6">
             {[
               { step: "01", title: "Donor Contribution", desc: "Sponsorship tier, UPI QR, bank transfer, or international wire with automated receipt ID.", detail: "80G / 10BD PAN captured" },
               { step: "02", title: "Verified Bank Rail", desc: "Domestic INR lands in Wardha Trust Account; foreign funds route strictly into SBI FCRA Account.", detail: "Zero cross-mixing" },
               { step: "03", title: "Program Allocation", desc: "Monthly releases split across Nutrition (34%), Education (32%), Community (18%), Health (9%).", detail: "86% direct program ratio" },
               { step: "04", title: "Vendor Settlement", desc: "Direct bank transfers to cooperatives, faculty payroll, clinics & CA auditors with voucher numbers.", detail: "Publicly logged below" },
             ].map((stage, i) => (
-              <div key={stage.step} className="surface-soft stack-sm" style={{ justifyContent: "space-between" }}>
+              <StaggerItem key={stage.step} className="surface-soft stack-sm" style={{ justifyContent: "space-between" }}>
                 <div>
                   <div className="flex-between">
                     <span className="font-display tabular" style={{ fontSize: 28, fontWeight: 700, color: "var(--terracotta)" }}>
@@ -156,9 +168,9 @@ export function TransparencyPage() {
                 <div style={{ fontSize: 12, color: "var(--muted)", paddingTop: 10, borderTop: "1px solid var(--rule)" }}>
                   {stage.detail}
                 </div>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGroup>
         </div>
       </section>
 
@@ -225,27 +237,25 @@ export function TransparencyPage() {
               </div>
             </div>
 
-            <div className="surface stack-md">
+            <RevealBlock className="surface stack-md" delay={0.08}>
               <div className="flex-between">
                 <span style={{ fontWeight: 600, fontSize: 14 }}>{t.home.auditTitle}</span>
                 <span className="tabular" style={{ fontSize: 13, color: "var(--muted)" }}>Total: {formatValue(amount)}</span>
               </div>
-              {ALLOCATION_BUCKETS.map((bucket) => {
+              {ALLOCATION_BUCKETS.map((bucket, idx) => {
                 const splitVal = (amount * bucket.pct) / 100;
                 return (
                   <div key={bucket.id} style={{ paddingBottom: 14, borderBottom: "1px solid var(--rule)" }}>
-                    <div className="flex-between" style={{ fontSize: 14, fontWeight: 500 }}>
+                    <div className="flex-between" style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>
                       <span>{bucket.name}</span>
                       <span className="tabular">{bucket.pct}% · {formatValue(splitVal)}</span>
                     </div>
-                    <div className="alloc-bar-track mt-2">
-                      <div className="alloc-bar-fill" style={{ width: `${bucket.pct}%`, background: bucket.color }} />
-                    </div>
+                    <AnimatedAllocBar pct={bucket.pct} color={bucket.color} delay={idx * 0.07} />
                     <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 6 }}>{bucket.summary}</p>
                   </div>
                 );
               })}
-            </div>
+            </RevealBlock>
           </div>
         </div>
       </section>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Phone, ShieldCheck } from "lucide-react";
+import { AnimatePresence, motion, useSpring } from "framer-motion";
 import {
   ALLOCATION_BUCKETS,
   HERO_SLIDES,
@@ -17,6 +18,14 @@ import { BrandMark } from "../components/Shell";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { fetchPublicSocialPosts } from "../lib/trustStore";
 import { PWAInstallButton } from "../components/PWAInstall";
+import {
+  AnimatedAllocBar,
+  BotanicalArc,
+  CountUpNumber,
+  EDITORIAL_EASE,
+  EditorialRuleDraw,
+  TourPanelReveal,
+} from "../components/MotionPrimitives";
 
 export function HomeTour({ stageRef, rail, onOpenMenu }) {
   const { t, lang } = useLang();
@@ -24,6 +33,15 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
   const [activeStop, setActiveStop] = useState("gate");
   const [simAmount, setSimAmount] = useState(3500);
   const [socialFeed, setSocialFeed] = useState(SOCIAL_POSTS);
+  const smoothRail = useSpring(Math.max(0.02, rail.pct / 100), {
+    stiffness: 160,
+    damping: 30,
+    mass: 0.4,
+  });
+
+  useEffect(() => {
+    smoothRail.set(Math.max(0.02, rail.pct / 100));
+  }, [rail.pct, smoothRail]);
 
   useEffect(() => {
     let active = true;
@@ -100,70 +118,132 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
       <main id="main" className="tour-main" tabIndex={-1}>
         {/* ── 00. HERO ARRIVAL ── */}
         <section className="tour-hero" aria-label={t.brand}>
-          {HERO_SLIDES.map((slide, idx) => (
-            <img
-              key={slide.id}
-              src={slide.image}
-              alt={slide.alt}
+          <AnimatePresence mode="sync">
+            <motion.img
+              key={HERO_SLIDES[slideIdx].id}
+              src={HERO_SLIDES[slideIdx].image}
+              alt={HERO_SLIDES[slideIdx].alt}
               referrerPolicy="no-referrer"
-              className={`tour-hero-img${idx === slideIdx ? " active" : ""}`}
-              fetchPriority={idx === 0 ? "high" : "low"}
+              className="tour-hero-img active"
+              style={{ opacity: 1, willChange: "transform, opacity" }}
+              initial={{ opacity: 0, scale: 1.07 }}
+              animate={{ opacity: 1, scale: 1.0 }}
+              exit={{ opacity: 0 }}
+              transition={{
+                opacity: { duration: 1.05, ease: EDITORIAL_EASE },
+                scale: { duration: 7.4, ease: [0.25, 0.46, 0.45, 0.94] },
+              }}
+              fetchPriority={slideIdx === 0 ? "high" : "auto"}
             />
-          ))}
+          </AnimatePresence>
           <div className="tour-hero-scrim" aria-hidden="true" />
 
           <div className="tour-hero-content">
             <div>
-              <div className="flex-row" style={{ gap: 14, flexWrap: "wrap" }}>
+              <motion.div
+                className="flex-row"
+                style={{ gap: 14, flexWrap: "wrap" }}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.72, delay: 0.08, ease: EDITORIAL_EASE }}
+              >
                 <span className="kicker kicker-light">{t.location}</span>
                 <LanguageToggle compact dark />
-              </div>
-              <h1 className="tour-hero-title">{t.home.heroTitle}</h1>
-              <p className="tour-hero-sub">{t.home.heroSub}</p>
-              <div className="tour-hero-actions">
-                <button type="button" className="btn btn-primary" onClick={() => jumpTo("gate")}>
+              </motion.div>
+              <motion.h1
+                className="tour-hero-title"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.88, delay: 0.16, ease: EDITORIAL_EASE }}
+              >
+                {t.home.heroTitle}
+              </motion.h1>
+              <motion.p
+                className="tour-hero-sub"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.82, delay: 0.28, ease: EDITORIAL_EASE }}
+              >
+                {t.home.heroSub}
+              </motion.p>
+              <motion.div
+                className="tour-hero-actions"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.76, delay: 0.38, ease: EDITORIAL_EASE }}
+              >
+                <motion.button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => jumpTo("gate")}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.985 }}
+                >
                   {t.home.beginTour} <ArrowRight size={16} aria-hidden="true" />
-                </button>
-                <Link to="/donate" className="btn btn-outline-light">
-                  {t.home.tierTitle}
-                </Link>
-              </div>
+                </motion.button>
+                <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.985 }}>
+                  <Link to="/donate" className="btn btn-outline-light">
+                    {t.home.tierTitle}
+                  </Link>
+                </motion.div>
+              </motion.div>
             </div>
 
-            <div className="tour-hero-controls">
-              <div style={{ textAlign: "right", fontSize: 13, color: "rgba(248,247,242,0.88)" }}>
-                <span className="tabular">
-                  {String(slideIdx + 1).padStart(2, "0")} / {String(HERO_SLIDES.length).padStart(2, "0")}
-                </span>
-                <span style={{ marginInline: 8, opacity: 0.6 }}>·</span>
-                <span>{HERO_SLIDES[slideIdx].caption}</span>
-              </div>
+            <motion.div
+              className="tour-hero-controls"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.42, ease: EDITORIAL_EASE }}
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={HERO_SLIDES[slideIdx].id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.35, ease: EDITORIAL_EASE }}
+                  style={{ textAlign: "right", fontSize: 13, color: "rgba(248,247,242,0.88)" }}
+                >
+                  <span className="tabular">
+                    {String(slideIdx + 1).padStart(2, "0")} / {String(HERO_SLIDES.length).padStart(2, "0")}
+                  </span>
+                  <span style={{ marginInline: 8, opacity: 0.6 }}>·</span>
+                  <span>{HERO_SLIDES[slideIdx].caption}</span>
+                </motion.div>
+              </AnimatePresence>
               <div className="slide-btns">
-                <button
+                <motion.button
                   type="button"
                   className="circle-btn"
                   aria-label="Previous campus scene"
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => setSlideIdx((slideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
                 >
                   <ArrowLeft size={18} />
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
                   className="circle-btn"
                   aria-label="Next campus scene"
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => setSlideIdx((slideIdx + 1) % HERO_SLIDES.length)}
                 >
                   <ArrowRight size={18} />
-                </button>
+                </motion.button>
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* ── 01. 07:00 GATE OPENS ── */}
         <section id="tour-gate" className="tour-panel panel-gate">
-          <div style={{ maxWidth: 840 }}>
-            <div className="kicker">{t.home.gateKicker}</div>
+          <TourPanelReveal style={{ maxWidth: 840 }}>
+            <div className="flex-row" style={{ gap: 12 }}>
+              <span className="kicker">{t.home.gateKicker}</span>
+              <BotanicalArc />
+            </div>
             <h2 className="h-section mt-3">{t.home.gateTitle}</h2>
             <p className="prose-body mt-4">{t.home.gateBody}</p>
             <div className="flex-row mt-5">
@@ -178,20 +258,24 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
               </button>
             </div>
 
-            <div className="impact-strip">
+            <EditorialRuleDraw className="mt-6" />
+
+            <div className="impact-strip" style={{ marginTop: 22, paddingTop: 0, borderTop: 0 }}>
               {IMPACT_STATS.map((stat, idx) => (
                 <div key={stat.value}>
-                  <div className="impact-num">{stat.value}</div>
+                  <div className="impact-num">
+                    <CountUpNumber value={stat.value} />
+                  </div>
                   <div className="impact-label">{t.home.stats[idx]}</div>
                 </div>
               ))}
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* ── 02. 09:00 MORNING CLASSROOM ── */}
         <section id="tour-classroom" className="tour-panel panel-classroom">
-          <div className="panel-split">
+          <TourPanelReveal className="panel-split">
             <div>
               <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
                 <img
@@ -227,12 +311,12 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                 </button>
               </div>
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* ── 03. 12:30 MIDDAY KITCHEN ── */}
         <section id="tour-kitchen" className="tour-panel panel-kitchen">
-          <div className="panel-split panel-split-rev">
+          <TourPanelReveal className="panel-split panel-split-rev">
             <div className="stack-md">
               <div className="kicker kicker-accent">{t.home.kitchenKicker}</div>
               <h2 className="h-section">{t.home.kitchenTitle}</h2>
@@ -272,24 +356,24 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                   : "Fig. 02 — Veranda dining mat seating, 338 meals served on average per school day."}
               </p>
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* ── 04. 15:00 LIBRARY & ARTS ── */}
         <section id="tour-library" className="tour-panel panel-library">
-          <div className="panel-split">
+          <TourPanelReveal className="panel-split">
             <div>
               <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
                 <img
-                  src={MEDIA.library}
-                  alt="Children painting and reading picture books with a mentor in a green-walled library"
+                  src={MEDIA.arts}
+                  alt="Children painting terracotta pots and reading illustrated stories beside sage louvered windows"
                   referrerPolicy="no-referrer"
                 />
               </div>
               <p className="tour-figure-caption">
                 {lang === "ta"
                   ? "படம் 03 — வாசிப்பு அறை & ஓவிய மூலை, மாலை 4:45 வரை."
-                  : "Fig. 03 — Reading Room & Watercolor Corner, open until 16:45 weekdays."}
+                  : "Fig. 03 — Reading Room & Terracotta Arts Table, open until 16:45 weekdays."}
               </p>
             </div>
 
@@ -308,12 +392,12 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                 </Link>
               </div>
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* ── 05. 17:00 MOTHERS' KITCHEN GARDEN ── */}
         <section id="tour-garden" className="tour-panel panel-garden">
-          <div className="panel-split panel-split-rev">
+          <TourPanelReveal className="panel-split panel-split-rev">
             <div className="stack-md">
               <div className="kicker">{t.home.gardenKicker}</div>
               <h2 className="h-section">{t.home.gardenTitle}</h2>
@@ -338,8 +422,8 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
             <div>
               <div className="tour-photo-frame" style={{ aspectRatio: "16 / 10" }}>
                 <img
-                  src={MEDIA.garden}
-                  alt="Mothers and volunteers tending organic vegetable beds and terracotta pots"
+                  src={MEDIA.harvest}
+                  alt="Mothers harvesting fresh organic greens and marigolds from raised terrace beds"
                   referrerPolicy="no-referrer"
                 />
               </div>
@@ -349,12 +433,12 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                   : "Fig. 04 — South terrace organic kitchen garden tended daily after afternoon shifts."}
               </p>
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* ── 06. 18:30 WHERE EVERY RUPEE GOES ── */}
         <section id="tour-funds" className="tour-panel panel-funds">
-          <div className="panel-split">
+          <TourPanelReveal className="panel-split">
             <div className="stack-md">
               <div className="kicker kicker-accent">{t.home.fundsKicker}</div>
               <h2 className="h-section">{t.home.fundsTitle}</h2>
@@ -401,9 +485,9 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
             <div className="surface stack-md">
               <div className="flex-between">
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{t.home.auditTitle}</span>
-                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>Demo</span>
+                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>FY 2025–26</span>
               </div>
-              {ALLOCATION_BUCKETS.map((bucket) => {
+              {ALLOCATION_BUCKETS.map((bucket, idx) => {
                 const value = Math.round((simAmount * bucket.pct) / 100);
                 return (
                   <div key={bucket.id}>
@@ -413,12 +497,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                         {bucket.pct}% · {formatInr(value)}
                       </span>
                     </div>
-                    <div className="alloc-bar-track">
-                      <div
-                        className="alloc-bar-fill"
-                        style={{ width: `${bucket.pct}%`, background: bucket.color }}
-                      />
-                    </div>
+                    <AnimatedAllocBar pct={bucket.pct} color={bucket.color} delay={idx * 0.08} />
                   </div>
                 );
               })}
@@ -427,12 +506,12 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                 <span>{t.home.fcraNote}</span>
               </div>
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* ── 07. 20:00 SPONSORS & FIELD VOICES ── */}
         <section id="tour-partners" className="tour-panel panel-partners">
-          <div style={{ width: "100%" }}>
+          <TourPanelReveal style={{ width: "100%" }}>
             <div className="flex-between" style={{ marginBottom: 16 }}>
               <div>
                 <div className="kicker">{t.home.partnersKicker}</div>
@@ -452,30 +531,35 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
 
             <div className="grid-3 mt-5">
               {socialFeed.slice(0, 3).map((post) => (
-                <Link
+                <motion.div
                   key={post.id}
-                  to="/gallery#social"
-                  className="surface"
-                  style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
                 >
-                  <div className="meta-row">
-                    <span style={{ fontWeight: 600, color: "var(--ink)" }}>{post.platform}</span>
-                    <span className="meta-sep">·</span>
-                    <span>{post.time}</span>
-                  </div>
-                  <p style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-soft)" }}>
-                    {String(post.excerpt || "").slice(0, 118)}…
-                  </p>
-                  <span style={{ fontSize: 12, color: "var(--muted)" }}>{post.metric}</span>
-                </Link>
+                  <Link
+                    to="/gallery#social"
+                    className="surface"
+                    style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, height: "100%" }}
+                  >
+                    <div className="meta-row">
+                      <span style={{ fontWeight: 600, color: "var(--ink)" }}>{post.platform}</span>
+                      <span className="meta-sep">·</span>
+                      <span>{post.time}</span>
+                    </div>
+                    <p style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-soft)" }}>
+                      {String(post.excerpt || "").slice(0, 118)}…
+                    </p>
+                    <span style={{ fontSize: 12, color: "var(--muted)", marginTop: "auto" }}>{post.metric}</span>
+                  </Link>
+                </motion.div>
               ))}
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* ── 08. 21:30 EVENING CLOSING & CALL TO GIVE ── */}
         <section id="tour-closing" className="tour-panel panel-closing">
-          <div className="panel-split">
+          <TourPanelReveal className="panel-split">
             <div>
               <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
                 <img
@@ -523,7 +607,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
                 </a>
               </div>
             </div>
-          </div>
+          </TourPanelReveal>
         </section>
 
         {/* Closing horizontal footer panel */}
@@ -581,26 +665,45 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
 
       {/* Bottom progress rail & chapter jump dock (desktop only) */}
       <div className="tour-progress-track" aria-hidden="true">
-        <div
+        <motion.div
           className="tour-progress-bar"
-          style={{ transform: `scaleX(${Math.max(0.02, rail.pct / 100)})` }}
+          style={{ scaleX: smoothRail }}
         />
       </div>
 
-      {rail.pastHero && (
-        <nav className="tour-dock" aria-label="Tour chapters">
-          {TOUR_DOCK.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`tour-dock-btn${activeStop === item.id ? " active" : ""}`}
-              onClick={() => jumpTo(item.id)}
-            >
-              {t.home.dock[idx] || item.label}
-            </button>
-          ))}
-        </nav>
-      )}
+      <AnimatePresence>
+        {rail.pastHero && (
+          <motion.nav
+            className="tour-dock"
+            aria-label="Tour chapters"
+            initial={{ opacity: 0, y: 18, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, x: "-50%" }}
+            exit={{ opacity: 0, y: 14, x: "-50%" }}
+            transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
+          >
+            {TOUR_DOCK.map((item, idx) => {
+              const isActive = activeStop === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`tour-dock-btn${isActive ? " active" : ""}`}
+                  onClick={() => jumpTo(item.id)}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="tour-dock-active-pill"
+                      className="tour-dock-pill"
+                      transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                    />
+                  )}
+                  {t.home.dock[idx] || item.label}
+                </button>
+              );
+            })}
+          </motion.nav>
+        )}
+      </AnimatePresence>
 
       <div className="tour-edge-nav" aria-label="Horizontal tour controls">
         <button

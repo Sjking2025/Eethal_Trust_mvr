@@ -4,6 +4,10 @@ import middayKitchen from "../assets/images/midday_kitchen_1798008694119.jpg";
 import afterschoolLibrary from "../assets/images/afterschool_library_1798008693707.jpg";
 import communityGarden from "../assets/images/community_garden_1798008695789.jpg";
 import eveningStudyCircle from "../assets/images/evening_study_circle_1798008695323.jpg";
+import banyanCourtyard from "../assets/images/banyan_courtyard_morning_1798018995659.jpg";
+import storytellingArts from "../assets/images/storytelling_arts_table_1798018995154.jpg";
+import mothersHarvest from "../assets/images/mothers_garden_harvest_1798018996376.jpg";
+import healthVisionCamp from "../assets/images/health_vision_camp_1798018995775.jpg";
 
 export const MEDIA = {
   hero: heroCampusDawn,
@@ -12,6 +16,10 @@ export const MEDIA = {
   library: afterschoolLibrary,
   garden: communityGarden,
   evening: eveningStudyCircle,
+  courtyard: banyanCourtyard,
+  arts: storytellingArts,
+  harvest: mothersHarvest,
+  health: healthVisionCamp,
 };
 
 export const SPONSORSHIP_TIERS = [
@@ -53,7 +61,7 @@ export const SPONSORSHIP_TIERS = [
     amountUsd: 25,
     frequency: "monthly",
     fundId: "general",
-    image: MEDIA.library,
+    image: MEDIA.arts,
     badgeEn: "Most Chosen · Monthly",
     badgeTa: "பெரும்பாலோர் தேர்வு · மாதம்",
   },
@@ -121,6 +129,12 @@ export const HERO_SLIDES = [
     caption: "07:00 · The courtyard gate opens",
   },
   {
+    id: "courtyard",
+    image: MEDIA.courtyard,
+    alt: "Children walking through the sunlit banyan courtyard framed by sage-green verandas",
+    caption: "07:30 · Morning assembly beneath the banyan",
+  },
+  {
     id: "classroom",
     image: MEDIA.classroom,
     alt: "Morning lessons inside a sunlit community school classroom",
@@ -131,6 +145,12 @@ export const HERO_SLIDES = [
     image: MEDIA.kitchen,
     alt: "Children enjoying freshly cooked nutritious midday meals together",
     caption: "12:30 · Hot midday meals served on campus",
+  },
+  {
+    id: "arts",
+    image: MEDIA.arts,
+    alt: "Children painting terracotta pots and reading illustrated stories beside louvered windows",
+    caption: "15:00 · Storytelling & terracotta arts table",
   },
   {
     id: "evening",
@@ -389,6 +409,50 @@ export const GALLERY_ITEMS = [
       "03:45 — Scholarship outcomes from last spring",
     ],
   },
+  {
+    id: "gal-7",
+    type: "photo",
+    category: "community",
+    categoryLabel: "Community",
+    image: MEDIA.courtyard,
+    title: "Banyan Shade Morning Walk",
+    date: "December 2026",
+    location: "North Courtyard",
+    caption: "Sunbeams filter across the old banyan courtyard as students greet teachers before first-bell songs begin.",
+  },
+  {
+    id: "gal-8",
+    type: "photo",
+    category: "education",
+    categoryLabel: "Education",
+    image: MEDIA.arts,
+    title: "Terracotta Arts & Story Table",
+    date: "December 2026",
+    location: "Arts Veranda",
+    caption: "Small groups paint hand-thrown clay pots and exchange illustrated books along the breezy louvered veranda.",
+  },
+  {
+    id: "gal-9",
+    type: "photo",
+    category: "nutrition",
+    categoryLabel: "Nutrition",
+    image: MEDIA.harvest,
+    title: "Dawn Greens Harvest for Lunch",
+    date: "November 2026",
+    location: "South Terrace Beds",
+    caption: "Mothers gather fresh spinach and marigolds watered with terracotta drip pots straight for the midday kitchen.",
+  },
+  {
+    id: "gal-10",
+    type: "photo",
+    category: "community",
+    categoryLabel: "Community",
+    image: MEDIA.health,
+    title: "Quarterly Pediatric Vision Camp",
+    date: "December 2026",
+    location: "Shaded Clinic Veranda",
+    caption: "Visiting pediatricians conduct free eyesight and growth screenings so every student reads comfortably.",
+  },
 ];
 
 export const SOCIAL_POSTS = [
@@ -471,7 +535,7 @@ export const PROGRAMS = [
     id: "library",
     time: "15:00 – 16:45",
     title: "Reading Room & Creative Arts",
-    image: MEDIA.library,
+    image: MEDIA.arts,
     tone: "band-celadon",
     summary: "A calm, sunlit afternoon room stocked with regional storybooks, watercolors, clay, and guided conversation circles.",
     details: [
@@ -484,13 +548,26 @@ export const PROGRAMS = [
     id: "community",
     time: "17:00 – 18:30",
     title: "Mothers' Kitchen Gardens & Welfare",
-    image: MEDIA.garden,
+    image: MEDIA.harvest,
     tone: "band-ivory",
     summary: "Community self-reliance built alongside parents—linking organic vegetable beds directly to the children's lunch kitchen.",
     details: [
       "18 participating mothers earn supplemental income and take surplus produce home.",
       "Terracotta drip irrigation and compost pits reduce campus water consumption year-round.",
       "Quarterly family savings workshops and health referrals connect households to civic schemes.",
+    ],
+  },
+  {
+    id: "health",
+    time: "Quarterly Camps",
+    title: "Pediatric Health, Vision & Hygiene",
+    image: MEDIA.health,
+    tone: "band-mist",
+    summary: "Preventive checkups, free spectacles, and clean drinking water systems keep attendance steady across every season.",
+    details: [
+      "Quarterly eye-screening camps hosted on the veranda with visiting local physicians.",
+      "Free prescription spectacles, iron supplements, and nutrition follow-ups for every child.",
+      "Maintained RO drinking water stations and clean campus sanitation consumables.",
     ],
   },
 ];

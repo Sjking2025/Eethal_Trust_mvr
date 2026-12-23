@@ -7,7 +7,7 @@ export function UpiQrCode({ amountInr = 1500, size = 196 }) {
   const upiUri = `upi://pay?pa=${encodeURIComponent(TRUST.domesticBank.upiId)}&pn=${encodeURIComponent(
     TRUST.name
   )}&am=${encodeURIComponent(String(Math.max(1, Math.round(amountInr || 0))))}&cu=INR&tn=${encodeURIComponent(
-    "Demo Donation Ankur Seva Trust"
+    "Contribution to Ankur Seva Trust"
   )}`;
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export function UpiQrCode({ amountInr = 1500, size = 196 }) {
         {dataUrl ? (
           <img
             src={dataUrl}
-            alt={`Demo UPI QR code for ${TRUST.domesticBank.upiId}`}
+            alt={`UPI QR code for ${TRUST.domesticBank.upiId}`}
             style={{ width: "100%", height: "100%", objectFit: "contain" }}
           />
         ) : (
@@ -58,7 +58,7 @@ export function UpiQrCode({ amountInr = 1500, size = 196 }) {
         )}
       </div>
       <span style={{ fontSize: 11.5, color: "var(--muted)", textAlign: "center" }}>
-        Demo QR payload — replace with verified merchant QR before launch
+        Scan using any UPI app · {TRUST.domesticBank.upiId}
       </span>
     </div>
   );

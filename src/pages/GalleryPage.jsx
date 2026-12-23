@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Play, X } from "lucide-react";
 import { GALLERY_ITEMS, SOCIAL_POSTS } from "../data/trustData";
 import { fetchPublicMedia, fetchPublicSocialPosts, resolveMediaSrc } from "../lib/trustStore";
 import { LanguageToggle, useLang } from "../lib/i18n";
+import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 
 const FILTERS = [
   { id: "all", label: "All Media", labelTa: "அனைத்தும்" },
@@ -205,16 +207,19 @@ export function GalleryPage() {
   return (
     <main id="main" className="page-shell" tabIndex={-1}>
       <section className="container">
-        <div className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
+        <RevealBlock className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
           <div>
-            <div className="kicker kicker-accent">{t.gallery.kicker}</div>
+            <div className="flex-row" style={{ gap: 12 }}>
+              <span className="kicker kicker-accent">{t.gallery.kicker}</span>
+              <BotanicalArc />
+            </div>
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)" }}>
               {t.gallery.title}
             </h1>
             <p className="prose-body mt-3">{t.gallery.sub}</p>
           </div>
           <LanguageToggle compact />
-        </div>
+        </RevealBlock>
 
         <div className="flex-between mt-6">
           <div className="segmented" role="group" aria-label="Filter media gallery">
@@ -237,46 +242,54 @@ export function GalleryPage() {
           </span>
         </div>
 
-        <div className="gallery-grid mt-6">
-          {visibleItems.map((item, idx) => {
-            const displayTitle = lang === "ta" && item.titleTa ? item.titleTa : item.title;
-            const displayCaption = lang === "ta" && item.captionTa ? item.captionTa : item.caption;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className="gallery-card"
-                onClick={() => setActiveIdx(idx)}
-              >
-                <div className="gallery-frame">
-                  <img src={item.image} alt={displayTitle} referrerPolicy="no-referrer" />
-                  {item.type === "video" && (
-                    <div className="gallery-play">
-                      <span className="gallery-play-circle">
-                        <Play size={20} fill="currentColor" aria-hidden="true" />
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className="meta-row">
-                  <span>{item.categoryLabel}</span>
-                  <span className="meta-sep">·</span>
-                  <span>{item.type === "video" ? `Video${item.duration ? ` ${item.duration}` : ""}` : "Photograph"}</span>
-                  {item.date && (
-                    <>
-                      <span className="meta-sep">·</span>
-                      <span>{item.date}</span>
-                    </>
-                  )}
-                </div>
-                <h3 className="h-card" style={{ fontSize: "1.35rem" }}>{displayTitle}</h3>
-                <p style={{ fontSize: 13.5, color: "var(--ink-soft)", lineHeight: 1.55 }}>
-                  {displayCaption}
-                </p>
-              </button>
-            );
-          })}
-        </div>
+        <motion.div layout className="gallery-grid mt-6">
+          <AnimatePresence mode="popLayout">
+            {visibleItems.map((item, idx) => {
+              const displayTitle = lang === "ta" && item.titleTa ? item.titleTa : item.title;
+              const displayCaption = lang === "ta" && item.captionTa ? item.captionTa : item.caption;
+              return (
+                <motion.button
+                  layout
+                  key={item.id}
+                  type="button"
+                  className="gallery-card"
+                  onClick={() => setActiveIdx(idx)}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.42, ease: EDITORIAL_EASE }}
+                >
+                  <div className="gallery-frame">
+                    <img src={item.image} alt={displayTitle} referrerPolicy="no-referrer" />
+                    {item.type === "video" && (
+                      <div className="gallery-play">
+                        <span className="gallery-play-circle">
+                          <Play size={20} fill="currentColor" aria-hidden="true" />
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="meta-row">
+                    <span>{item.categoryLabel}</span>
+                    <span className="meta-sep">·</span>
+                    <span>{item.type === "video" ? `Video${item.duration ? ` ${item.duration}` : ""}` : "Photograph"}</span>
+                    {item.date && (
+                      <>
+                        <span className="meta-sep">·</span>
+                        <span>{item.date}</span>
+                      </>
+                    )}
+                  </div>
+                  <h3 className="h-card" style={{ fontSize: "1.35rem" }}>{displayTitle}</h3>
+                  <p style={{ fontSize: 13.5, color: "var(--ink-soft)", lineHeight: 1.55 }}>
+                    {displayCaption}
+                  </p>
+                </motion.button>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
       </section>
 
       {/* Social Media Sync Showcase */}
@@ -305,44 +318,55 @@ export function GalleryPage() {
             </div>
           </div>
 
-          <div className="grid-2 mt-6">
-            {visibleSocial.map((post) => {
-              const displayExcerpt = lang === "ta" && post.excerptTa ? post.excerptTa : post.excerpt;
-              return (
-                <article key={post.id} className="surface social-card">
-                  <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
-                    <img src={post.image} alt={`${post.platform} update from ${post.handle}`} referrerPolicy="no-referrer" />
-                  </div>
-                  <div className="stack-sm">
-                    <div className="meta-row">
-                      <span style={{ fontWeight: 600, color: "var(--ink)" }}>{post.platform}</span>
-                      <span className="meta-sep">·</span>
-                      <span>{post.handle}</span>
-                      <span className="meta-sep">·</span>
-                      <span>{post.time}</span>
+          <motion.div layout className="grid-2 mt-6">
+            <AnimatePresence mode="popLayout">
+              {visibleSocial.map((post) => {
+                const displayExcerpt = lang === "ta" && post.excerptTa ? post.excerptTa : post.excerpt;
+                return (
+                  <motion.article
+                    layout
+                    key={post.id}
+                    className="surface social-card"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    whileHover={{ y: -3 }}
+                    transition={{ duration: 0.38, ease: EDITORIAL_EASE }}
+                  >
+                    <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
+                      <img src={post.image} alt={`${post.platform} update from ${post.handle}`} referrerPolicy="no-referrer" />
                     </div>
-                    <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--ink-soft)" }}>
-                      {displayExcerpt}
-                    </p>
-                    <div className="flex-between" style={{ gap: 8 }}>
-                      <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{post.metric}</span>
-                      {post.postUrl && (
-                        <a
-                          href={post.postUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="link-underline"
-                          style={{ fontSize: 12.5 }}
-                        >
-                          View post
-                        </a>
-                      )}
+                    <div className="stack-sm">
+                      <div className="meta-row">
+                        <span style={{ fontWeight: 600, color: "var(--ink)" }}>{post.platform}</span>
+                        <span className="meta-sep">·</span>
+                        <span>{post.handle}</span>
+                        <span className="meta-sep">·</span>
+                        <span>{post.time}</span>
+                      </div>
+                      <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--ink-soft)" }}>
+                        {displayExcerpt}
+                      </p>
+                      <div className="flex-between" style={{ gap: 8 }}>
+                        <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{post.metric}</span>
+                        {post.postUrl && (
+                          <a
+                            href={post.postUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="link-underline"
+                            style={{ fontSize: 12.5 }}
+                          >
+                            View post
+                          </a>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
         </div>
       </section>
 
