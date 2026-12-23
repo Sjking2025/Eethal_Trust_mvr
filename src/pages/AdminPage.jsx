@@ -101,7 +101,7 @@ const EMPTY_MEDIA = {
 
 const EMPTY_SOCIAL = {
   platform: "Instagram",
-  handle: "@ankursevatrust",
+  handle: "@eethaltrust",
   excerpt: "",
   excerptTa: "",
   timeLabel: "Today",
@@ -1049,7 +1049,7 @@ export function AdminPage() {
                               setEditingSocialId(post.docId);
                               setSocialForm({
                                 platform: post.platform || "Instagram",
-                                handle: post.handle || "@ankursevatrust",
+                                handle: post.handle || "@eethaltrust",
                                 excerpt: post.excerpt || "",
                                 excerptTa: post.excerptTa || "",
                                 timeLabel: post.timeLabel || "Today",
@@ -1206,7 +1206,7 @@ export function AdminPage() {
                 <input
                   type="email"
                   className="input"
-                  placeholder="coordinator@ankurtrust.org"
+                  placeholder="coordinator@eethaltrust.org"
                   value={staffForm.email}
                   onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
                   required

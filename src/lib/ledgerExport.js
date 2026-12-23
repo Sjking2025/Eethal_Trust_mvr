@@ -23,7 +23,7 @@ function triggerDownload(blob, filename) {
 /**
  * Exports ledger vouchers as UTF-8 BOM CSV so Tamil & INR symbols open cleanly in Excel.
  */
-export function exportLedgerCsv(rows, filename = "ankur-seva-transparency-ledger.csv") {
+export function exportLedgerCsv(rows, filename = "eethal-trust-transparency-ledger.csv") {
   const headers = [
     "Voucher ID",
     "Date",
@@ -99,7 +99,7 @@ export function exportForm10BDCsv(donations, fyLabel = "2025-26") {
       const inrEq = d.currency === "USD" ? Math.round(amt * TRUST.usdToInr) : amt;
       return [
         idx + 1,
-        d.receiptNo || d.paymentRef || `AST-${idx + 1}`,
+        d.receiptNo || d.paymentRef || `ET-${idx + 1}`,
         hasPan ? "1 (Permanent Account Number)" : "Not Provided (Verify before filing)",
         hasPan ? String(d.pan).trim().toUpperCase() : "",
         "Section 80G",
@@ -123,7 +123,7 @@ export function exportForm10BDCsv(donations, fyLabel = "2025-26") {
   const blob = new Blob(["\uFEFF" + lines.join("\n")], {
     type: "text/csv;charset=utf-8;",
   });
-  triggerDownload(blob, `Form-10BD-Ankur-Seva-FY${fyLabel}.csv`);
+  triggerDownload(blob, `Form-10BD-Eethal-Trust-FY${fyLabel}.csv`);
 }
 
 /**
@@ -166,7 +166,7 @@ export async function exportLedgerPdf(rows, filterLabel = "All Entries") {
     });
     page.drawRectangle({ x: 24, y: height - 32, width: width - 48, height: 8, color: terracotta });
 
-    page.drawText("ANKUR SEVA TRUST — TRANSPARENCY LEDGER REPORT", {
+    page.drawText("EETHAL TRUST — TRANSPARENCY LEDGER REPORT", {
       x: 42,
       y: height - 62,
       size: 14,
@@ -235,7 +235,7 @@ export async function exportLedgerPdf(rows, filterLabel = "All Entries") {
     }
 
     page.drawText(
-      "Ankur Seva Trust · Open Voucher Book Official Export · Wardha, Maharashtra",
+      "Eethal Trust · Open Voucher Book Official Export · Wardha, Maharashtra",
       { x: 42, y: 36, size: 7.2, font: sans, color: muted }
     );
   }
@@ -243,7 +243,7 @@ export async function exportLedgerPdf(rows, filterLabel = "All Entries") {
   const bytes = await doc.save();
   triggerDownload(
     new Blob([bytes], { type: "application/pdf" }),
-    `Ankur-Seva-Ledger-${new Date().toISOString().slice(0, 10)}.pdf`
+    `Eethal-Trust-Ledger-${new Date().toISOString().slice(0, 10)}.pdf`
   );
 }
 
@@ -339,10 +339,9 @@ export async function exportCsrAnnualReportPdf({ vouchers = [], sponsors = [] } 
   p1.drawText("Governance & Program Model", { x: 46, y, size: 14, font: serifBold, color: forest });
   y -= 18;
   const narrative = [
-    "Ankur Seva Trust operates as an open-courtyard charitable trust across ten neighbouring hamlets.",
-    "Every weekday, 342 children attend small classrooms (18:1 ratio), receive a hot weighed midday",
-    "meal cooked from cooperative grain and terrace greens, borrow bilingual books from our reading room,",
-    "and benefit from mothers' organic kitchen gardens earning supplemental household income.",
+    "Eethal Trust stands beside 342 children and their families across ten neighbouring hamlets.",
+    "Small acts of kindness fund warm midday meals, small-group classrooms, a shared reading room,",
+    "and mothers' kitchen gardens—so care turns into lasting light in everyday lives.",
   ];
   narrative.forEach((line) => {
     p1.drawText(line, { x: 46, y, size: 9.8, font: serif, color: forest });
@@ -408,7 +407,7 @@ export async function exportCsrAnnualReportPdf({ vouchers = [], sponsors = [] } 
   });
 
   p1.drawText(
-    "Ankur Seva Trust · Page 1 of 2 · CSR Partner & Annual Impact Report",
+    "Eethal Trust · Page 1 of 2 · CSR Partner & Annual Impact Report",
     { x: 46, y: 36, size: 7.2, font: sans, color: muted }
   );
 
@@ -541,7 +540,7 @@ export async function exportCsrAnnualReportPdf({ vouchers = [], sponsors = [] } 
     { x: 62, y: 88, size: 8.2, font: sans, color: frenchGreen }
   );
 
-  p2.drawText("Ankur Seva Trust · Page 2 of 2 · CSR Partner & Annual Impact Report", {
+  p2.drawText("Eethal Trust · Page 2 of 2 · CSR Partner & Annual Impact Report", {
     x: 46,
     y: 36,
     size: 7.2,
@@ -552,6 +551,6 @@ export async function exportCsrAnnualReportPdf({ vouchers = [], sponsors = [] } 
   const bytes = await doc.save();
   triggerDownload(
     new Blob([bytes], { type: "application/pdf" }),
-    `Ankur-Seva-CSR-Annual-Report-FY2025-26.pdf`
+    `Eethal-Trust-CSR-Annual-Report-FY2025-26.pdf`
   );
 }

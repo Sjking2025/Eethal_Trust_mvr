@@ -13,6 +13,7 @@ import {
 
 export function ProgramsPage() {
   const { lang } = useLang();
+  const isTa = lang === "ta";
   return (
     <main id="main" className="page-shell" tabIndex={-1}>
       <section className="container">
@@ -20,17 +21,17 @@ export function ProgramsPage() {
           <div>
             <div className="flex-row" style={{ gap: 12 }}>
               <span className="kicker kicker-accent">
-                {lang === "ta" ? "தினசரி செயல்பாடுகள் · திங்கள் முதல் சனி வரை" : "Daily Operations · Monday to Saturday"}
+                {isTa ? "தினசரி அன்பும் அக்கறையும்" : "Daily Care · Mon – Sat"}
               </span>
               <BotanicalArc />
             </div>
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)", maxWidth: "18ch" }}>
-              {lang === "ta" ? "ஒவ்வொரு நாளையும் வடிவமைக்கும் செயல்பாடுகள்" : "Steady pillars shaping each day"}
+              {isTa ? "ஒவ்வொரு நாளையும் ஒளிரச் செய்யும் பணிகள்" : "Simple care, every single day"}
             </h1>
             <p className="prose-body mt-4">
-              Rather than short-term campaigns, Ankur Seva Trust runs an integrated campus rhythm
-              where classroom learning, hot midday meals, reading hours, mothers' organic gardens,
-              and preventive health camps reinforce one another every week.
+              {isTa
+                ? "கல்வி, சூடான உணவு, அன்பான சூழல் — இதுவே எங்கள் ஈதல் அறக்கட்டளை."
+                : "Classrooms, warm food, and genuine care — that is Eethal Trust."}
             </p>
           </div>
           <LanguageToggle compact />
@@ -51,7 +52,7 @@ export function ProgramsPage() {
                 <div style={{ order: idx % 2 === 1 ? 2 : 1 }}>
                   <ParallaxFrame
                     src={program.image}
-                    alt={program.title}
+                    alt={isTa && program.titleTa ? program.titleTa : program.title}
                     aspectRatio="4 / 3"
                     strength={24}
                   />
@@ -64,11 +65,15 @@ export function ProgramsPage() {
                   <div className="kicker">
                     {String(idx + 1).padStart(2, "0")}. {program.time}
                   </div>
-                  <h2 className="h-section">{program.title}</h2>
-                  <p className="prose-body">{program.summary}</p>
+                  <h2 className="h-section">
+                    {isTa && program.titleTa ? program.titleTa : program.title}
+                  </h2>
+                  <p className="prose-body">
+                    {isTa && program.summaryTa ? program.summaryTa : program.summary}
+                  </p>
                   <EditorialRuleDraw />
                   <ul style={{ paddingLeft: 18, display: "flex", flexDirection: "column", gap: 10, color: "var(--ink-soft)", fontSize: 14.5 }}>
-                    {program.details.map((line) => (
+                    {(isTa && program.detailsTa ? program.detailsTa : program.details).map((line) => (
                       <li key={line}>{line}</li>
                     ))}
                   </ul>
@@ -77,10 +82,10 @@ export function ProgramsPage() {
                       to={`/donate?fund=${program.id === "library" || program.id === "health" ? "education" : program.id}`}
                       className="btn btn-primary"
                     >
-                      Support this program
+                      {isTa ? "இதற்கு உதவுங்கள்" : "Support this care"}
                     </Link>
                     <Link to="/transparency" className="link-underline">
-                      Inspect vouchers <ArrowRight size={14} aria-hidden="true" />
+                      {isTa ? "கணக்கைப் பார்" : "See open books"} <ArrowRight size={14} aria-hidden="true" />
                     </Link>
                   </div>
                 </RevealBlock>

@@ -300,8 +300,9 @@ export function GalleryPage() {
               <div className="kicker">{t.gallery.socialKicker}</div>
               <h2 className="h-section mt-2">{t.gallery.socialTitle}</h2>
               <p className="prose-body mt-2">
-                Daily dispatches and moments shared across our official Instagram, YouTube,
-                LinkedIn, and Facebook channels—keeping donors close to everyday campus life.
+                {lang === "ta"
+                  ? "அன்றாட அன்புத் தருணங்கள் — நேரடியாக எங்கள் வளாகத்திலிருந்து."
+                  : "Everyday moments of care, shared straight from our courtyard."}
               </p>
             </div>
             <div className="segmented" role="group" aria-label="Filter social posts by platform">

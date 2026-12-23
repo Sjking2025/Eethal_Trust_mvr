@@ -90,7 +90,7 @@ export async function download80GReceiptPdf(donation) {
   page.drawRectangle({ x: 28, y: height - 38, width: width - 56, height: 10, color: terracotta });
 
   // Header block
-  page.drawText("ANKUR SEVA TRUST", {
+  page.drawText("EETHAL TRUST", {
     x: 52,
     y: height - 86,
     size: 26,
@@ -231,7 +231,7 @@ export async function download80GReceiptPdf(donation) {
         "2. US/UK/EU tax deductibility depends on local partner registration; this receipt confirms gross gift value.",
       ]
     : [
-        "1. Donations to Ankur Seva Trust are eligible for 50% tax deduction under Section 80G(5)(vi) of the",
+        "1. Donations to Eethal Trust are eligible for 50% tax deduction under Section 80G(5)(vi) of the",
         "   Income Tax Act, 1961 (Approval Reference shown above).",
         "2. In accordance with CBDT rules, this gift will be reported annually in Form 10BD and Form 10BE will",
         "   be issued using the donor PAN and contact details recorded above.",
@@ -284,7 +284,7 @@ export async function download80GReceiptPdf(donation) {
     font: sans,
     color: muted,
   });
-  page.drawText("Issued by Ankur Seva Trust · Wardha, Maharashtra.", {
+  page.drawText("Issued by Eethal Trust · Wardha, Maharashtra.", {
     x: 52,
     y: sigY + 11,
     size: 8.5,
@@ -293,7 +293,7 @@ export async function download80GReceiptPdf(donation) {
   });
 
   // Right signatory line
-  page.drawText("For Ankur Seva Trust", { x: 392, y: sigY + 28, size: 9.5, font: serifBold, color: forest });
+  page.drawText("For Eethal Trust", { x: 392, y: sigY + 28, size: 9.5, font: serifBold, color: forest });
   page.drawText("Authorized Trustee / Signatory", { x: 392, y: sigY - 4, size: 8.5, font: sans, color: muted });
   page.drawLine({ start: { x: 392, y: sigY + 8 }, end: { x: 530, y: sigY + 8 }, thickness: 0.7, color: forest });
 
@@ -308,7 +308,7 @@ export async function download80GReceiptPdf(donation) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `Ankur-Seva-80G-Receipt-${donation.receiptNo.replaceAll("/", "-")}.pdf`;
+  link.download = `Eethal-Trust-80G-Receipt-${donation.receiptNo.replaceAll("/", "-")}.pdf`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

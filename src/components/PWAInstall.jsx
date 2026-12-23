@@ -80,7 +80,7 @@ export function PWAInstallButton({ dark = false }) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Install Ankur Seva Trust on iPhone or iPad"
+          aria-label="Install Eethal Trust on iPhone or iPad"
           style={{
             position: "fixed",
             inset: 0,

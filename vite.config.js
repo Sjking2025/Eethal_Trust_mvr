@@ -8,10 +8,10 @@ export default defineConfig({
       includeAssets: ["ankur.svg", "apple-touch-icon.png"],
       manifest: {
         id: "/",
-        name: "Ankur Seva Trust — Digital Campus Tour",
-        short_name: "Ankur Seva",
+        name: "ஈதல் அறக்கட்டளை · Eethal Trust",
+        short_name: "Eethal Trust",
         description:
-          "Interactive bilingual digital campus tour, transparency ledger, 80G receipts, and Staff CMS for Ankur Seva Trust.",
+          "இருளில் இருந்து வெளிச்சத்திற்கு — Eethal Trust campus tour, open ledger, and instant 80G receipts.",
         theme_color: "#1E352B",
         background_color: "#E8EFE5",
         display: "standalone",

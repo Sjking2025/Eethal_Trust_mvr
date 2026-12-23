@@ -83,8 +83,8 @@ function App() {
   useHorizontalEngine(stageRef, horizontalActive);
 
   useLayoutEffect(() => {
-    const title = PAGE_TITLES[path] || "Page Not Found";
-    document.title = `${title} — Ankur Seva Trust`;
+    const title = PAGE_TITLES[path] || "Not Found";
+    document.title = `${title} — Eethal Trust · ஈதல்`;
     document.documentElement.classList.toggle("tour-mode", horizontalActive);
     setMenuOpen(false);
 

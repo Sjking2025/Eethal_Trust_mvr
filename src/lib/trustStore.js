@@ -345,7 +345,7 @@ export async function createSocialPost(payload, uid) {
     : "Instagram";
   const data = {
     platform: validPlatform,
-    handle: clamp(payload.handle || "@ankursevatrust", 80),
+    handle: clamp(payload.handle || "@eethaltrust", 80),
     excerpt: clamp(payload.excerpt, 500),
     ...(payload.excerptTa ? { excerptTa: clamp(payload.excerptTa, 550) } : {}),
     timeLabel: clamp(payload.timeLabel || "Today", 40),
@@ -372,7 +372,7 @@ export async function updateSocialPost(docId, payload) {
     : "Instagram";
   const patch = {
     platform: validPlatform,
-    handle: clamp(payload.handle || "@ankursevatrust", 80),
+    handle: clamp(payload.handle || "@eethaltrust", 80),
     excerpt: clamp(payload.excerpt, 500),
     excerptTa: clamp(payload.excerptTa, 550),
     timeLabel: clamp(payload.timeLabel || "Today", 40),

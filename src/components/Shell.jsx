@@ -149,7 +149,7 @@ export function IndexDrawer({ open, onClose }) {
         <div className="drawer-photo">
           <img
             src={MEDIA.hero}
-            alt="Sunlit courtyard of Ankur Seva Trust campus"
+            alt="Sunlit courtyard of Eethal Trust campus"
             referrerPolicy="no-referrer"
           />
           <div className="drawer-photo-caption">

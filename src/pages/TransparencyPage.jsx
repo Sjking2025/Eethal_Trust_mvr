@@ -138,22 +138,32 @@ export function TransparencyPage() {
         <div className="container">
           <div className="flex-between">
             <div>
-              <div className="kicker">How Funds Move</div>
-              <h2 className="h-section mt-2">Four-stage settlement architecture</h2>
+              <div className="kicker">{lang === "ta" ? "நம்பிக்கையின் பயணம்" : "How Your Help Moves"}</div>
+              <h2 className="h-section mt-2">
+                {lang === "ta" ? "நான்கு எளிய படிகள்" : "Four clear steps"}
+              </h2>
             </div>
             <div className="meta-row">
               <ShieldCheck size={16} aria-hidden="true" style={{ color: "var(--forest-accent)" }} />
-              <span>Segregated Domestic & FCRA Accounts</span>
+              <span>{lang === "ta" ? "தனித்தனி உள்நாட்டு & FCRA கணக்கு" : "Segregated INR & FCRA"}</span>
             </div>
           </div>
 
           <StaggerGroup className="grid-4 mt-6">
-            {[
-              { step: "01", title: "Donor Contribution", desc: "Sponsorship tier, UPI QR, bank transfer, or international wire with automated receipt ID.", detail: "80G / 10BD PAN captured" },
-              { step: "02", title: "Verified Bank Rail", desc: "Domestic INR lands in Wardha Trust Account; foreign funds route strictly into SBI FCRA Account.", detail: "Zero cross-mixing" },
-              { step: "03", title: "Program Allocation", desc: "Monthly releases split across Nutrition (34%), Education (32%), Community (18%), Health (9%).", detail: "86% direct program ratio" },
-              { step: "04", title: "Vendor Settlement", desc: "Direct bank transfers to cooperatives, faculty payroll, clinics & CA auditors with voucher numbers.", detail: "Publicly logged below" },
-            ].map((stage, i) => (
+            {(lang === "ta"
+              ? [
+                  { step: "01", title: "உங்கள் உதவி", desc: "அன்போடு அளிக்கும் எந்தத் தொகையும் ரசீதுடன் பதிவாகும்.", detail: "உடனடி 80G ரசீது" },
+                  { step: "02", title: "வங்கிப் பாதுகாப்பு", desc: "உள்நாட்டு & வெளிநாட்டு நிதி தனித்தனி கணக்குகளில் சேரும்.", detail: "கலப்பு இல்லை" },
+                  { step: "03", title: "நேரடிப் பகிர்வு", desc: "உணவு 34%, கல்வி 32%, சமூகம் 18%, நலம் 9%.", detail: "86% நேரடிப் பயன்" },
+                  { step: "04", title: "திறந்த கணக்கு", desc: "விவசாயி, ஆசிரியர், மருத்துவச் செலவு அனைத்தும் இங்கே.", detail: "ஒளிவற்ற பதிவேடு" },
+                ]
+              : [
+                  { step: "01", title: "Your Gift", desc: "Every kindness is logged with an instant receipt.", detail: "Instant 80G PDF" },
+                  { step: "02", title: "Safe Banking", desc: "INR and foreign gifts sit in separate bank accounts.", detail: "Zero cross-mixing" },
+                  { step: "03", title: "Clear Split", desc: "Food 34%, Classes 32%, Care 18%, Health 9%.", detail: "86% direct impact" },
+                  { step: "04", title: "Open Proof", desc: "Payments to farmers, teachers & clinics logged openly.", detail: "Public voucher book" },
+                ]
+            ).map((stage, i) => (
               <StaggerItem key={stage.step} className="surface-soft stack-sm" style={{ justifyContent: "space-between" }}>
                 <div>
                   <div className="flex-between">

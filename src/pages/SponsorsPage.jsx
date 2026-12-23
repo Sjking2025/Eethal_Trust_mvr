@@ -64,16 +64,17 @@ export function SponsorsPage() {
           <div>
             <div className="flex-row" style={{ gap: 12 }}>
               <span className="kicker kicker-accent">
-                {lang === "ta" ? "சமூக நம்பிக்கை & நிறுவனக் கூட்டாளர்கள்" : "Social Proof & Institutional Allies"}
+                {lang === "ta" ? "நல்ல மனங்கள் ஒன்றாக" : "Kind Hearts Together"}
               </span>
               <BotanicalArc />
             </div>
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)", maxWidth: "18ch" }}>
-              {lang === "ta" ? "முற்றத்தின் அருகில் நிற்கும் கூட்டாளர்கள்" : "Partners standing beside the courtyard"}
+              {lang === "ta" ? "அன்போடு துணை நிற்பவர்கள்" : "Friends standing beside us"}
             </h1>
             <p className="prose-body mt-4">
-              Local cooperatives, corporate CSR teams, solar engineers, and pediatric clinics sustain
-              our daily operations with materials, expertise, and multi-year grants.
+              {lang === "ta"
+                ? "நமது குழந்தைகளின் ஒளிமயமான நாளையிற்காகக் கைகோர்க்கும் நல்லவர்கள்."
+                : "Local cooperatives, clinics, and companies keeping our courtyard warm."}
             </p>
             <div className="flex-row mt-5">
               <button
@@ -119,11 +120,14 @@ export function SponsorsPage() {
 
           <RevealBlock className="surface-ochre mt-8 flex-between" style={{ gap: 24, flexWrap: "wrap" }}>
             <div>
-              <div className="kicker">Corporate Social Responsibility (CSR)</div>
-              <h2 className="h-card mt-2">Explore a CSR partnership or campus audit visit</h2>
+              <div className="kicker">{lang === "ta" ? "நிறுவனப் பங்களிப்பு (CSR)" : "CSR Partnership"}</div>
+              <h2 className="h-card mt-2">
+                {lang === "ta" ? "நல்ல மாற்றத்திற்கு கைகோருங்கள்" : "Walk with us on a lasting cause"}
+              </h2>
               <p style={{ fontSize: 14, color: "var(--ink-soft)", maxWidth: "56ch", marginTop: 6 }}>
-                Download our 2-page live CSR-1 & Annual Impact Report PDF above, or request a
-                quarterly voucher pack ahead of any grant commitment.
+                {lang === "ta"
+                  ? "ஆண்டு அறிக்கை PDF-ஐப் பதிவிறக்கவும் அல்லது நேரில் வந்து பாருங்கள்."
+                  : "Download our 2-page annual report PDF or visit our courtyard in person."}
               </p>
             </div>
             <div className="flex-row">

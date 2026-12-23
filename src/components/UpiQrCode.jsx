@@ -7,7 +7,7 @@ export function UpiQrCode({ amountInr = 1500, size = 196 }) {
   const upiUri = `upi://pay?pa=${encodeURIComponent(TRUST.domesticBank.upiId)}&pn=${encodeURIComponent(
     TRUST.name
   )}&am=${encodeURIComponent(String(Math.max(1, Math.round(amountInr || 0))))}&cu=INR&tn=${encodeURIComponent(
-    "Contribution to Ankur Seva Trust"
+    "Contribution to Eethal Trust"
   )}`;
 
   useEffect(() => {
