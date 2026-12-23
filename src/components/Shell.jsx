@@ -1,0 +1,275 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { ArrowUp, Check, Menu as MenuIcon, Phone, X } from "lucide-react";
+import { MEDIA, TRUST } from "../data/trustData";
+import { LanguageToggle, useLang } from "../lib/i18n";
+import { PWAInstallButton } from "./PWAInstall";
+
+const ToastContext = createContext(() => {});
+
+export function useToast() {
+  return useContext(ToastContext);
+}
+
+export function ToastProvider({ children }) {
+  const [toast, setToast] = useState(null);
+  const timerRef = useRef(null);
+
+  const showToast = useCallback((message) => {
+    setToast(message);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  return (
+    <ToastContext.Provider value={showToast}>
+      {children}
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          <Check size={16} aria-hidden="true" style={{ color: "#E6C17A", flexShrink: 0 }} />
+          <span>{toast}</span>
+        </div>
+      )}
+    </ToastContext.Provider>
+  );
+}
+
+const DRAWER_KEYS = [
+  "/",
+  "/programs",
+  "/transparency",
+  "/donate",
+  "/gallery",
+  "/sponsors",
+  "/contact",
+  "/admin",
+];
+
+export function BrandMark({ size = 20 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      style={{ flexShrink: 0, marginRight: 8 }}
+    >
+      <path d="M16 25V13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M16 17C10.5 17 8 12.8 8 9C12 9 15.2 11.8 16 17Z" fill="#C28725" />
+      <path d="M16 15C21.5 15 24 10.8 24 7C20 7 16.8 9.8 16 15Z" fill="currentColor" />
+      <path d="M10.5 25H21.5" stroke="#B35334" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function TopBar({ heroOverlay = false, onOpenMenu }) {
+  const { t } = useLang();
+  return (
+    <header className={`topbar${heroOverlay ? " topbar-hero" : ""}`}>
+      {/* Zone 1: Single-line brand wordmark */}
+      <Link to="/" className="topbar-brand" aria-label={t.brand}>
+        <BrandMark size={22} />
+        {t.brand}
+      </Link>
+
+      {/* Zone 2: 5 concise single-line nav links */}
+      <nav className="topbar-nav" aria-label="Primary navigation">
+        <NavLink to="/" end className={({ isActive }) => `topbar-link${isActive ? " active" : ""}`}>
+          {t.nav.tour}
+        </NavLink>
+        <NavLink to="/transparency" className={({ isActive }) => `topbar-link${isActive ? " active" : ""}`}>
+          {t.nav.transparency}
+        </NavLink>
+        <NavLink to="/gallery" className={({ isActive }) => `topbar-link${isActive ? " active" : ""}`}>
+          {t.nav.gallery}
+        </NavLink>
+        <NavLink to="/contact" className={({ isActive }) => `topbar-link${isActive ? " active" : ""}`}>
+          {t.nav.contact}
+        </NavLink>
+        <NavLink to="/admin" className={({ isActive }) => `topbar-link${isActive ? " active" : ""}`}>
+          {t.nav.admin}
+        </NavLink>
+      </nav>
+
+      {/* Zone 3: 1 primary CTA (+ mobile menu button) */}
+      <div className="topbar-actions">
+        <button
+          type="button"
+          className="topbar-menu-btn"
+          aria-label="Open site menu"
+          onClick={onOpenMenu}
+        >
+          <MenuIcon size={18} />
+        </button>
+        <Link to="/donate" className="btn btn-primary btn-sm">
+          {t.nav.donate}
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+export function IndexDrawer({ open, onClose }) {
+  const { t } = useLang();
+  const ref = useRef(null);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  useEffect(() => {
+    if (open) onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  if (!open) return null;
+
+  return (
+    <dialog
+      ref={ref}
+      className="drawer-dialog"
+      aria-label="Site directory"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="drawer-inner">
+        <div className="drawer-photo">
+          <img
+            src={MEDIA.hero}
+            alt="Sunlit courtyard of Ankur Seva Trust campus"
+            referrerPolicy="no-referrer"
+          />
+          <div className="drawer-photo-caption">
+            <div className="kicker kicker-light">{t.drawer.campusOpen}</div>
+            <p className="font-display mt-2" style={{ fontSize: "1.9rem", lineHeight: 1.15 }}>
+              {t.drawer.campusQuote}
+            </p>
+            <div className="flex-row mt-4" style={{ fontSize: 14 }}>
+              <Phone size={15} aria-hidden="true" />
+              <span className="tabular">{TRUST.helpline}</span>
+              <span style={{ opacity: 0.6 }}>·</span>
+              <span>{TRUST.hours}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="drawer-body">
+          <div className="drawer-head">
+            <span className="font-display" style={{ fontSize: 22, fontWeight: 700 }}>
+              {t.brand}
+            </span>
+            <div className="flex-row">
+              <LanguageToggle compact />
+              <button
+                type="button"
+                className="drawer-close"
+                aria-label={t.drawer.close}
+                onClick={onClose}
+              >
+                <X size={20} />
+              </button>
+            </div>
+          </div>
+
+          <div className="drawer-links">
+            {DRAWER_KEYS.map((to) => {
+              const [title, desc] = t.drawer.routes[to];
+              return (
+                <Link key={to} to={to} className="drawer-link" onClick={onClose}>
+                  <span className="drawer-link-title">{title}</span>
+                  <span className="drawer-link-desc">{desc}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="flex-between" style={{ paddingTop: 16, borderTop: "1px solid var(--rule)", gap: 10, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 13, color: "var(--muted)" }}>{t.drawer.demoNote}</span>
+            <div className="flex-row">
+              <PWAInstallButton />
+              <Link to="/donate" className="btn btn-primary" onClick={onClose}>
+                {t.drawer.supportChild}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+export function SiteFooter() {
+  const { t } = useLang();
+  return (
+    <footer className="site-footer">
+      <div className="container-wide">
+        <div className="footer-grid">
+          <div>
+            <div className="flex-row">
+              <BrandMark size={24} />
+              <span className="font-display" style={{ fontSize: 24, fontWeight: 700, color: "var(--ivory)" }}>
+                {t.brand}
+              </span>
+            </div>
+            <p className="mt-3" style={{ fontSize: 14, color: "var(--on-dark-muted)", maxWidth: "42ch", lineHeight: 1.65 }}>
+              {t.tagline}.
+            </p>
+            <div className="flex-row mt-4" style={{ flexWrap: "wrap", gap: 10 }}>
+              <LanguageToggle compact dark />
+              <PWAInstallButton dark />
+            </div>
+            <p className="mt-4" style={{ fontSize: 13.5, color: "var(--ivory)" }}>
+              {t.home.helpline}: <span className="tabular">{TRUST.helpline}</span>
+            </p>
+          </div>
+
+          <div>
+            <div className="kicker kicker-light">{t.footer.explore}</div>
+            <div className="footer-links">
+              <Link to="/">{t.drawer.routes["/"][0]}</Link>
+              <Link to="/programs">{t.drawer.routes["/programs"][0]}</Link>
+              <Link to="/transparency">{t.drawer.routes["/transparency"][0]}</Link>
+              <Link to="/gallery">{t.drawer.routes["/gallery"][0]}</Link>
+              <Link to="/sponsors">{t.drawer.routes["/sponsors"][0]}</Link>
+            </div>
+          </div>
+
+          <div>
+            <div className="kicker kicker-light">{t.footer.governance}</div>
+            <div className="footer-links">
+              <Link to="/donate">{t.drawer.routes["/donate"][0]}</Link>
+              <Link to="/donate?tab=direct">{t.donate.directTab}</Link>
+              <Link to="/contact">{t.drawer.routes["/contact"][0]}</Link>
+              <Link to="/admin">{t.drawer.routes["/admin"][0]}</Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <span>{t.footer.note}</span>
+          <button
+            type="button"
+            className="flex-row"
+            style={{ fontSize: 13, color: "var(--on-dark-muted)" }}
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            {t.footer.backTop} <ArrowUp size={14} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </footer>
+  );
+}

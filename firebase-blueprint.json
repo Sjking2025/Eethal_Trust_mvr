@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized trust staff member with CMS write privileges (keyed by lowercase verified email or UID).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "staff"] },
+        "addedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "addedBy", "createdAt", "updatedAt"]
+    },
+    "Voucher": {
+      "title": "Voucher",
+      "description": "Public audited settlement ledger entry managed by trust staff.",
+      "type": "object",
+      "properties": {
+        "voucherCode": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 20 },
+        "category": { "type": "string", "enum": ["nutrition", "education", "community", "health", "operations"] },
+        "particulars": { "type": "string", "maxLength": 320 },
+        "particularsTa": { "type": "string", "maxLength": 320 },
+        "recipient": { "type": "string", "maxLength": 140 },
+        "mode": { "type": "string", "maxLength": 60 },
+        "amountInr": { "type": "number" },
+        "status": { "type": "string", "enum": ["Settled", "Audited", "In Progress"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["voucherCode", "date", "category", "particulars", "recipient", "mode", "amountInr", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Sponsor": {
+      "title": "Sponsor",
+      "description": "Associated sponsor or CSR partner shown in the continuous marquee and partners page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "nameTa": { "type": "string", "maxLength": 140 },
+        "sector": { "type": "string", "maxLength": 80 },
+        "note": { "type": "string", "maxLength": 200 },
+        "website": { "type": "string", "maxLength": 200 },
+        "order": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sector", "note", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Photo or documentary video entry shown in the gallery showcase.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "titleTa": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["photo", "video"] },
+        "category": { "type": "string", "enum": ["education", "nutrition", "community"] },
+        "caption": { "type": "string", "maxLength": 400 },
+        "captionTa": { "type": "string", "maxLength": 440 },
+        "location": { "type": "string", "maxLength": 100 },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "duration": { "type": "string", "maxLength": 20 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "category", "caption", "location", "dateLabel", "imageUrl", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Curated official social media update displayed on the gallery and campus tour.",
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string", "enum": ["Instagram", "YouTube", "LinkedIn", "Facebook"] },
+        "handle": { "type": "string", "maxLength": 80 },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "excerptTa": { "type": "string", "maxLength": 550 },
+        "timeLabel": { "type": "string", "maxLength": 40 },
+        "metric": { "type": "string", "maxLength": 80 },
+        "postUrl": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "order": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platform", "handle", "excerpt", "timeLabel", "metric", "imageUrl", "order", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Private donor contribution record containing PII and 80G receipt details.",
+      "type": "object",
+      "properties": {
+        "receiptNo": { "type": "string", "maxLength": 40 },
+        "paymentRef": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "donorName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "pan": { "type": "string", "maxLength": 12 },
+        "city": { "type": "string", "maxLength": 80 },
+        "currency": { "type": "string", "enum": ["INR", "USD"] },
+        "amount": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["once", "monthly"] },
+        "fundId": { "type": "string", "maxLength": 40 },
+        "fundLabel": { "type": "string", "maxLength": 140 },
+        "modeLabel": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["receiptNo", "paymentRef", "ownerId", "donorName", "email", "phone", "currency", "amount", "frequency", "fundId", "fundLabel", "modeLabel", "createdAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Private donor enquiry ticket with auto-acknowledgment tracking.",
+      "type": "object",
+      "properties": {
+        "ticketId": { "type": "string", "maxLength": 30 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "topic": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["Open", "Replied", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketId", "ownerId", "name", "email", "phone", "topic", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized staff/admin accounts managed from Staff Admin CMS."
+    },
+    "/vouchers/{voucherId}": {
+      "schema": { "$ref": "#/entities/Voucher" },
+      "description": "Public transparency ledger settlement vouchers (admin-managed)."
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/Sponsor" },
+      "description": "Public partner & CSR sponsor entries (admin-managed)."
+    },
+    "/media_items/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Public photo & documentary video metadata (admin-managed)."
+    },
+    "/social_posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Public curated social media dispatches (admin-managed)."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "PII-isolated donor records accessible only to owner and admins."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "PII-isolated enquiry tickets accessible only to owner and admins."
+    }
+  }
+}

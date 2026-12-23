@@ -1,0 +1,627 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Phone, ShieldCheck } from "lucide-react";
+import {
+  ALLOCATION_BUCKETS,
+  HERO_SLIDES,
+  IMPACT_STATS,
+  MEDIA,
+  SOCIAL_POSTS,
+  TOUR_DOCK,
+  TRUST,
+  formatInr,
+} from "../data/trustData";
+import { scrollElementIntoStage, scrollStageBy } from "../scroll";
+import { SponsorMarquee } from "../components/SponsorMarquee";
+import { BrandMark } from "../components/Shell";
+import { LanguageToggle, useLang } from "../lib/i18n";
+import { fetchPublicSocialPosts } from "../lib/trustStore";
+import { PWAInstallButton } from "../components/PWAInstall";
+
+export function HomeTour({ stageRef, rail, onOpenMenu }) {
+  const { t, lang } = useLang();
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [activeStop, setActiveStop] = useState("gate");
+  const [simAmount, setSimAmount] = useState(3500);
+  const [socialFeed, setSocialFeed] = useState(SOCIAL_POSTS);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicSocialPosts()
+      .then((docs) => {
+        if (!active || !docs || docs.length === 0) return;
+        setSocialFeed(
+          docs.map((p) => ({
+            id: p.docId,
+            platform: p.platform,
+            time: p.timeLabel,
+            excerpt: lang === "ta" && p.excerptTa ? p.excerptTa : p.excerpt,
+            metric: p.metric,
+          }))
+        );
+      })
+      .catch(() => {
+        // Fallback to demo SOCIAL_POSTS
+      });
+    return () => {
+      active = false;
+    };
+  }, [lang]);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6500);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const w = window.innerWidth;
+      let current = "gate";
+      for (const item of TOUR_DOCK) {
+        const el = document.getElementById(`tour-${item.id}`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.left <= w * 0.55) current = item.id;
+      }
+      setActiveStop(current);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    stage.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      stage.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [stageRef]);
+
+  function jumpTo(id) {
+    const el = document.getElementById(`tour-${id}`);
+    if (!el) return;
+    if (window.innerWidth <= 960) {
+      el.scrollIntoView({ behavior: "smooth" });
+    } else {
+      scrollElementIntoStage(el, 0);
+    }
+  }
+
+  const mealsFunded = Math.floor((simAmount * 0.34) / TRUST.costPerMealInr);
+  const kitsFunded = Math.max(1, Math.floor((simAmount * 0.32) / TRUST.costPerKitInr));
+
+  return (
+    <>
+      <main id="main" className="tour-main" tabIndex={-1}>
+        {/* ── 00. HERO ARRIVAL ── */}
+        <section className="tour-hero" aria-label={t.brand}>
+          {HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.id}
+              src={slide.image}
+              alt={slide.alt}
+              referrerPolicy="no-referrer"
+              className={`tour-hero-img${idx === slideIdx ? " active" : ""}`}
+              fetchPriority={idx === 0 ? "high" : "low"}
+            />
+          ))}
+          <div className="tour-hero-scrim" aria-hidden="true" />
+
+          <div className="tour-hero-content">
+            <div>
+              <div className="flex-row" style={{ gap: 14, flexWrap: "wrap" }}>
+                <span className="kicker kicker-light">{t.location}</span>
+                <LanguageToggle compact dark />
+              </div>
+              <h1 className="tour-hero-title">{t.home.heroTitle}</h1>
+              <p className="tour-hero-sub">{t.home.heroSub}</p>
+              <div className="tour-hero-actions">
+                <button type="button" className="btn btn-primary" onClick={() => jumpTo("gate")}>
+                  {t.home.beginTour} <ArrowRight size={16} aria-hidden="true" />
+                </button>
+                <Link to="/donate" className="btn btn-outline-light">
+                  {t.home.tierTitle}
+                </Link>
+              </div>
+            </div>
+
+            <div className="tour-hero-controls">
+              <div style={{ textAlign: "right", fontSize: 13, color: "rgba(248,247,242,0.88)" }}>
+                <span className="tabular">
+                  {String(slideIdx + 1).padStart(2, "0")} / {String(HERO_SLIDES.length).padStart(2, "0")}
+                </span>
+                <span style={{ marginInline: 8, opacity: 0.6 }}>·</span>
+                <span>{HERO_SLIDES[slideIdx].caption}</span>
+              </div>
+              <div className="slide-btns">
+                <button
+                  type="button"
+                  className="circle-btn"
+                  aria-label="Previous campus scene"
+                  onClick={() => setSlideIdx((slideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="circle-btn"
+                  aria-label="Next campus scene"
+                  onClick={() => setSlideIdx((slideIdx + 1) % HERO_SLIDES.length)}
+                >
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 01. 07:00 GATE OPENS ── */}
+        <section id="tour-gate" className="tour-panel panel-gate">
+          <div style={{ maxWidth: 840 }}>
+            <div className="kicker">{t.home.gateKicker}</div>
+            <h2 className="h-section mt-3">{t.home.gateTitle}</h2>
+            <p className="prose-body mt-4">{t.home.gateBody}</p>
+            <div className="flex-row mt-5">
+              <button type="button" className="btn btn-dark" onClick={() => jumpTo("classroom")}>
+                {t.home.stepClass} <ArrowRight size={15} aria-hidden="true" />
+              </button>
+              <Link to="/programs#campus-map" className="link-underline">
+                {lang === "ta" ? "ஊடாடும் வரைபடம்" : "Interactive campus map"}
+              </Link>
+              <button type="button" className="link-underline" onClick={onOpenMenu}>
+                {t.home.openIndex}
+              </button>
+            </div>
+
+            <div className="impact-strip">
+              {IMPACT_STATS.map((stat, idx) => (
+                <div key={stat.value}>
+                  <div className="impact-num">{stat.value}</div>
+                  <div className="impact-label">{t.home.stats[idx]}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 02. 09:00 MORNING CLASSROOM ── */}
+        <section id="tour-classroom" className="tour-panel panel-classroom">
+          <div className="panel-split">
+            <div>
+              <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
+                <img
+                  src={MEDIA.classroom}
+                  alt="Children learning with a teacher in a sunlit sage-walled classroom"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <p className="tour-figure-caption">
+                {lang === "ta"
+                  ? "படம் 01 — தொடக்கப் பிரிவு, அறை 2. காலை கணிதம் மற்றும் இருமொழி கதை வகுப்பு."
+                  : "Fig. 01 — Primary Wing, Room 2. Morning numeracy & bilingual storytelling session."}
+              </p>
+            </div>
+
+            <div className="stack-md">
+              <div className="kicker">{t.home.classKicker}</div>
+              <h2 className="h-section">{t.home.classTitle}</h2>
+              <p className="prose-body">{t.home.classBody}</p>
+              <div className="meta-row" style={{ paddingTop: 8, borderTop: "1px solid var(--rule)" }}>
+                <span>{t.home.classMeta[0]}</span>
+                <span className="meta-sep">·</span>
+                <span className="tabular">{t.home.classMeta[1]}</span>
+                <span className="meta-sep">·</span>
+                <span>{t.home.classMeta[2]}</span>
+              </div>
+              <div className="flex-row">
+                <Link to="/programs#education" className="btn btn-outline">
+                  {t.home.seeClassroom}
+                </Link>
+                <button type="button" className="link-underline" onClick={() => jumpTo("kitchen")}>
+                  {t.home.nextKitchen} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 03. 12:30 MIDDAY KITCHEN ── */}
+        <section id="tour-kitchen" className="tour-panel panel-kitchen">
+          <div className="panel-split panel-split-rev">
+            <div className="stack-md">
+              <div className="kicker kicker-accent">{t.home.kitchenKicker}</div>
+              <h2 className="h-section">{t.home.kitchenTitle}</h2>
+              <p className="prose-body">{t.home.kitchenBody}</p>
+              <div className="surface" style={{ padding: "16px 20px" }}>
+                <div className="flex-between">
+                  <span style={{ fontSize: 13, color: "var(--muted)" }}>{t.home.mealCostLabel}</span>
+                  <span className="font-display tabular" style={{ fontSize: 28, fontWeight: 700 }}>
+                    ₹{TRUST.costPerMealInr}
+                  </span>
+                </div>
+                <p style={{ fontSize: 13, color: "var(--ink-soft)", marginTop: 6 }}>
+                  {t.home.mealCostBreak}
+                </p>
+              </div>
+              <div className="flex-row">
+                <Link to="/donate?tier=tier-meals-day" className="btn btn-primary">
+                  {t.home.sponsorMeals} ({formatInr(50 * TRUST.costPerMealInr)})
+                </Link>
+                <button type="button" className="link-underline" onClick={() => jumpTo("library")}>
+                  {t.home.nextLibrary} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
+                <img
+                  src={MEDIA.kitchen}
+                  alt="Smiling children eating hot midday meals together on veranda floor mats"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <p className="tour-figure-caption">
+                {lang === "ta"
+                  ? "படம் 02 — திண்ணை உணவுக் கூடம், நாளொன்றுக்கு சராசரியாக 338 உணவுகள்."
+                  : "Fig. 02 — Veranda dining mat seating, 338 meals served on average per school day."}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 04. 15:00 LIBRARY & ARTS ── */}
+        <section id="tour-library" className="tour-panel panel-library">
+          <div className="panel-split">
+            <div>
+              <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
+                <img
+                  src={MEDIA.library}
+                  alt="Children painting and reading picture books with a mentor in a green-walled library"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <p className="tour-figure-caption">
+                {lang === "ta"
+                  ? "படம் 03 — வாசிப்பு அறை & ஓவிய மூலை, மாலை 4:45 வரை."
+                  : "Fig. 03 — Reading Room & Watercolor Corner, open until 16:45 weekdays."}
+              </p>
+            </div>
+
+            <div className="stack-md">
+              <div className="kicker">{t.home.libKicker}</div>
+              <h2 className="h-section">{t.home.libTitle}</h2>
+              <p className="prose-body">{t.home.libBody}</p>
+              <div className="meta-row" style={{ paddingTop: 8, borderTop: "1px solid var(--rule)" }}>
+                <span className="tabular">{t.home.libMeta[0]}</span>
+                <span className="meta-sep">·</span>
+                <span>{t.home.libMeta[1]}</span>
+              </div>
+              <div className="flex-row">
+                <Link to="/gallery" className="btn btn-outline">
+                  {t.home.browseGallery}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 05. 17:00 MOTHERS' KITCHEN GARDEN ── */}
+        <section id="tour-garden" className="tour-panel panel-garden">
+          <div className="panel-split panel-split-rev">
+            <div className="stack-md">
+              <div className="kicker">{t.home.gardenKicker}</div>
+              <h2 className="h-section">{t.home.gardenTitle}</h2>
+              <p className="prose-body">{t.home.gardenBody}</p>
+              <div className="meta-row" style={{ paddingTop: 8, borderTop: "1px solid var(--rule)" }}>
+                <span>{t.home.gardenMeta[0]}</span>
+                <span className="meta-sep">·</span>
+                <span>{t.home.gardenMeta[1]}</span>
+                <span className="meta-sep">·</span>
+                <span>{t.home.gardenMeta[2]}</span>
+              </div>
+              <div className="flex-row">
+                <Link to="/programs#community" className="btn btn-outline">
+                  {t.home.gardenBtn}
+                </Link>
+                <button type="button" className="link-underline" onClick={() => jumpTo("funds")}>
+                  {t.home.nextFunds} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div className="tour-photo-frame" style={{ aspectRatio: "16 / 10" }}>
+                <img
+                  src={MEDIA.garden}
+                  alt="Mothers and volunteers tending organic vegetable beds and terracotta pots"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <p className="tour-figure-caption">
+                {lang === "ta"
+                  ? "படம் 04 — தெற்கு மொட்டை மாடி இயற்கை காய்கறித் தோட்டம்."
+                  : "Fig. 04 — South terrace organic kitchen garden tended daily after afternoon shifts."}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 06. 18:30 WHERE EVERY RUPEE GOES ── */}
+        <section id="tour-funds" className="tour-panel panel-funds">
+          <div className="panel-split">
+            <div className="stack-md">
+              <div className="kicker kicker-accent">{t.home.fundsKicker}</div>
+              <h2 className="h-section">{t.home.fundsTitle}</h2>
+              <p className="prose-body">{t.home.fundsBody}</p>
+
+              <div className="surface-soft">
+                <div className="flex-between">
+                  <label htmlFor="home-sim-range" className="field-label">
+                    {t.home.simLabel}
+                  </label>
+                  <span className="font-display tabular" style={{ fontSize: 30, fontWeight: 700 }}>
+                    {formatInr(simAmount)}
+                  </span>
+                </div>
+                <input
+                  id="home-sim-range"
+                  type="range"
+                  min="500"
+                  max="50000"
+                  step="500"
+                  value={simAmount}
+                  onChange={(e) => setSimAmount(Number(e.target.value))}
+                  className="range-slider mt-3"
+                />
+                <div className="meta-row mt-2">
+                  <span className="tabular">~{mealsFunded} {lang === "ta" ? "சூடான உணவுகள்" : "hot meals funded"}</span>
+                  <span className="meta-sep">·</span>
+                  <span className="tabular">~{kitsFunded} {lang === "ta" ? "பள்ளித் தொகுப்பு" : `annual school kit${kitsFunded > 1 ? "s" : ""}`}</span>
+                  <span className="meta-sep">·</span>
+                  <span>80G</span>
+                </div>
+              </div>
+
+              <div className="flex-row">
+                <Link to="/transparency" className="btn btn-dark">
+                  {t.home.openLedger}
+                </Link>
+                <Link to={`/donate?amount=${simAmount}`} className="btn btn-primary">
+                  {t.nav.donate} {formatInr(simAmount)}
+                </Link>
+              </div>
+            </div>
+
+            <div className="surface stack-md">
+              <div className="flex-between">
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{t.home.auditTitle}</span>
+                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>Demo</span>
+              </div>
+              {ALLOCATION_BUCKETS.map((bucket) => {
+                const value = Math.round((simAmount * bucket.pct) / 100);
+                return (
+                  <div key={bucket.id}>
+                    <div className="flex-between" style={{ fontSize: 13.5, marginBottom: 6 }}>
+                      <span>{bucket.name}</span>
+                      <span className="tabular" style={{ fontWeight: 600 }}>
+                        {bucket.pct}% · {formatInr(value)}
+                      </span>
+                    </div>
+                    <div className="alloc-bar-track">
+                      <div
+                        className="alloc-bar-fill"
+                        style={{ width: `${bucket.pct}%`, background: bucket.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="flex-row" style={{ fontSize: 12.5, color: "var(--muted)", paddingTop: 6, borderTop: "1px solid var(--rule)" }}>
+                <ShieldCheck size={15} aria-hidden="true" style={{ color: "var(--forest-accent)" }} />
+                <span>{t.home.fcraNote}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 07. 20:00 SPONSORS & FIELD VOICES ── */}
+        <section id="tour-partners" className="tour-panel panel-partners">
+          <div style={{ width: "100%" }}>
+            <div className="flex-between" style={{ marginBottom: 16 }}>
+              <div>
+                <div className="kicker">{t.home.partnersKicker}</div>
+                <h2 className="h-section mt-2">{t.home.partnersTitle}</h2>
+              </div>
+              <div className="flex-row">
+                <Link to="/sponsors" className="link-underline">
+                  {t.home.allPartners}
+                </Link>
+                <Link to="/gallery#social" className="link-underline">
+                  {t.home.fullSocial}
+                </Link>
+              </div>
+            </div>
+
+            <SponsorMarquee compact />
+
+            <div className="grid-3 mt-5">
+              {socialFeed.slice(0, 3).map((post) => (
+                <Link
+                  key={post.id}
+                  to="/gallery#social"
+                  className="surface"
+                  style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}
+                >
+                  <div className="meta-row">
+                    <span style={{ fontWeight: 600, color: "var(--ink)" }}>{post.platform}</span>
+                    <span className="meta-sep">·</span>
+                    <span>{post.time}</span>
+                  </div>
+                  <p style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-soft)" }}>
+                    {String(post.excerpt || "").slice(0, 118)}…
+                  </p>
+                  <span style={{ fontSize: 12, color: "var(--muted)" }}>{post.metric}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 08. 21:30 EVENING CLOSING & CALL TO GIVE ── */}
+        <section id="tour-closing" className="tour-panel panel-closing">
+          <div className="panel-split">
+            <div>
+              <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
+                <img
+                  src={MEDIA.evening}
+                  alt="Students and mentors studying beneath amber string lights at twilight"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <p className="tour-figure-caption" style={{ color: "var(--on-dark-muted)" }}>
+                {lang === "ta"
+                  ? "படம் 05 — மாலை விளக்கொளி வழிகாட்டல் வட்டம், 10-ஆம் வகுப்பு மாணவர்கள்."
+                  : "Fig. 05 — Evening lantern mentorship circle, Grade 10 scholarship cohort."}
+              </p>
+            </div>
+
+            <div className="stack-md">
+              <div className="kicker kicker-light">{t.home.closingKicker}</div>
+              <h2 className="h-section" style={{ color: "var(--ivory)" }}>
+                {t.home.closingTitle}
+              </h2>
+              <p style={{ fontSize: 15.5, lineHeight: 1.7, color: "var(--on-dark-muted)", maxWidth: "50ch" }}>
+                {t.home.closingBody}
+              </p>
+              <div className="flex-row mt-2">
+                <Link to="/donate" className="btn btn-primary">
+                  {t.home.donateBtn}
+                </Link>
+                <Link to="/donate?tab=direct" className="btn btn-outline-light">
+                  {t.home.bankBtn}
+                </Link>
+              </div>
+              <div
+                className="flex-row mt-2"
+                style={{
+                  paddingTop: 18,
+                  borderTop: "1px solid var(--rule-dark)",
+                  fontSize: 14,
+                  color: "var(--ivory)",
+                }}
+              >
+                <Phone size={16} aria-hidden="true" style={{ color: "#E6C17A" }} />
+                <span>{t.home.helpline}:</span>
+                <a href={`tel:${TRUST.whatsapp}`} className="tabular" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>
+                  {TRUST.helpline}
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Closing horizontal footer panel */}
+        <footer className="tour-footer-panel">
+          <div>
+            <div className="flex-row">
+              <BrandMark size={26} />
+              <span className="font-display" style={{ fontSize: 28, fontWeight: 700, color: "var(--ivory)" }}>
+                {t.brand}
+              </span>
+            </div>
+            <p className="mt-3" style={{ fontSize: 14, color: "var(--on-dark-muted)", maxWidth: "40ch" }}>
+              {t.tagline}.
+            </p>
+            <div className="flex-row mt-4" style={{ flexWrap: "wrap", gap: 10 }}>
+              <LanguageToggle compact dark />
+              <PWAInstallButton dark />
+            </div>
+          </div>
+
+          <div className="grid-2" style={{ gap: 28 }}>
+            <div>
+              <div className="kicker kicker-light">{t.footer.explore}</div>
+              <div className="footer-links">
+                <Link to="/programs">{t.drawer.routes["/programs"][0]}</Link>
+                <Link to="/transparency">{t.drawer.routes["/transparency"][0]}</Link>
+                <Link to="/gallery">{t.drawer.routes["/gallery"][0]}</Link>
+                <Link to="/sponsors">{t.drawer.routes["/sponsors"][0]}</Link>
+              </div>
+            </div>
+            <div>
+              <div className="kicker kicker-light">{t.footer.governance}</div>
+              <div className="footer-links">
+                <Link to="/donate">{t.drawer.routes["/donate"][0]}</Link>
+                <Link to="/donate?tab=direct">{t.donate.directTab}</Link>
+                <Link to="/admin">{t.drawer.routes["/admin"][0]}</Link>
+                <Link to="/contact">{t.drawer.routes["/contact"][0]}</Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-between" style={{ paddingTop: 20, borderTop: "1px solid var(--rule-dark)", fontSize: 13, color: "var(--on-dark-muted)" }}>
+            <span>{t.footer.note}</span>
+            <button
+              type="button"
+              className="flex-row"
+              style={{ color: "var(--ivory)", fontSize: 13 }}
+              onClick={() => jumpTo("gate")}
+            >
+              <ArrowLeft size={14} aria-hidden="true" /> {t.home.replay}
+            </button>
+          </div>
+        </footer>
+      </main>
+
+      {/* Bottom progress rail & chapter jump dock (desktop only) */}
+      <div className="tour-progress-track" aria-hidden="true">
+        <div
+          className="tour-progress-bar"
+          style={{ transform: `scaleX(${Math.max(0.02, rail.pct / 100)})` }}
+        />
+      </div>
+
+      {rail.pastHero && (
+        <nav className="tour-dock" aria-label="Tour chapters">
+          {TOUR_DOCK.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`tour-dock-btn${activeStop === item.id ? " active" : ""}`}
+              onClick={() => jumpTo(item.id)}
+            >
+              {t.home.dock[idx] || item.label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      <div className="tour-edge-nav" aria-label="Horizontal tour controls">
+        <button
+          type="button"
+          className="circle-btn circle-btn-dark"
+          aria-label="Scroll left"
+          disabled={!rail.canPrev}
+          onClick={() => scrollStageBy(-Math.min(780, window.innerWidth * 0.72))}
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <button
+          type="button"
+          className="circle-btn circle-btn-dark"
+          aria-label="Scroll right"
+          disabled={!rail.canNext}
+          onClick={() => scrollStageBy(Math.min(780, window.innerWidth * 0.72))}
+        >
+          <ArrowRight size={18} />
+        </button>
+      </div>
+    </>
+  );
+}

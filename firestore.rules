@@ -1,0 +1,354 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Shared Primitives ──
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidAdminId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_.@\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'dna.callus@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // ── Validation Blueprints ──
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && isStr(data.email, 5, 160) && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isOptStr(data, 'displayName', 120)
+        && data.role in ['admin', 'staff']
+        && isStr(data.addedBy, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoucher(data) {
+      return data.keys().hasAll([
+          'voucherCode', 'date', 'category', 'particulars', 'recipient',
+          'mode', 'amountInr', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'voucherCode', 'date', 'category', 'particulars', 'particularsTa',
+          'recipient', 'mode', 'amountInr', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isStr(data.voucherCode, 2, 40) && data.voucherCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isStr(data.date, 4, 20)
+        && data.category in ['nutrition', 'education', 'community', 'health', 'operations']
+        && isStr(data.particulars, 3, 320)
+        && isOptStr(data, 'particularsTa', 320)
+        && isStr(data.recipient, 2, 140)
+        && isStr(data.mode, 2, 60)
+        && data.amountInr is number && data.amountInr > 0 && data.amountInr <= 500000000
+        && data.status in ['Settled', 'Audited', 'In Progress']
+        && isStr(data.createdBy, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSponsor(data) {
+      return data.keys().hasAll([
+          'name', 'sector', 'note', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'nameTa', 'sector', 'note', 'website', 'order',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isStr(data.name, 2, 120)
+        && isOptStr(data, 'nameTa', 140)
+        && isStr(data.sector, 2, 80)
+        && isStr(data.note, 2, 200)
+        && isOptStr(data, 'website', 200)
+        && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 1000))
+        && isStr(data.createdBy, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data) {
+      return data.keys().hasAll([
+          'title', 'type', 'category', 'caption', 'location',
+          'dateLabel', 'imageUrl', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'titleTa', 'type', 'category', 'caption', 'captionTa',
+          'location', 'dateLabel', 'duration', 'imageUrl',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isStr(data.title, 2, 140)
+        && isOptStr(data, 'titleTa', 160)
+        && data.type in ['photo', 'video']
+        && data.category in ['education', 'nutrition', 'community']
+        && isStr(data.caption, 2, 400)
+        && isOptStr(data, 'captionTa', 440)
+        && isStr(data.location, 2, 100)
+        && isStr(data.dateLabel, 2, 40)
+        && isOptStr(data, 'duration', 20)
+        && isStr(data.imageUrl, 1, 600)
+        && isStr(data.createdBy, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialPost(data) {
+      return data.keys().hasAll([
+          'platform', 'handle', 'excerpt', 'timeLabel', 'metric',
+          'imageUrl', 'order', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'platform', 'handle', 'excerpt', 'excerptTa', 'timeLabel',
+          'metric', 'postUrl', 'imageUrl', 'order',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.platform in ['Instagram', 'YouTube', 'LinkedIn', 'Facebook']
+        && isStr(data.handle, 2, 80)
+        && isStr(data.excerpt, 4, 500)
+        && isOptStr(data, 'excerptTa', 550)
+        && isStr(data.timeLabel, 1, 40)
+        && isStr(data.metric, 1, 80)
+        && isOptStr(data, 'postUrl', 400)
+        && isStr(data.imageUrl, 1, 600)
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && isStr(data.createdBy, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll([
+          'receiptNo', 'paymentRef', 'ownerId', 'donorName', 'email', 'phone',
+          'currency', 'amount', 'frequency', 'fundId', 'fundLabel', 'modeLabel', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'receiptNo', 'paymentRef', 'ownerId', 'donorName', 'email', 'phone',
+          'pan', 'city', 'currency', 'amount', 'frequency', 'fundId',
+          'fundLabel', 'modeLabel', 'createdAt'
+        ])
+        && isStr(data.receiptNo, 4, 40)
+        && isStr(data.paymentRef, 3, 40)
+        && isStr(data.ownerId, 1, 128) && data.ownerId == request.auth.uid
+        && isStr(data.donorName, 2, 120)
+        && isStr(data.email, 5, 160)
+        && isStr(data.phone, 6, 32)
+        && isOptStr(data, 'pan', 12)
+        && isOptStr(data, 'city', 80)
+        && data.currency in ['INR', 'USD']
+        && data.amount is number && data.amount >= 10 && data.amount <= 100000000
+        && data.frequency in ['once', 'monthly']
+        && isStr(data.fundId, 2, 40)
+        && isStr(data.fundLabel, 2, 140)
+        && isStr(data.modeLabel, 2, 120)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'ticketId', 'ownerId', 'name', 'email', 'phone', 'topic',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ticketId', 'ownerId', 'name', 'email', 'phone', 'topic',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isStr(data.ticketId, 4, 30)
+        && isStr(data.ownerId, 1, 128)
+        && isStr(data.name, 2, 120)
+        && isStr(data.email, 5, 160)
+        && isStr(data.phone, 6, 32)
+        && isStr(data.topic, 2, 80)
+        && isStr(data.message, 5, 1500)
+        && data.status in ['Open', 'Replied', 'Closed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ── /admins/{adminId} — Staff account management by existing admins ──
+    match /admins/{adminId} {
+      allow get: if isValidAdminId(adminId)
+        && (isAdmin() || (isVerified() && (request.auth.uid == adminId || request.auth.token.email == adminId)));
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidAdminId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidAdminId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().email == existing().email
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']);
+      allow delete: if isAdmin()
+        && isValidAdminId(adminId)
+        && adminId != 'dna.callus@gmail.com'
+        && adminId != request.auth.uid
+        && adminId != request.auth.token.email;
+    }
+
+    // ── /vouchers/{voucherId} — Public read transparency ledger, Admin CRUD ──
+    match /vouchers/{voucherId} {
+      allow get: if isValidId(voucherId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(voucherId)
+        && isValidVoucher(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(voucherId)
+        && isValidVoucher(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'voucherCode', 'date', 'category', 'particulars', 'particularsTa',
+          'recipient', 'mode', 'amountInr', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(voucherId);
+    }
+
+    // ── /sponsors/{sponsorId} — Public read marquee, Admin CRUD ──
+    match /sponsors/{sponsorId} {
+      allow get: if isValidId(sponsorId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(sponsorId)
+        && isValidSponsor(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(sponsorId)
+        && isValidSponsor(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'nameTa', 'sector', 'note', 'website', 'order', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(sponsorId);
+    }
+
+    // ── /media_items/{mediaId} — Public read gallery, Admin CRUD ──
+    match /media_items/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(mediaId)
+        && isValidMediaItem(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(mediaId)
+        && isValidMediaItem(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'titleTa', 'type', 'category', 'caption', 'captionTa',
+          'location', 'dateLabel', 'duration', 'imageUrl', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    // ── /social_posts/{postId} — Public read social feed, Admin CRUD ──
+    match /social_posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(postId)
+        && isValidSocialPost(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(postId)
+        && isValidSocialPost(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'platform', 'handle', 'excerpt', 'excerptTa', 'timeLabel',
+          'metric', 'postUrl', 'imageUrl', 'order', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    // ── /donations/{donationId} — PII-isolated donor receipts ──
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId) && (isAdmin() || (isVerified() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(donationId)
+        && isValidDonation(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false; // Financial receipt records are immutable after creation
+      allow delete: if isAdmin() && isValidId(donationId);
+    }
+
+    // ── /enquiries/{enquiryId} — PII-isolated enquiry tickets ──
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && (isAdmin() || (isVerified() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().ticketId == existing().ticketId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+  }
+}
