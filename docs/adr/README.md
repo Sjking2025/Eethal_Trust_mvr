@@ -7,3 +7,4 @@
 | [ADR-003](ADR-003-hybrid-donor-auth-and-80g.md) | Hybrid Firebase Donor Auth (Google, Email/OTP + Guest Claiming) and Server-Verified 80G Receipts | Accepted | 2026-12-25 |
 | [ADR-004](ADR-004-utr-permissions-session-flush.md) | Mandatory UTR Validation, Phone-OTP Rule Parity, and Full Session PII Flush on Logout | Accepted | 2026-12-25 |
 | [ADR-005](ADR-005-savepoint-settlement-and-scoped-intent-tokens.md) | Savepoint Capture Settlement, Post-Rollback Expiry Persistence & Scoped Guest Intent Tokens | Accepted | 2026-12-25 |
+| [ADR-006](ADR-006-circuit-breaker-ssrf-and-retry-contracts.md) | Hybrid `gateway_health` Circuit Breaker Cache, Outbound SSRF Guard & Uniform `Retry-After` Contracts | Accepted | 2026-12-25 |
