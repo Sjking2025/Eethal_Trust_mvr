@@ -43,7 +43,7 @@ function formatCloudDate(ts) {
 export function ContactPage() {
   const [params] = useSearchParams();
   const showToast = useToast();
-  const { user, isAdmin, signInGoogle } = useAuth();
+  const { user, isAdmin, isVerified, openAuthModal } = useAuth();
   const { t } = useLang();
 
   const [name, setName] = useState("");
@@ -65,7 +65,8 @@ export function ContactPage() {
     }
     if (user.displayName) setName((prev) => prev || user.displayName);
     if (user.email) setEmail((prev) => prev || user.email);
-    if (!user.emailVerified) return;
+    if (user.phoneNumber) setPhone((prev) => prev || user.phoneNumber);
+    if (!isVerified) return;
 
     let active = true;
     fetchEnquiriesCloud(user.uid, isAdmin)
@@ -90,7 +91,7 @@ export function ContactPage() {
     return () => {
       active = false;
     };
-  }, [user, isAdmin]);
+  }, [user, isAdmin, isVerified]);
 
   function validate() {
     const next = {};
@@ -151,17 +152,8 @@ export function ContactPage() {
     }
   }
 
-  async function handleSignIn() {
-    const res = await signInGoogle();
-    if (res?.ok) {
-      showToast("Signed in — enquiries will sync with Staff CMS");
-    } else if (res?.status === "blocked") {
-      showToast("Popup blocked — please allow popups to sign in");
-    } else if (res?.status === "cancelled") {
-      showToast("Sign-in cancelled");
-    } else {
-      showToast(res?.message || "Unable to sign in right now");
-    }
+  function handleSignIn() {
+    openAuthModal();
   }
 
   return (
@@ -354,7 +346,7 @@ export function ContactPage() {
 
               <div className="flex-between" style={{ gap: 12 }}>
                 <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                  {user && user.emailVerified
+                  {user && isVerified
                     ? "Signed in — enquiry will be saved to your account."
                     : "Instant confirmation shown immediately upon submit."}
                 </span>
@@ -365,7 +357,7 @@ export function ContactPage() {
               {!user && (
                 <div className="flex-between" style={{ paddingTop: 10, borderTop: "1px solid var(--rule)", gap: 12 }}>
                   <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                    Sign in with Google to track enquiries inside the trust cloud inbox.
+                    Sign in to track enquiries inside the trust cloud inbox.
                   </span>
                   <button type="button" className="btn btn-outline" onClick={handleSignIn} style={{ padding: "7px 14px", fontSize: 13 }}>
                     <LogIn size={14} aria-hidden="true" /> Sign in

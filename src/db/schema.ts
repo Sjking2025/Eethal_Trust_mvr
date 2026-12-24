@@ -1,6 +1,10 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
+  bigserial,
+  boolean,
+  index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   serial,
@@ -8,15 +12,26 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  uid: text("uid").notNull().unique(), // Firebase Auth UID
-  email: text("email").notNull(),
-  displayName: text("display_name").notNull().default(""),
-  role: text("role").notNull().default("user"), // 'user' | 'staff' | 'admin'
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    uid: text("uid").notNull().unique(), // Firebase Auth UID
+    email: text("email").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    displayName: text("display_name").notNull().default(""),
+    role: text("role").notNull().default("user"), // 'user' | 'staff' | 'admin'
+    emailVerified: boolean("email_verified").notNull().default(false),
+    authProvider: text("auth_provider").notNull().default("google.com"),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("ix_users_email_lower").on(sql`lower(${table.email})`),
+    index("ix_users_phone").on(table.phone),
+  ]
+);
 
 export const vouchers = pgTable("vouchers", {
   id: serial("id").primaryKey(),
@@ -109,43 +124,90 @@ export const testimonials = pgTable("testimonials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const donations = pgTable("donations", {
-  id: serial("id").primaryKey(),
-  receiptNo: text("receipt_no").notNull().unique(),
-  paymentRef: text("payment_ref").notNull(),
-  ownerUserId: integer("owner_user_id").references(() => users.id, {
-    onDelete: "set null",
-  }),
-  donorName: text("donor_name").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone").notNull(),
-  pan: text("pan").notNull().default(""),
-  city: text("city").notNull().default(""),
-  currency: text("currency").notNull().default("INR"), // 'INR' | 'USD'
-  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
-  frequency: text("frequency").notNull().default("once"), // 'once' | 'monthly'
-  fundId: text("fund_id").notNull().default("general"),
-  fundLabel: text("fund_label").notNull(),
-  modeLabel: text("mode_label").notNull(),
-  verificationStatus: text("verification_status").notNull().default("Pending UTR"), // 'Pending UTR' | 'Verified' | 'Rejected'
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const donations = pgTable(
+  "donations",
+  {
+    id: serial("id").primaryKey(),
+    receiptNo: text("receipt_no").notNull().unique(),
+    paymentRef: text("payment_ref").notNull(),
+    ownerUserId: integer("owner_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    donorName: text("donor_name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone").notNull(),
+    pan: text("pan").notNull().default(""),
+    city: text("city").notNull().default(""),
+    currency: text("currency").notNull().default("INR"), // 'INR' | 'USD'
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    frequency: text("frequency").notNull().default("once"), // 'once' | 'monthly'
+    fundId: text("fund_id").notNull().default("general"),
+    fundLabel: text("fund_label").notNull(),
+    modeLabel: text("mode_label").notNull(),
+    verificationStatus: text("verification_status").notNull().default("Pending UTR"), // 'Pending UTR' | 'Verified' | 'Rejected'
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("ix_donations_owner_id_desc").on(table.ownerUserId, table.id),
+    index("ix_donations_unclaimed_email")
+      .on(sql`lower(${table.email})`)
+      .where(sql`${table.ownerUserId} is null`),
+    index("ix_donations_unclaimed_phone")
+      .on(table.phone)
+      .where(sql`${table.ownerUserId} is null`),
+  ]
+);
 
-export const enquiries = pgTable("enquiries", {
-  id: serial("id").primaryKey(),
-  ticketId: text("ticket_id").notNull().unique(),
-  ownerUserId: integer("owner_user_id").references(() => users.id, {
-    onDelete: "set null",
-  }),
-  name: text("name").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone").notNull().default(""),
-  topic: text("topic").notNull(),
-  message: text("message").notNull(),
-  status: text("status").notNull().default("Open"), // 'Open' | 'Replied' | 'Closed'
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const enquiries = pgTable(
+  "enquiries",
+  {
+    id: serial("id").primaryKey(),
+    ticketId: text("ticket_id").notNull().unique(),
+    ownerUserId: integer("owner_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone").notNull().default(""),
+    topic: text("topic").notNull(),
+    message: text("message").notNull(),
+    status: text("status").notNull().default("Open"), // 'Open' | 'Replied' | 'Closed'
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("ix_enquiries_owner_id_desc").on(table.ownerUserId, table.id),
+    index("ix_enquiries_unclaimed_email")
+      .on(sql`lower(${table.email})`)
+      .where(sql`${table.ownerUserId} is null`),
+  ]
+);
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    actorUserId: integer("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    actorUid: text("actor_uid").notNull().default(""),
+    action: text("action").notNull(),
+    resourceType: text("resource_type").notNull(),
+    resourceId: text("resource_id").notNull().default(""),
+    requestId: text("request_id").notNull().default(""),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("ix_audit_log_action_created").on(table.action, table.createdAt),
+    index("ix_audit_log_actor_created").on(table.actorUserId, table.createdAt),
+  ]
+);
 
 export const usersRelations = relations(users, ({ many }) => ({
   donations: many(donations),
@@ -204,3 +266,4 @@ export type SocialPostRow = typeof socialPosts.$inferSelect;
 export type TestimonialRow = typeof testimonials.$inferSelect;
 export type DonationRow = typeof donations.$inferSelect;
 export type EnquiryRow = typeof enquiries.$inferSelect;
+export type AuditLogRow = typeof auditLog.$inferSelect;

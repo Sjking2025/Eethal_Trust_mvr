@@ -115,7 +115,7 @@ const DICT = {
       directTab: "வங்கிப் பரிமாற்றம் & UPI QR",
       indiaBtn: "இந்தியா (INR · 80G)",
       intlBtn: "வெளிநாடு (USD · FCRA)",
-      signInSave: "ரசீதைச் சேமிக்க Google-இல் உள்நுழைக",
+      signInSave: "ரசீதைச் சேமிக்க உள்நுழைக",
       savedCloud: "உங்கள் உதவி கணக்கில் சேமிக்கப்பட்டது",
     },
     contact: {
@@ -249,7 +249,7 @@ const DICT = {
       directTab: "Bank Transfer & UPI QR",
       indiaBtn: "India (INR · 80G)",
       intlBtn: "International (USD · FCRA)",
-      signInSave: "Sign in with Google to save history",
+      signInSave: "Sign in to save history",
       savedCloud: "Saved to your donor history",
     },
     contact: {

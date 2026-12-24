@@ -39,14 +39,19 @@ import {
   optionalAuth,
   requireAdmin,
   requireAuth,
+  requireVerifiedIdentity,
   type AuthRequest,
 } from "./src/middleware/auth.ts";
+import { requestIdMiddleware } from "./src/lib/errors.ts";
+import { createAuthV1Router } from "./src/routes/v1/auth.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.use(requestIdMiddleware);
 app.use(express.json({ limit: "1mb" }));
+app.use(createAuthV1Router());
 
 function parseId(raw: string | string[] | undefined): number | null {
   const s = Array.isArray(raw) ? raw[0] : raw;
@@ -155,10 +160,14 @@ app.get("/api/health", (_req: Request, res: Response) => {
 app.get("/api/auth/me", requireAuth, (req: AuthRequest, res: Response) => {
   res.json({
     uid: req.user?.uid,
-    email: req.user?.email ?? "",
-    emailVerified: Boolean(req.user?.email_verified),
+    email: req.authIdentity?.email ?? req.user?.email ?? "",
+    phone: req.authIdentity?.phoneNumber ?? "",
+    emailVerified: Boolean(req.authIdentity?.emailVerified ?? req.user?.email_verified),
+    isVerified: Boolean(req.authIdentity?.isVerified),
     isAdmin: Boolean(req.isAdmin),
+    isStaff: Boolean(req.isAdmin || req.dbUser?.role === "staff"),
     role: req.dbUser?.role ?? "user",
+    providerId: req.authIdentity?.providerId ?? "firebase",
     id: req.dbUser?.id ?? null,
   });
 });
@@ -185,18 +194,23 @@ app.post("/api/donations", optionalAuth, async (req: AuthRequest, res: Response)
   }
 });
 
-app.get("/api/donations", requireAuth, async (req: AuthRequest, res: Response) => {
-  try {
-    if (!req.dbUser) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
+app.get(
+  "/api/donations",
+  requireAuth,
+  requireVerifiedIdentity,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      if (!req.dbUser) {
+        res.status(401).json({ error: "Unauthorized" });
+        return;
+      }
+      const rows = await listDonationsForUser(req.dbUser.id, Boolean(req.isAdmin));
+      res.json({ items: rows });
+    } catch (err) {
+      sendDbError(res, "GET /api/donations", err);
     }
-    const rows = await listDonationsForUser(req.dbUser.id, Boolean(req.isAdmin));
-    res.json({ items: rows });
-  } catch (err) {
-    sendDbError(res, "GET /api/donations", err);
   }
-});
+);
 
 app.patch("/api/donations/:id/verify", requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
@@ -235,18 +249,23 @@ app.post("/api/enquiries", optionalAuth, async (req: AuthRequest, res: Response)
   }
 });
 
-app.get("/api/enquiries", requireAuth, async (req: AuthRequest, res: Response) => {
-  try {
-    if (!req.dbUser) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
+app.get(
+  "/api/enquiries",
+  requireAuth,
+  requireVerifiedIdentity,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      if (!req.dbUser) {
+        res.status(401).json({ error: "Unauthorized" });
+        return;
+      }
+      const rows = await listEnquiriesForUser(req.dbUser.id, Boolean(req.isAdmin));
+      res.json({ items: rows });
+    } catch (err) {
+      sendDbError(res, "GET /api/enquiries", err);
     }
-    const rows = await listEnquiriesForUser(req.dbUser.id, Boolean(req.isAdmin));
-    res.json({ items: rows });
-  } catch (err) {
-    sendDbError(res, "GET /api/enquiries", err);
   }
-});
+);
 
 app.patch("/api/enquiries/:id/status", requireAdmin, async (req: AuthRequest, res: Response) => {
   try {

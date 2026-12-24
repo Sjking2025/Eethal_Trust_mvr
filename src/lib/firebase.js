@@ -1,5 +1,10 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import {
+  connectAuthEmulator,
+  getAuth,
+  GoogleAuthProvider,
+  RecaptchaVerifier,
+} from "firebase/auth";
 import {
   doc,
   getDocFromServer,
@@ -29,8 +34,24 @@ function createDb() {
 
 export const db = createDb();
 export const auth = getAuth(app);
+
+const emulatorUrl = import.meta.env?.VITE_FIREBASE_AUTH_EMULATOR_URL;
+if (
+  typeof window !== "undefined" &&
+  typeof emulatorUrl === "string" &&
+  emulatorUrl.startsWith("http")
+) {
+  connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
+}
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
+
+export function createPhoneRecaptchaVerifier(containerOrId) {
+  return new RecaptchaVerifier(auth, containerOrId, {
+    size: "invisible",
+  });
+}
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = "dna.callus@gmail.com";
 

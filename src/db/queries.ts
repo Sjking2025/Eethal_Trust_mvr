@@ -1,6 +1,7 @@
-import { asc, desc, eq, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "./index.ts";
 import {
+  auditLog,
   CURRENCY_CODES,
   DONATION_FREQUENCIES,
   DONATION_VERIFICATION_STATUSES,
@@ -18,6 +19,7 @@ import {
   users,
   VOUCHER_STATUSES,
   vouchers,
+  type AuditLogRow,
   type CurrencyCode,
   type DonationFrequency,
   type DonationRow,
@@ -192,47 +194,189 @@ function buildTestimonialFields(payload: BoundaryPayload) {
   };
 }
 
+export interface UpsertIdentityParams {
+  uid: string;
+  email: string;
+  phone?: string;
+  displayName?: string;
+  emailVerified?: boolean;
+  authProvider?: string;
+  forceRole?: UserRole;
+  recordLogin?: boolean;
+}
+
+export interface ClaimRecordsInput {
+  userId: number;
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  phone: string;
+  requestId: string;
+}
+
+export interface ClaimRecordsResult {
+  claimedDonations: number;
+  claimedEnquiries: number;
+}
+
+export interface AuditLogInput {
+  actorUserId?: number | null;
+  actorUid?: string;
+  action: string;
+  resourceType: string;
+  resourceId?: string;
+  requestId?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface PaginatedDonationsResult {
+  items: DonationItem[];
+  nextCursor: number | null;
+}
+
+export function normalizePhoneTail10(rawPhone: string): string | null {
+  const digits = rawPhone.replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : null;
+}
+
+export function maskPan(pan: string): string {
+  const clean = pan.trim().toUpperCase();
+  if (clean.length < 6) return clean ? "****" : "";
+  return `${"*".repeat(clean.length - 4)}${clean.slice(-4)}`;
+}
+
+// ── Audit Log ──
+export async function writeAuditLog(
+  input: AuditLogInput,
+  executor: Pick<typeof db, "insert"> = db
+): Promise<AuditLogRow> {
+  try {
+    const [row] = await executor
+      .insert(auditLog)
+      .values({
+        actorUserId: input.actorUserId ?? null,
+        actorUid: clamp(input.actorUid ?? "", 128),
+        action: clamp(input.action, 80),
+        resourceType: clamp(input.resourceType, 60),
+        resourceId: clamp(input.resourceId ?? "", 128),
+        requestId: clamp(input.requestId ?? "", 64),
+        metadata: input.metadata ?? {},
+      })
+      .returning();
+    return requireRow(row, "writeAuditLog");
+  } catch (error) {
+    throw sanitizeError("Database writeAuditLog failed", error);
+  }
+}
+
 // ── Users (atomic Firebase UID sync) ──
+export async function upsertIdentityUser(params: UpsertIdentityParams): Promise<UserRow> {
+  try {
+    const cleanUid = clamp(params.uid, 128);
+    const cleanEmail = clamp(params.email, 160).toLowerCase();
+    const cleanPhone = clamp(params.phone ?? "", 32);
+    const cleanName = clamp(params.displayName ?? "", 120);
+    const cleanProvider = clamp(params.authProvider ?? "google.com", 64) || "google.com";
+    const verifiedFlag = Boolean(params.emailVerified);
+    const now = new Date();
+
+    return await db.transaction(async (tx) => {
+      // Upgrade an invited `pending:<email>` staff placeholder atomically on first verified login
+      if (verifiedFlag && cleanEmail.length > 0) {
+        const pendingUid = `pending:${cleanEmail}`;
+        const [pendingRow] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.uid, pendingUid))
+          .limit(1);
+
+        if (pendingRow) {
+          const [existingByRealUid] = await tx
+            .select()
+            .from(users)
+            .where(eq(users.uid, cleanUid))
+            .limit(1);
+
+          if (!existingByRealUid) {
+            const [upgraded] = await tx
+              .update(users)
+              .set({
+                uid: cleanUid,
+                email: cleanEmail,
+                ...(cleanPhone ? { phone: cleanPhone } : {}),
+                ...(cleanName ? { displayName: cleanName } : {}),
+                emailVerified: true,
+                authProvider: cleanProvider,
+                ...(params.forceRole ? { role: params.forceRole } : {}),
+                ...(params.recordLogin ? { lastLoginAt: now } : {}),
+                updatedAt: now,
+              })
+              .where(eq(users.id, pendingRow.id))
+              .returning();
+            return requireRow(upgraded, "upsertIdentityUser:upgradePending");
+          }
+        }
+      }
+
+      const [row] = await tx
+        .insert(users)
+        .values({
+          uid: cleanUid,
+          email: cleanEmail,
+          phone: cleanPhone,
+          displayName: cleanName,
+          emailVerified: verifiedFlag,
+          authProvider: cleanProvider,
+          role: params.forceRole ?? "user",
+          ...(params.recordLogin ? { lastLoginAt: now } : {}),
+        })
+        .onConflictDoUpdate({
+          target: users.uid,
+          set: {
+            ...(cleanEmail ? { email: cleanEmail } : {}),
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
+            ...(cleanName ? { displayName: cleanName } : {}),
+            emailVerified: verifiedFlag,
+            authProvider: cleanProvider,
+            ...(params.forceRole ? { role: params.forceRole } : {}),
+            ...(params.recordLogin ? { lastLoginAt: now } : {}),
+            updatedAt: now,
+          },
+        })
+        .returning();
+
+      return requireRow(row, "upsertIdentityUser:upsert");
+    });
+  } catch (error) {
+    throw sanitizeError("Database user upsert failed", error);
+  }
+}
+
 export async function getOrCreateUser(
   uid: string,
   email: string,
   displayName = "",
   forceRole?: UserRole
 ): Promise<UserRow> {
-  try {
-    const cleanEmail = clamp(email, 160).toLowerCase();
-    const cleanName = clamp(displayName, 120);
-    const result = await db
-      .insert(users)
-      .values({
-        uid,
-        email: cleanEmail,
-        displayName: cleanName,
-        role: forceRole ?? "user",
-      })
-      .onConflictDoUpdate({
-        target: users.uid,
-        set: {
-          email: cleanEmail,
-          ...(cleanName ? { displayName: cleanName } : {}),
-          ...(forceRole ? { role: forceRole } : {}),
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return requireRow(result[0], "getOrCreateUser");
-  } catch (error) {
-    throw sanitizeError("Database user upsert failed", error);
-  }
+  return upsertIdentityUser({
+    uid,
+    email,
+    displayName,
+    ...(forceRole !== undefined ? { forceRole } : {}),
+  });
 }
 
 export async function isAdminUser(uid: string, email: string): Promise<boolean> {
   try {
     const cleanEmail = clamp(email, 160).toLowerCase();
+    const condition =
+      cleanEmail.length > 0
+        ? or(eq(users.uid, uid), eq(users.email, cleanEmail))
+        : eq(users.uid, uid);
     const rows = await db
       .select({ role: users.role })
       .from(users)
-      .where(or(eq(users.uid, uid), eq(users.email, cleanEmail)));
+      .where(condition);
     return rows.some((r) => r.role === "admin" || r.role === "staff");
   } catch (error) {
     throw sanitizeError("Database admin lookup failed", error);
@@ -694,6 +838,154 @@ export async function editDonationVerification(
     return row ? { ...row, amount: Number(row.amount) } : null;
   } catch (error) {
     throw sanitizeError("Database editDonationVerification failed", error);
+  }
+}
+
+function buildClaimFilters(
+  email: string,
+  emailVerified: boolean,
+  phone: string
+): { donationCond: SQL | null; enquiryCond: SQL | null } {
+  const cleanEmail = clamp(email, 160).toLowerCase();
+  const phoneTail10 = normalizePhoneTail10(phone);
+
+  const donationConds: SQL[] = [];
+  const enquiryConds: SQL[] = [];
+
+  if (emailVerified && cleanEmail.length > 0) {
+    donationConds.push(sql`lower(${donations.email}) = ${cleanEmail}`);
+    enquiryConds.push(sql`lower(${enquiries.email}) = ${cleanEmail}`);
+  }
+  if (phoneTail10 !== null) {
+    donationConds.push(
+      sql`right(regexp_replace(${donations.phone}, '[^0-9]', '', 'g'), 10) = ${phoneTail10}`
+    );
+    enquiryConds.push(
+      sql`right(regexp_replace(${enquiries.phone}, '[^0-9]', '', 'g'), 10) = ${phoneTail10}`
+    );
+  }
+
+  return {
+    donationCond:
+      donationConds.length === 0
+        ? null
+        : donationConds.length === 1
+          ? donationConds[0]!
+          : or(...donationConds)!,
+    enquiryCond:
+      enquiryConds.length === 0
+        ? null
+        : enquiryConds.length === 1
+          ? enquiryConds[0]!
+          : or(...enquiryConds)!,
+  };
+}
+
+export async function countUnclaimedForIdentity(
+  email: string,
+  emailVerified: boolean,
+  phone: string
+): Promise<number> {
+  try {
+    const { donationCond } = buildClaimFilters(email, emailVerified, phone);
+    if (!donationCond) return 0;
+    const [row] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(donations)
+      .where(and(isNull(donations.ownerUserId), donationCond));
+    return row?.total ?? 0;
+  } catch (error) {
+    throw sanitizeError("Database countUnclaimedForIdentity failed", error);
+  }
+}
+
+export async function claimGuestRecordsTx(
+  input: ClaimRecordsInput
+): Promise<ClaimRecordsResult> {
+  try {
+    const { donationCond, enquiryCond } = buildClaimFilters(
+      input.email,
+      input.emailVerified,
+      input.phone
+    );
+    if (!donationCond && !enquiryCond) {
+      return { claimedDonations: 0, claimedEnquiries: 0 };
+    }
+
+    return await db.transaction(async (tx) => {
+      const claimedDonRows = donationCond
+        ? await tx
+            .update(donations)
+            .set({ ownerUserId: input.userId })
+            .where(and(isNull(donations.ownerUserId), donationCond))
+            .returning({ id: donations.id })
+        : [];
+
+      const claimedEnqRows = enquiryCond
+        ? await tx
+            .update(enquiries)
+            .set({ ownerUserId: input.userId, updatedAt: new Date() })
+            .where(and(isNull(enquiries.ownerUserId), enquiryCond))
+            .returning({ id: enquiries.id })
+        : [];
+
+      const claimedDonations = claimedDonRows.length;
+      const claimedEnquiries = claimedEnqRows.length;
+
+      if (claimedDonations > 0 || claimedEnquiries > 0) {
+        await writeAuditLog(
+          {
+            actorUserId: input.userId,
+            actorUid: input.uid,
+            action: "auth.claim_donations",
+            resourceType: "user",
+            resourceId: String(input.userId),
+            requestId: input.requestId,
+            metadata: { claimedDonations, claimedEnquiries },
+          },
+          tx
+        );
+      }
+
+      return { claimedDonations, claimedEnquiries };
+    });
+  } catch (error) {
+    throw sanitizeError("Database claimGuestRecordsTx failed", error);
+  }
+}
+
+export async function listDonationsCursor(options: {
+  ownerUserId: number;
+  cursorId?: number;
+  limit: number;
+}): Promise<PaginatedDonationsResult> {
+  try {
+    const safeLimit = Math.min(Math.max(1, options.limit), 50);
+    const whereExpr =
+      options.cursorId && options.cursorId > 0
+        ? and(
+            eq(donations.ownerUserId, options.ownerUserId),
+            lt(donations.id, options.cursorId)
+          )
+        : eq(donations.ownerUserId, options.ownerUserId);
+
+    const rows = await db
+      .select()
+      .from(donations)
+      .where(whereExpr)
+      .orderBy(desc(donations.id))
+      .limit(safeLimit + 1);
+
+    const hasMore = rows.length > safeLimit;
+    const sliced = hasMore ? rows.slice(0, safeLimit) : rows;
+    const nextCursor = hasMore ? sliced[sliced.length - 1]?.id ?? null : null;
+
+    return {
+      items: sliced.map((r) => ({ ...r, amount: Number(r.amount) })),
+      nextCursor,
+    };
+  } catch (error) {
+    throw sanitizeError("Database listDonationsCursor failed", error);
   }
 }
 

@@ -26,6 +26,7 @@ import { AnimatePresence, MotionConfig } from "framer-motion";
 import { AuthProvider, ErrorBoundary } from "./lib/authContext";
 import { LanguageProvider } from "./lib/i18n";
 import { IndexDrawer, SiteFooter, ToastProvider, TopBar } from "./components/Shell";
+import { AuthModal } from "./components/AuthModal";
 import { OfflineBanner } from "./components/PWAInstall";
 import { StatusErrorPage } from "./components/StatusErrorPage";
 import { PageFade, ScrollProgressHairline } from "./components/MotionPrimitives";
@@ -212,6 +213,7 @@ function App() {
         </>
       )}
       <OfflineBanner />
+      <AuthModal />
     </>
   );
 }

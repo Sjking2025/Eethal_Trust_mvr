@@ -145,7 +145,7 @@ const EMPTY_STAFF = {
 };
 
 export function AdminPage() {
-  const { user, authReady, isAdmin, signInGoogle, signOutUser } = useAuth();
+  const { user, authReady, isAdmin, signInGoogle, signOutUser, openAuthModal } = useAuth();
   const showToast = useToast();
 
   const [tab, setTab] = useState("vouchers");
@@ -494,6 +494,13 @@ export function AdminPage() {
                 }}
               >
                 Sign in with Google
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => openAuthModal({ tab: "email" })}
+              >
+                Email / Phone sign in
               </button>
               <Link to="/" className="btn btn-outline">
                 Return to tour

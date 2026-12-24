@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowUp, Check, Menu as MenuIcon, Phone, X } from "lucide-react";
 import { MEDIA, TRUST } from "../data/trustData";
 import { LanguageToggle, useLang } from "../lib/i18n";
+import { useAuth } from "../lib/authContext";
 import { PWAInstallButton } from "./PWAInstall";
 import { SocialLinks } from "./SocialLinks";
 import { prefersReducedMotion, triggerHaptic, useTouchRipple } from "../lib/touchEffects";
@@ -120,7 +121,8 @@ export function TopBar({ heroOverlay = false, onOpenMenu }) {
 }
 
 export function IndexDrawer({ open, onClose }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const { user, isVerified, unclaimedCount, openAuthModal } = useAuth();
   const ref = useRef(null);
   const innerRef = useRef(null);
   const dragRef = useRef({ active: false, axis: null, startX: 0, startY: 0, startTime: 0, dx: 0, dy: 0 });
@@ -335,6 +337,22 @@ export function IndexDrawer({ open, onClose }) {
             </div>
             <div className="flex-row">
               <PWAInstallButton />
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  onClose();
+                  openAuthModal();
+                }}
+              >
+                {user
+                  ? lang === "ta"
+                    ? `கணக்கு${unclaimedCount > 0 && isVerified ? ` (${unclaimedCount})` : ""}`
+                    : `Account${unclaimedCount > 0 && isVerified ? ` (${unclaimedCount})` : ""}`
+                  : lang === "ta"
+                    ? "உள்நுழைக"
+                    : "Sign in"}
+              </button>
               <Link to="/donate" className="btn btn-primary" onClick={onClose}>
                 {t.drawer.supportChild}
               </Link>

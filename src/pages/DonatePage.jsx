@@ -15,6 +15,7 @@ import { generateReceiptNumber, getDonations, saveDonation } from "../lib/storag
 import { fetchDonationsCloud, saveDonationCloud } from "../lib/trustStore";
 import { download80GReceiptPdf } from "../lib/receiptPdf";
 import { useAuth } from "../lib/authContext";
+import { apiJson } from "../lib/apiClient";
 import { AnimatePresence, motion } from "framer-motion";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { UpiQrCode } from "../components/UpiQrCode";
@@ -67,7 +68,14 @@ const USD_AMOUNTS = [10, 20, 25, 100, 265];
 
 export function DonatePage() {
   const [params] = useSearchParams();
-  const { user, signInGoogle } = useAuth();
+  const {
+    user,
+    isVerified,
+    unclaimedCount,
+    donationsSyncVersion,
+    openAuthModal,
+    claimGuestDonations,
+  } = useAuth();
   const { t, lang } = useLang();
   const showToast = useToast();
 
@@ -116,9 +124,30 @@ export function DonatePage() {
     if (!user) return;
     if (!donorName && user.displayName) setDonorName(user.displayName);
     if (!email && user.email) setEmail(user.email);
-    fetchDonationsCloud(user.uid, false)
-      .then((cloud) => {
-        if (Array.isArray(cloud) && cloud.length > 0) {
+    if (!phone && user.phoneNumber) setPhone(user.phoneNumber);
+    if (!isVerified) return;
+
+    let active = true;
+    apiJson("/api/v1/donations/mine?limit=20")
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        if (rows.length > 0) {
+          setHistory(
+            rows.map((d) => ({
+              ...d,
+              dateFormatted: new Date(d.createdAt || Date.now()).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              }),
+            }))
+          );
+        }
+      })
+      .catch(() =>
+        fetchDonationsCloud(user.uid, false).then((cloud) => {
+          if (!active || !Array.isArray(cloud) || cloud.length === 0) return;
           setHistory(
             cloud.map((d) => ({
               ...d,
@@ -129,13 +158,16 @@ export function DonatePage() {
               }),
             }))
           );
-        }
-      })
+        })
+      )
       .catch(() => {
         // Keep local history silently
       });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, isVerified, donationsSyncVersion]);
 
   const isTa = lang === "ta";
 
@@ -278,7 +310,7 @@ export function DonatePage() {
     setHistory(updatedLocal);
     setSavedToCloud(false);
 
-    if (user && user.emailVerified) {
+    if (user && isVerified) {
       try {
         await saveDonationCloud(record, user.uid);
         setSavedToCloud(true);
@@ -412,18 +444,50 @@ export function DonatePage() {
             </button>
           </div>
 
-          {!user && (
+          {!user ? (
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              onClick={async () => {
-                const res = await signInGoogle();
-                if (res?.ok) showToast(lang === "ta" ? "உள்நுழைந்துவிட்டீர்கள்" : "Signed in — receipts will sync");
-                else if (res?.status === "blocked") showToast(res.message);
-                else if (res?.status === "error") showToast(res.message);
-              }}
+              onClick={() => openAuthModal()}
             >
               {t.donate.signInSave}
+            </button>
+          ) : !isVerified ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => openAuthModal({ tab: "email" })}
+            >
+              {isTa ? "மின்னஞ்சலைச் சரிபார்க்கவும்" : "Verify email to sync receipts"}
+            </button>
+          ) : unclaimedCount > 0 ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={async () => {
+                const res = await claimGuestDonations();
+                if (res.ok) {
+                  showToast(
+                    isTa
+                      ? `${res.claimedDonations} ரசீது(கள்) கணக்கில் இணைக்கப்பட்டன`
+                      : `Claimed ${res.claimedDonations} past receipt(s) to your account`
+                  );
+                } else {
+                  showToast(res.message);
+                }
+              }}
+            >
+              {isTa
+                ? `${unclaimedCount} பழைய ரசீதுகளை இணை`
+                : `Claim ${unclaimedCount} past receipt(s)`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => openAuthModal()}
+            >
+              {user.displayName || user.email || user.phoneNumber}
             </button>
           )}
         </div>
