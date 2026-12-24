@@ -31,6 +31,7 @@ import {
   listStaffUsers,
   listTestimonials,
   listVouchers,
+  maskPan,
   updateStaffRole,
   upsertStaffByEmail,
   type BoundaryPayload,
@@ -48,6 +49,7 @@ import {
   NotFoundError,
   requestIdMiddleware,
   sendApiError,
+  terminalErrorMiddleware,
   UnauthorizedError,
   ValidationError,
 } from "./src/lib/errors.ts";
@@ -59,6 +61,7 @@ import {
   staffUpdateSchema,
 } from "./src/lib/requestSchemas.ts";
 import { createRateLimiter } from "./src/middleware/rateLimit.ts";
+import { securityHeadersMiddleware } from "./src/middleware/security.ts";
 import { createAuthV1Router } from "./src/routes/v1/auth.ts";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -77,7 +80,12 @@ const enquirySubmitRateLimit = createRateLimiter({
 });
 
 const app = express();
+app.disable("x-powered-by");
+if (process.env["TRUST_PROXY"] === "1" || process.env["TRUST_PROXY"] === "true") {
+  app.set("trust proxy", 1);
+}
 app.use(requestIdMiddleware);
+app.use(securityHeadersMiddleware);
 app.use(express.json({ limit: "1mb" }));
 app.use(createAuthV1Router());
 
@@ -209,6 +217,7 @@ app.post(
       actorUid: req.authIdentity?.uid ?? "",
       requestId: getRequestId(req),
     });
+    res.setHeader("Cache-Control", "no-store, private");
     res.status(201).json({ item: created });
   })
 );
@@ -223,7 +232,11 @@ app.get(
     }
     res.setHeader("Cache-Control", "no-store, private");
     const rows = await listDonationsForUser(req.dbUser.id, Boolean(req.isAdmin));
-    res.json({ items: rows });
+    const shouldMaskPan = req.query["maskPan"] === "true";
+    const items = shouldMaskPan
+      ? rows.map((row) => ({ ...row, pan: maskPan(row.pan) }))
+      : rows;
+    res.json({ items });
   })
 );
 
@@ -385,6 +398,10 @@ const isProduction = process.env["NODE_ENV"] === "production";
 const port = Number(process.env["PORT"] || 3000);
 
 async function startServer(): Promise<void> {
+  app.use("/api", (req: Request, res: Response) => {
+    sendApiError(res, new NotFoundError("Route", req.originalUrl), req);
+  });
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -426,6 +443,8 @@ async function startServer(): Promise<void> {
       sendApiError(res, new NotFoundError("Route", req.path), req);
     });
   }
+
+  app.use(terminalErrorMiddleware);
 
   app.listen(port, "0.0.0.0", () => {
     console.log(`Eethal Trust server running on http://0.0.0.0:${port}`);

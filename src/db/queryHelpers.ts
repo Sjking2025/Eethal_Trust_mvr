@@ -1,5 +1,9 @@
+import { maskPan } from "../lib/pii.ts";
+import { mapPgErrorToAppError, type AppError } from "../lib/errors.ts";
 import { db } from "./index.ts";
 import { auditLog, type AuditLogRow } from "./schema.ts";
+
+export { maskPan };
 
 export type BoundaryPayload = Record<string, unknown>;
 
@@ -13,11 +17,12 @@ export interface AuditLogInput {
   metadata?: Record<string, unknown>;
 }
 
-export function sanitizeError(context: string, error: unknown): Error {
-  console.error(`${context}:`, error);
-  return new Error("Database operation failed. Please try again later.", {
-    cause: error,
-  });
+export function sanitizeError(context: string, error: unknown): AppError {
+  const mapped = mapPgErrorToAppError(error, context);
+  if (mapped.statusCode >= 500) {
+    console.error(`${context}:`, error);
+  }
+  return mapped;
 }
 
 export function clamp(val: unknown, max: number): string {
@@ -68,12 +73,6 @@ export function requireRow<T>(row: T | undefined, context: string): T {
 export function normalizePhoneTail10(rawPhone: string): string | null {
   const digits = rawPhone.replace(/\D/g, "");
   return digits.length >= 10 ? digits.slice(-10) : null;
-}
-
-export function maskPan(pan: string): string {
-  const clean = pan.trim().toUpperCase();
-  if (clean.length < 6) return clean ? "****" : "";
-  return `${"*".repeat(clean.length - 4)}${clean.slice(-4)}`;
 }
 
 export async function writeAuditLog(

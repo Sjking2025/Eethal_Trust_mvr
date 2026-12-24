@@ -79,12 +79,16 @@ export function createAuthV1Router(): Router {
       throw new UnauthorizedError();
     }
 
+    const requestId = getRequestId(req);
     const unclaimedCount = req.authIdentity.isVerified
       ? await countUnclaimedForIdentity(
           req.authIdentity.email,
           req.authIdentity.emailVerified,
           req.authIdentity.phoneNumber
-        ).catch(() => 0)
+        ).catch((err) => {
+          console.error(`[${requestId}] countUnclaimedForIdentity fallback to 0:`, err);
+          return 0;
+        })
       : 0;
 
     if (req.method === "POST") {
@@ -94,12 +98,14 @@ export function createAuthV1Router(): Router {
         action: "auth.session_sync",
         resourceType: "user",
         resourceId: String(req.dbUser?.id ?? req.authIdentity.uid),
-        requestId: getRequestId(req),
+        requestId,
         metadata: {
           providerId: req.authIdentity.providerId,
           isVerified: req.authIdentity.isVerified,
         },
-      }).catch(() => {});
+      }).catch((err) => {
+        console.error(`[${requestId}] Failed to write auth.session_sync audit log:`, err);
+      });
     }
 
     res.setHeader("Cache-Control", "no-store, private");
@@ -150,6 +156,7 @@ export function createAuthV1Router(): Router {
         requestId: getRequestId(req),
       });
 
+      res.setHeader("Cache-Control", "no-store, private");
       res.status(200).json({
         data: {
           ...claimed,

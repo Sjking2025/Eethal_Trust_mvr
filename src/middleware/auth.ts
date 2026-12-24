@@ -125,7 +125,11 @@ export function createRequireAuth(options: { recordLogin?: boolean } = {}) {
         req.dbUser = synced.dbUser;
         req.authIdentity = synced.identity;
         req.isAdmin = synced.isAdmin;
-      } catch {
+      } catch (syncError) {
+        console.error(
+          `[${getRequestId(req)}] Failed to sync authenticated user in PostgreSQL:`,
+          syncError
+        );
         req.isAdmin = req.authIdentity.isBootstrappedAdmin;
       }
 
@@ -158,7 +162,12 @@ export const requireVerifiedIdentity = (
       resourceId: req.path,
       requestId: getRequestId(req),
       metadata: { providerId: req.authIdentity.providerId },
-    }).catch(() => {});
+    }).catch((auditError) => {
+      console.error(
+        `[${getRequestId(req)}] Failed to write auth.unverified_blocked audit log:`,
+        auditError
+      );
+    });
 
     sendApiError(
       res,
@@ -192,8 +201,11 @@ export const optionalAuth = async (
     req.dbUser = synced.dbUser;
     req.authIdentity = synced.identity;
     req.isAdmin = synced.isAdmin;
-  } catch {
-    // Allow unauthenticated fallback for public routes
+  } catch (error) {
+    console.warn(
+      `[${getRequestId(req)}] optionalAuth falling back to anonymous access:`,
+      error instanceof Error ? error.message : String(error)
+    );
   }
   next();
 };

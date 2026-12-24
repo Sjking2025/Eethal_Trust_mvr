@@ -205,6 +205,7 @@ describe("Auth v1 API Routes", () => {
       .set("Authorization", "Bearer verified-token")
       .send({ source: "manual" });
     expect(firstClaim.status).toBe(200);
+    expect(firstClaim.headers["cache-control"]).toBe("no-store, private");
     expect(firstClaim.body.data).toEqual({
       claimedDonations: 2,
       claimedEnquiries: 1,
