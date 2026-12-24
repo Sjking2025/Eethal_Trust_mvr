@@ -1,5 +1,5 @@
 import "dotenv/config";
-import express, { type Request, type Response } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -33,6 +33,7 @@ import {
   listVouchers,
   updateStaffRole,
   upsertStaffByEmail,
+  type BoundaryPayload,
 } from "./src/db/queries.ts";
 import {
   optionalAuth,
@@ -53,9 +54,96 @@ function parseId(raw: string | string[] | undefined): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-function sendDbError(res: Response, label: string, error: unknown) {
+function isPlainRecord(value: unknown): value is BoundaryPayload {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readBodyObject(req: Request): BoundaryPayload {
+  const rawBody: unknown = req.body;
+  return isPlainRecord(rawBody) ? rawBody : {};
+}
+
+function readBodyString(body: BoundaryPayload, key: string): string {
+  const val = body[key];
+  return typeof val === "string" ? val.trim() : "";
+}
+
+function sendDbError(res: Response, label: string, error: unknown): void {
   console.error(`${label}:`, error);
   res.status(500).json({ error: "Unable to complete request. Please try again." });
+}
+
+function registerPublicListRoute<T>(
+  routePath: string,
+  listItems: () => Promise<T[]>
+): void {
+  app.get(routePath, async (_req: Request, res: Response) => {
+    try {
+      const rows = await listItems();
+      res.json({ items: rows });
+    } catch (err) {
+      sendDbError(res, `GET ${routePath}`, err);
+    }
+  });
+}
+
+interface CrudRouteConfig<TItem, TDeleted = TItem> {
+  basePath: string;
+  entityName: string;
+  create: (payload: BoundaryPayload, userId?: number) => Promise<TItem>;
+  update: (id: number, payload: BoundaryPayload) => Promise<TItem | null>;
+  remove: (id: number) => Promise<TDeleted | null>;
+}
+
+function registerAdminCrudRoutes<TItem, TDeleted = TItem>(
+  config: CrudRouteConfig<TItem, TDeleted>
+): void {
+  const { basePath, entityName, create, update, remove } = config;
+
+  app.post(basePath, requireAdmin, async (req: AuthRequest, res: Response) => {
+    try {
+      const created = await create(readBodyObject(req), req.dbUser?.id);
+      res.status(201).json({ item: created });
+    } catch (err) {
+      sendDbError(res, `POST ${basePath}`, err);
+    }
+  });
+
+  app.put(`${basePath}/:id`, requireAdmin, async (req: AuthRequest, res: Response) => {
+    try {
+      const id = parseId(req.params["id"]);
+      if (!id) {
+        res.status(400).json({ error: `Invalid ${entityName} ID.` });
+        return;
+      }
+      const updated = await update(id, readBodyObject(req));
+      if (!updated) {
+        res.status(404).json({ error: `${entityName} not found.` });
+        return;
+      }
+      res.json({ item: updated });
+    } catch (err) {
+      sendDbError(res, `PUT ${basePath}/:id`, err);
+    }
+  });
+
+  app.delete(`${basePath}/:id`, requireAdmin, async (req: AuthRequest, res: Response) => {
+    try {
+      const id = parseId(req.params["id"]);
+      if (!id) {
+        res.status(400).json({ error: `Invalid ${entityName} ID.` });
+        return;
+      }
+      const deleted = await remove(id);
+      if (!deleted) {
+        res.status(404).json({ error: `${entityName} not found.` });
+        return;
+      }
+      res.json({ ok: true });
+    } catch (err) {
+      sendDbError(res, `DELETE ${basePath}/:id`, err);
+    }
+  });
 }
 
 // ── Health check (no eager DB probe) ──
@@ -76,56 +164,17 @@ app.get("/api/auth/me", requireAuth, (req: AuthRequest, res: Response) => {
 });
 
 // ── Public Read Endpoints ──
-app.get("/api/public/vouchers", async (_req: Request, res: Response) => {
-  try {
-    const rows = await listVouchers();
-    res.json({ items: rows });
-  } catch (err) {
-    sendDbError(res, "GET /api/public/vouchers", err);
-  }
-});
-
-app.get("/api/public/sponsors", async (_req: Request, res: Response) => {
-  try {
-    const rows = await listSponsors();
-    res.json({ items: rows });
-  } catch (err) {
-    sendDbError(res, "GET /api/public/sponsors", err);
-  }
-});
-
-app.get("/api/public/media", async (_req: Request, res: Response) => {
-  try {
-    const rows = await listMediaItems();
-    res.json({ items: rows });
-  } catch (err) {
-    sendDbError(res, "GET /api/public/media", err);
-  }
-});
-
-app.get("/api/public/social", async (_req: Request, res: Response) => {
-  try {
-    const rows = await listSocialPosts();
-    res.json({ items: rows });
-  } catch (err) {
-    sendDbError(res, "GET /api/public/social", err);
-  }
-});
-
-app.get("/api/public/testimonials", async (_req: Request, res: Response) => {
-  try {
-    const rows = await listTestimonials();
-    res.json({ items: rows });
-  } catch (err) {
-    sendDbError(res, "GET /api/public/testimonials", err);
-  }
-});
+registerPublicListRoute("/api/public/vouchers", listVouchers);
+registerPublicListRoute("/api/public/sponsors", listSponsors);
+registerPublicListRoute("/api/public/media", listMediaItems);
+registerPublicListRoute("/api/public/social", listSocialPosts);
+registerPublicListRoute("/api/public/testimonials", listTestimonials);
 
 // ── Donations (public submit w/ optional auth; private read) ──
 app.post("/api/donations", optionalAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const body = req.body ?? {};
-    if (!body.receiptNo || !body.donorName || !body.email || !body.amount) {
+    const body = readBodyObject(req);
+    if (!body["receiptNo"] || !body["donorName"] || !body["email"] || !body["amount"]) {
       res.status(400).json({ error: "Missing required donation fields." });
       return;
     }
@@ -151,14 +200,15 @@ app.get("/api/donations", requireAuth, async (req: AuthRequest, res: Response) =
 
 app.patch("/api/donations/:id/verify", requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const id = parseId(req.params.id);
+    const id = parseId(req.params["id"]);
     if (!id) {
       res.status(400).json({ error: "Invalid donation ID." });
       return;
     }
+    const body = readBodyObject(req);
     const updated = await editDonationVerification(
       id,
-      String(req.body?.verificationStatus ?? "Pending UTR")
+      readBodyString(body, "verificationStatus") || "Pending UTR"
     );
     if (!updated) {
       res.status(404).json({ error: "Donation not found." });
@@ -173,8 +223,8 @@ app.patch("/api/donations/:id/verify", requireAdmin, async (req: AuthRequest, re
 // ── Enquiries (public submit w/ optional auth; private read) ──
 app.post("/api/enquiries", optionalAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const body = req.body ?? {};
-    if (!body.ticketId || !body.name || !body.email || !body.message) {
+    const body = readBodyObject(req);
+    if (!body["ticketId"] || !body["name"] || !body["email"] || !body["message"]) {
       res.status(400).json({ error: "Missing required enquiry fields." });
       return;
     }
@@ -200,12 +250,13 @@ app.get("/api/enquiries", requireAuth, async (req: AuthRequest, res: Response) =
 
 app.patch("/api/enquiries/:id/status", requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const id = parseId(req.params.id);
+    const id = parseId(req.params["id"]);
     if (!id) {
       res.status(400).json({ error: "Invalid enquiry ID." });
       return;
     }
-    const updated = await editEnquiryStatus(id, String(req.body?.status ?? "Open"));
+    const body = readBodyObject(req);
+    const updated = await editEnquiryStatus(id, readBodyString(body, "status") || "Open");
     if (!updated) {
       res.status(404).json({ error: "Enquiry not found." });
       return;
@@ -216,234 +267,45 @@ app.patch("/api/enquiries/:id/status", requireAdmin, async (req: AuthRequest, re
   }
 });
 
-// ── Admin CMS: Vouchers ──
-app.post("/api/vouchers", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const created = await insertVoucher(req.body ?? {}, req.dbUser?.id);
-    res.status(201).json({ item: created });
-  } catch (err) {
-    sendDbError(res, "POST /api/vouchers", err);
-  }
+// ── Admin CMS CRUD Endpoints ──
+registerAdminCrudRoutes({
+  basePath: "/api/vouchers",
+  entityName: "Voucher",
+  create: insertVoucher,
+  update: editVoucher,
+  remove: deleteVoucher,
 });
 
-app.put("/api/vouchers/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid voucher ID." });
-      return;
-    }
-    const updated = await editVoucher(id, req.body ?? {});
-    if (!updated) {
-      res.status(404).json({ error: "Voucher not found." });
-      return;
-    }
-    res.json({ item: updated });
-  } catch (err) {
-    sendDbError(res, "PUT /api/vouchers/:id", err);
-  }
+registerAdminCrudRoutes({
+  basePath: "/api/sponsors",
+  entityName: "Sponsor",
+  create: insertSponsor,
+  update: editSponsor,
+  remove: deleteSponsor,
 });
 
-app.delete("/api/vouchers/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid voucher ID." });
-      return;
-    }
-    const deleted = await deleteVoucher(id);
-    if (!deleted) {
-      res.status(404).json({ error: "Voucher not found." });
-      return;
-    }
-    res.json({ ok: true });
-  } catch (err) {
-    sendDbError(res, "DELETE /api/vouchers/:id", err);
-  }
+registerAdminCrudRoutes({
+  basePath: "/api/media",
+  entityName: "Media item",
+  create: insertMediaItem,
+  update: editMediaItem,
+  remove: deleteMediaItem,
 });
 
-// ── Admin CMS: Sponsors ──
-app.post("/api/sponsors", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const created = await insertSponsor(req.body ?? {}, req.dbUser?.id);
-    res.status(201).json({ item: created });
-  } catch (err) {
-    sendDbError(res, "POST /api/sponsors", err);
-  }
+registerAdminCrudRoutes({
+  basePath: "/api/social",
+  entityName: "Social post",
+  create: insertSocialPost,
+  update: editSocialPost,
+  remove: deleteSocialPost,
 });
 
-app.put("/api/sponsors/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid sponsor ID." });
-      return;
-    }
-    const updated = await editSponsor(id, req.body ?? {});
-    if (!updated) {
-      res.status(404).json({ error: "Sponsor not found." });
-      return;
-    }
-    res.json({ item: updated });
-  } catch (err) {
-    sendDbError(res, "PUT /api/sponsors/:id", err);
-  }
-});
-
-app.delete("/api/sponsors/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid sponsor ID." });
-      return;
-    }
-    const deleted = await deleteSponsor(id);
-    if (!deleted) {
-      res.status(404).json({ error: "Sponsor not found." });
-      return;
-    }
-    res.json({ ok: true });
-  } catch (err) {
-    sendDbError(res, "DELETE /api/sponsors/:id", err);
-  }
-});
-
-// ── Admin CMS: Media Items ──
-app.post("/api/media", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const created = await insertMediaItem(req.body ?? {}, req.dbUser?.id);
-    res.status(201).json({ item: created });
-  } catch (err) {
-    sendDbError(res, "POST /api/media", err);
-  }
-});
-
-app.put("/api/media/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid media ID." });
-      return;
-    }
-    const updated = await editMediaItem(id, req.body ?? {});
-    if (!updated) {
-      res.status(404).json({ error: "Media item not found." });
-      return;
-    }
-    res.json({ item: updated });
-  } catch (err) {
-    sendDbError(res, "PUT /api/media/:id", err);
-  }
-});
-
-app.delete("/api/media/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid media ID." });
-      return;
-    }
-    const deleted = await deleteMediaItem(id);
-    if (!deleted) {
-      res.status(404).json({ error: "Media item not found." });
-      return;
-    }
-    res.json({ ok: true });
-  } catch (err) {
-    sendDbError(res, "DELETE /api/media/:id", err);
-  }
-});
-
-// ── Admin CMS: Social Posts ──
-app.post("/api/social", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const created = await insertSocialPost(req.body ?? {}, req.dbUser?.id);
-    res.status(201).json({ item: created });
-  } catch (err) {
-    sendDbError(res, "POST /api/social", err);
-  }
-});
-
-app.put("/api/social/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid social post ID." });
-      return;
-    }
-    const updated = await editSocialPost(id, req.body ?? {});
-    if (!updated) {
-      res.status(404).json({ error: "Social post not found." });
-      return;
-    }
-    res.json({ item: updated });
-  } catch (err) {
-    sendDbError(res, "PUT /api/social/:id", err);
-  }
-});
-
-app.delete("/api/social/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid social post ID." });
-      return;
-    }
-    const deleted = await deleteSocialPost(id);
-    if (!deleted) {
-      res.status(404).json({ error: "Social post not found." });
-      return;
-    }
-    res.json({ ok: true });
-  } catch (err) {
-    sendDbError(res, "DELETE /api/social/:id", err);
-  }
-});
-
-// ── Admin CMS: Testimonials ──
-app.post("/api/testimonials", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const created = await insertTestimonial(req.body ?? {});
-    res.status(201).json({ item: created });
-  } catch (err) {
-    sendDbError(res, "POST /api/testimonials", err);
-  }
-});
-
-app.put("/api/testimonials/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid testimonial ID." });
-      return;
-    }
-    const updated = await editTestimonial(id, req.body ?? {});
-    if (!updated) {
-      res.status(404).json({ error: "Testimonial not found." });
-      return;
-    }
-    res.json({ item: updated });
-  } catch (err) {
-    sendDbError(res, "PUT /api/testimonials/:id", err);
-  }
-});
-
-app.delete("/api/testimonials/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid testimonial ID." });
-      return;
-    }
-    const deleted = await deleteTestimonial(id);
-    if (!deleted) {
-      res.status(404).json({ error: "Testimonial not found." });
-      return;
-    }
-    res.json({ ok: true });
-  } catch (err) {
-    sendDbError(res, "DELETE /api/testimonials/:id", err);
-  }
+registerAdminCrudRoutes({
+  basePath: "/api/testimonials",
+  entityName: "Testimonial",
+  create: (payload) => insertTestimonial(payload),
+  update: editTestimonial,
+  remove: deleteTestimonial,
 });
 
 // ── Admin CMS: Staff Team ──
@@ -458,15 +320,16 @@ app.get("/api/admins", requireAdmin, async (_req: AuthRequest, res: Response) =>
 
 app.post("/api/admins", requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const email = String(req.body?.email ?? "").trim();
+    const body = readBodyObject(req);
+    const email = readBodyString(body, "email");
     if (!email || !email.includes("@")) {
       res.status(400).json({ error: "Valid email address is required." });
       return;
     }
     const created = await upsertStaffByEmail(
       email,
-      String(req.body?.displayName ?? ""),
-      String(req.body?.role ?? "staff")
+      readBodyString(body, "displayName"),
+      readBodyString(body, "role") || "staff"
     );
     res.status(201).json({ item: created });
   } catch (err) {
@@ -476,15 +339,17 @@ app.post("/api/admins", requireAdmin, async (req: AuthRequest, res: Response) =>
 
 app.put("/api/admins/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const id = parseId(req.params.id);
+    const id = parseId(req.params["id"]);
     if (!id) {
       res.status(400).json({ error: "Invalid staff ID." });
       return;
     }
+    const body = readBodyObject(req);
+    const rawDisplayName = body["displayName"];
     const updated = await updateStaffRole(
       id,
-      String(req.body?.role ?? "staff"),
-      typeof req.body?.displayName === "string" ? req.body.displayName : undefined
+      readBodyString(body, "role") || "staff",
+      typeof rawDisplayName === "string" ? rawDisplayName : undefined
     );
     if (!updated) {
       res.status(404).json({ error: "Staff account not found." });
@@ -498,7 +363,7 @@ app.put("/api/admins/:id", requireAdmin, async (req: AuthRequest, res: Response)
 
 app.delete("/api/admins/:id", requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const id = parseId(req.params.id);
+    const id = parseId(req.params["id"]);
     if (!id) {
       res.status(400).json({ error: "Invalid staff ID." });
       return;
@@ -515,10 +380,10 @@ app.delete("/api/admins/:id", requireAdmin, async (req: AuthRequest, res: Respon
 });
 
 // ── Vite dev middleware or production static serving ──
-const isProduction = process.env.NODE_ENV === "production";
-const port = Number(process.env.PORT || 3000);
+const isProduction = process.env["NODE_ENV"] === "production";
+const port = Number(process.env["PORT"] || 3000);
 
-async function startServer() {
+async function startServer(): Promise<void> {
   if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -527,7 +392,7 @@ async function startServer() {
     });
     // HMR WebSocket is disabled in this preview environment; preserve Vite's
     // CSS/module helpers while skipping the failing WebSocket connect call.
-    app.get("/@vite/client", async (_req: Request, res: Response, next) => {
+    app.get("/@vite/client", async (_req: Request, res: Response, next: NextFunction) => {
       try {
         const result = await vite.transformRequest("/@vite/client");
         if (!result?.code) {
@@ -566,7 +431,7 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
+startServer().catch((err: unknown) => {
   console.error("Failed to start server:", err);
   process.exit(1);
 });

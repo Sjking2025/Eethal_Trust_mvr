@@ -1,15 +1,61 @@
 import { asc, desc, eq, or } from "drizzle-orm";
 import { db } from "./index.ts";
 import {
+  CURRENCY_CODES,
+  DONATION_FREQUENCIES,
+  DONATION_VERIFICATION_STATUSES,
   donations,
+  ENQUIRY_STATUSES,
   enquiries,
+  MEDIA_CATEGORIES,
+  MEDIA_TYPES,
   mediaItems,
+  SOCIAL_PLATFORMS,
   socialPosts,
   sponsors,
+  STAFF_ROLES,
   testimonials,
   users,
+  VOUCHER_STATUSES,
   vouchers,
+  type CurrencyCode,
+  type DonationFrequency,
+  type DonationRow,
+  type DonationVerificationStatus,
+  type EnquiryRow,
+  type EnquiryStatus,
+  type MediaCategory,
+  type MediaItemRow,
+  type MediaType,
+  type SocialPlatform,
+  type SocialPostRow,
+  type SponsorRow,
+  type StaffRole,
+  type TestimonialRow,
+  type UserRole,
+  type UserRow,
+  type VoucherRow,
+  type VoucherStatus,
 } from "./schema.ts";
+
+export type BoundaryPayload = Record<string, unknown>;
+
+export interface VoucherItem extends Omit<VoucherRow, "amountInr"> {
+  amountInr: number;
+}
+
+export interface DonationItem extends Omit<DonationRow, "amount"> {
+  amount: number;
+}
+
+export interface StaffUserSummary {
+  id: number;
+  uid: string;
+  email: string;
+  displayName: string;
+  role: string;
+  createdAt: Date;
+}
 
 function sanitizeError(context: string, error: unknown): Error {
   console.error(`${context}:`, error);
@@ -22,13 +68,137 @@ function clamp(val: unknown, max: number): string {
   return String(val ?? "").trim().slice(0, max);
 }
 
+function readString(
+  payload: BoundaryPayload,
+  key: string,
+  max: number,
+  fallback = ""
+): string {
+  const raw = payload[key];
+  if (raw === undefined || raw === null || raw === "") {
+    return clamp(fallback, max);
+  }
+  return clamp(raw, max);
+}
+
+function readEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T
+): T {
+  const str = String(value ?? "");
+  return (allowed as readonly string[]).includes(str) ? (str as T) : fallback;
+}
+
+function readPositiveAmount(value: unknown, min: number): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return min;
+  return Math.max(min, parsed);
+}
+
+function readDisplayOrder(payload: BoundaryPayload, fallback = 10): number {
+  const raw = payload["order"] ?? payload["displayOrder"];
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function requireRow<T>(row: T | undefined, context: string): T {
+  if (row === undefined) {
+    throw new Error(`${context}: expected database row to be returned.`);
+  }
+  return row;
+}
+
+function buildVoucherValues(payload: BoundaryPayload) {
+  const code = readString(payload, "voucherCode", 40).replace(/[^a-zA-Z0-9_-]/g, "-");
+  const amt = readPositiveAmount(payload["amountInr"], 1);
+  return {
+    voucherCode: code,
+    date: readString(payload, "date", 20),
+    category: readString(payload, "category", 30),
+    particulars: readString(payload, "particulars", 320),
+    particularsTa: readString(payload, "particularsTa", 320),
+    recipient: readString(payload, "recipient", 140),
+    mode: readString(payload, "mode", 60),
+    amountInr: amt.toFixed(2),
+    status: readEnum<VoucherStatus>(payload["status"], VOUCHER_STATUSES, "Settled"),
+  };
+}
+
+function buildSponsorValues(payload: BoundaryPayload) {
+  return {
+    name: readString(payload, "name", 120),
+    nameTa: readString(payload, "nameTa", 140),
+    sector: readString(payload, "sector", 80),
+    note: readString(payload, "note", 200),
+    website: readString(payload, "website", 200),
+    displayOrder: readDisplayOrder(payload, 10),
+  };
+}
+
+function buildMediaValues(payload: BoundaryPayload) {
+  return {
+    title: readString(payload, "title", 140),
+    titleTa: readString(payload, "titleTa", 160),
+    type: readEnum<MediaType>(payload["type"], MEDIA_TYPES, "photo"),
+    category: readEnum<MediaCategory>(payload["category"], MEDIA_CATEGORIES, "education"),
+    caption: readString(payload, "caption", 400),
+    captionTa: readString(payload, "captionTa", 440),
+    location: readString(payload, "location", 100, "Trust Campus"),
+    dateLabel: readString(payload, "dateLabel", 40),
+    duration: readString(payload, "duration", 20),
+    imageUrl: readString(payload, "imageUrl", 600, "preset:hero"),
+  };
+}
+
+function buildSocialValues(payload: BoundaryPayload) {
+  return {
+    platform: readEnum<SocialPlatform>(payload["platform"], SOCIAL_PLATFORMS, "Instagram"),
+    handle: readString(payload, "handle", 80, "@eethaltrust"),
+    excerpt: readString(payload, "excerpt", 500),
+    excerptTa: readString(payload, "excerptTa", 550),
+    timeLabel: readString(payload, "timeLabel", 40, "Today"),
+    metric: readString(payload, "metric", 80),
+    postUrl: readString(payload, "postUrl", 400),
+    imageUrl: readString(payload, "imageUrl", 600, "preset:hero"),
+    displayOrder: readDisplayOrder(payload, 10),
+  };
+}
+
+function buildTestimonialFields(payload: BoundaryPayload) {
+  const name = readString(payload, "name", 120);
+  const derivedInitials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? "")
+      .join("") || "ET";
+
+  return {
+    name,
+    nameTa: readString(payload, "nameTa", 140),
+    initials: readString(payload, "initials", 4, derivedInitials),
+    accent: readString(payload, "accent", 20, "#2D5A45"),
+    role: readString(payload, "role", 120),
+    roleTa: readString(payload, "roleTa", 140),
+    location: readString(payload, "location", 100),
+    locationTa: readString(payload, "locationTa", 120),
+    since: readString(payload, "since", 60, "Supporter"),
+    sinceTa: readString(payload, "sinceTa", 80),
+    quote: readString(payload, "quote", 600),
+    quoteTa: readString(payload, "quoteTa", 650),
+    displayOrder: readDisplayOrder(payload, 10),
+  };
+}
+
 // ── Users (atomic Firebase UID sync) ──
 export async function getOrCreateUser(
   uid: string,
   email: string,
   displayName = "",
-  forceRole?: string
-) {
+  forceRole?: UserRole
+): Promise<UserRow> {
   try {
     const cleanEmail = clamp(email, 160).toLowerCase();
     const cleanName = clamp(displayName, 120);
@@ -38,7 +208,7 @@ export async function getOrCreateUser(
         uid,
         email: cleanEmail,
         displayName: cleanName,
-        role: forceRole || "user",
+        role: forceRole ?? "user",
       })
       .onConflictDoUpdate({
         target: users.uid,
@@ -50,7 +220,7 @@ export async function getOrCreateUser(
         },
       })
       .returning();
-    return result[0];
+    return requireRow(result[0], "getOrCreateUser");
   } catch (error) {
     throw sanitizeError("Database user upsert failed", error);
   }
@@ -69,7 +239,7 @@ export async function isAdminUser(uid: string, email: string): Promise<boolean> 
   }
 }
 
-export async function listStaffUsers() {
+export async function listStaffUsers(): Promise<StaffUserSummary[]> {
   try {
     return await db
       .select({
@@ -92,28 +262,29 @@ export async function upsertStaffByEmail(
   email: string,
   displayName: string,
   role: string
-) {
+): Promise<UserRow> {
   try {
     const cleanEmail = clamp(email, 160).toLowerCase();
-    const cleanRole = role === "admin" ? "admin" : "staff";
-    const cleanName = clamp(displayName || cleanEmail.split("@")[0], 120);
+    const cleanRole = readEnum<StaffRole>(role, STAFF_ROLES, "staff");
+    const emailPrefix = cleanEmail.split("@")[0] ?? "staff";
+    const cleanName = clamp(displayName || emailPrefix, 120);
 
-    const existing = await db
+    const [existing] = await db
       .select()
       .from(users)
       .where(eq(users.email, cleanEmail))
       .limit(1);
 
-    if (existing.length > 0) {
-      const updated = await db
+    if (existing) {
+      const [updated] = await db
         .update(users)
         .set({ displayName: cleanName, role: cleanRole, updatedAt: new Date() })
-        .where(eq(users.id, existing[0].id))
+        .where(eq(users.id, existing.id))
         .returning();
-      return updated[0];
+      return requireRow(updated, "upsertStaffByEmail:update");
     }
 
-    const inserted = await db
+    const [inserted] = await db
       .insert(users)
       .values({
         uid: `pending:${cleanEmail}`,
@@ -122,16 +293,20 @@ export async function upsertStaffByEmail(
         role: cleanRole,
       })
       .returning();
-    return inserted[0];
+    return requireRow(inserted, "upsertStaffByEmail:insert");
   } catch (error) {
     throw sanitizeError("Database upsertStaffByEmail failed", error);
   }
 }
 
-export async function updateStaffRole(id: number, role: string, displayName?: string) {
+export async function updateStaffRole(
+  id: number,
+  role: string,
+  displayName?: string
+): Promise<UserRow | null> {
   try {
-    const cleanRole = role === "admin" ? "admin" : "staff";
-    const updated = await db
+    const cleanRole = readEnum<StaffRole>(role, STAFF_ROLES, "staff");
+    const [updated] = await db
       .update(users)
       .set({
         role: cleanRole,
@@ -140,27 +315,27 @@ export async function updateStaffRole(id: number, role: string, displayName?: st
       })
       .where(eq(users.id, id))
       .returning();
-    return updated[0] ?? null;
+    return updated ?? null;
   } catch (error) {
     throw sanitizeError("Database updateStaffRole failed", error);
   }
 }
 
-export async function demoteStaffById(id: number) {
+export async function demoteStaffById(id: number): Promise<UserRow | null> {
   try {
-    const updated = await db
+    const [updated] = await db
       .update(users)
       .set({ role: "user", updatedAt: new Date() })
       .where(eq(users.id, id))
       .returning();
-    return updated[0] ?? null;
+    return updated ?? null;
   } catch (error) {
     throw sanitizeError("Database demoteStaffById failed", error);
   }
 }
 
 // ── Vouchers ──
-export async function listVouchers() {
+export async function listVouchers(): Promise<VoucherItem[]> {
   try {
     const rows = await db
       .select()
@@ -173,50 +348,34 @@ export async function listVouchers() {
   }
 }
 
-export async function insertVoucher(payload: Record<string, unknown>, userId?: number) {
+export async function insertVoucher(
+  payload: BoundaryPayload,
+  userId?: number
+): Promise<VoucherItem> {
   try {
-    const code = clamp(payload.voucherCode, 40).replace(/[^a-zA-Z0-9_-]/g, "-");
-    const amt = Math.max(1, Number(payload.amountInr) || 0);
     const [row] = await db
       .insert(vouchers)
       .values({
-        voucherCode: code,
-        date: clamp(payload.date, 20),
-        category: clamp(payload.category, 30),
-        particulars: clamp(payload.particulars, 320),
-        particularsTa: clamp(payload.particularsTa, 320),
-        recipient: clamp(payload.recipient, 140),
-        mode: clamp(payload.mode, 60),
-        amountInr: amt.toFixed(2),
-        status: ["Settled", "Audited", "In Progress"].includes(String(payload.status))
-          ? String(payload.status)
-          : "Settled",
+        ...buildVoucherValues(payload),
         createdByUserId: userId ?? null,
       })
       .returning();
-    return { ...row, amountInr: Number(row.amountInr) };
+    const created = requireRow(row, "insertVoucher");
+    return { ...created, amountInr: Number(created.amountInr) };
   } catch (error) {
     throw sanitizeError("Database insertVoucher failed", error);
   }
 }
 
-export async function editVoucher(id: number, payload: Record<string, unknown>) {
+export async function editVoucher(
+  id: number,
+  payload: BoundaryPayload
+): Promise<VoucherItem | null> {
   try {
-    const amt = Math.max(1, Number(payload.amountInr) || 0);
     const [row] = await db
       .update(vouchers)
       .set({
-        voucherCode: clamp(payload.voucherCode, 40).replace(/[^a-zA-Z0-9_-]/g, "-"),
-        date: clamp(payload.date, 20),
-        category: clamp(payload.category, 30),
-        particulars: clamp(payload.particulars, 320),
-        particularsTa: clamp(payload.particularsTa, 320),
-        recipient: clamp(payload.recipient, 140),
-        mode: clamp(payload.mode, 60),
-        amountInr: amt.toFixed(2),
-        status: ["Settled", "Audited", "In Progress"].includes(String(payload.status))
-          ? String(payload.status)
-          : "Settled",
+        ...buildVoucherValues(payload),
         updatedAt: new Date(),
       })
       .where(eq(vouchers.id, id))
@@ -227,7 +386,7 @@ export async function editVoucher(id: number, payload: Record<string, unknown>) 
   }
 }
 
-export async function deleteVoucher(id: number) {
+export async function deleteVoucher(id: number): Promise<VoucherRow | null> {
   try {
     const [row] = await db.delete(vouchers).where(eq(vouchers.id, id)).returning();
     return row ?? null;
@@ -237,7 +396,7 @@ export async function deleteVoucher(id: number) {
 }
 
 // ── Sponsors ──
-export async function listSponsors() {
+export async function listSponsors(): Promise<SponsorRow[]> {
   try {
     return await db
       .select()
@@ -249,41 +408,33 @@ export async function listSponsors() {
   }
 }
 
-export async function insertSponsor(payload: Record<string, unknown>, userId?: number) {
+export async function insertSponsor(
+  payload: BoundaryPayload,
+  userId?: number
+): Promise<SponsorRow> {
   try {
     const [row] = await db
       .insert(sponsors)
       .values({
-        name: clamp(payload.name, 120),
-        nameTa: clamp(payload.nameTa, 140),
-        sector: clamp(payload.sector, 80),
-        note: clamp(payload.note, 200),
-        website: clamp(payload.website, 200),
-        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
-          ? Number(payload.order ?? payload.displayOrder)
-          : 10,
+        ...buildSponsorValues(payload),
         createdByUserId: userId ?? null,
       })
       .returning();
-    return row;
+    return requireRow(row, "insertSponsor");
   } catch (error) {
     throw sanitizeError("Database insertSponsor failed", error);
   }
 }
 
-export async function editSponsor(id: number, payload: Record<string, unknown>) {
+export async function editSponsor(
+  id: number,
+  payload: BoundaryPayload
+): Promise<SponsorRow | null> {
   try {
     const [row] = await db
       .update(sponsors)
       .set({
-        name: clamp(payload.name, 120),
-        nameTa: clamp(payload.nameTa, 140),
-        sector: clamp(payload.sector, 80),
-        note: clamp(payload.note, 200),
-        website: clamp(payload.website, 200),
-        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
-          ? Number(payload.order ?? payload.displayOrder)
-          : 10,
+        ...buildSponsorValues(payload),
         updatedAt: new Date(),
       })
       .where(eq(sponsors.id, id))
@@ -294,7 +445,7 @@ export async function editSponsor(id: number, payload: Record<string, unknown>) 
   }
 }
 
-export async function deleteSponsor(id: number) {
+export async function deleteSponsor(id: number): Promise<SponsorRow | null> {
   try {
     const [row] = await db.delete(sponsors).where(eq(sponsors.id, id)).returning();
     return row ?? null;
@@ -304,7 +455,7 @@ export async function deleteSponsor(id: number) {
 }
 
 // ── Media Items ──
-export async function listMediaItems() {
+export async function listMediaItems(): Promise<MediaItemRow[]> {
   try {
     return await db.select().from(mediaItems).orderBy(desc(mediaItems.id)).limit(100);
   } catch (error) {
@@ -312,49 +463,33 @@ export async function listMediaItems() {
   }
 }
 
-export async function insertMediaItem(payload: Record<string, unknown>, userId?: number) {
+export async function insertMediaItem(
+  payload: BoundaryPayload,
+  userId?: number
+): Promise<MediaItemRow> {
   try {
     const [row] = await db
       .insert(mediaItems)
       .values({
-        title: clamp(payload.title, 140),
-        titleTa: clamp(payload.titleTa, 160),
-        type: payload.type === "video" ? "video" : "photo",
-        category: ["education", "nutrition", "community"].includes(String(payload.category))
-          ? String(payload.category)
-          : "education",
-        caption: clamp(payload.caption, 400),
-        captionTa: clamp(payload.captionTa, 440),
-        location: clamp(payload.location || "Trust Campus", 100),
-        dateLabel: clamp(payload.dateLabel, 40),
-        duration: clamp(payload.duration, 20),
-        imageUrl: clamp(payload.imageUrl || "preset:hero", 600),
+        ...buildMediaValues(payload),
         createdByUserId: userId ?? null,
       })
       .returning();
-    return row;
+    return requireRow(row, "insertMediaItem");
   } catch (error) {
     throw sanitizeError("Database insertMediaItem failed", error);
   }
 }
 
-export async function editMediaItem(id: number, payload: Record<string, unknown>) {
+export async function editMediaItem(
+  id: number,
+  payload: BoundaryPayload
+): Promise<MediaItemRow | null> {
   try {
     const [row] = await db
       .update(mediaItems)
       .set({
-        title: clamp(payload.title, 140),
-        titleTa: clamp(payload.titleTa, 160),
-        type: payload.type === "video" ? "video" : "photo",
-        category: ["education", "nutrition", "community"].includes(String(payload.category))
-          ? String(payload.category)
-          : "education",
-        caption: clamp(payload.caption, 400),
-        captionTa: clamp(payload.captionTa, 440),
-        location: clamp(payload.location || "Trust Campus", 100),
-        dateLabel: clamp(payload.dateLabel, 40),
-        duration: clamp(payload.duration, 20),
-        imageUrl: clamp(payload.imageUrl || "preset:hero", 600),
+        ...buildMediaValues(payload),
         updatedAt: new Date(),
       })
       .where(eq(mediaItems.id, id))
@@ -365,7 +500,7 @@ export async function editMediaItem(id: number, payload: Record<string, unknown>
   }
 }
 
-export async function deleteMediaItem(id: number) {
+export async function deleteMediaItem(id: number): Promise<MediaItemRow | null> {
   try {
     const [row] = await db.delete(mediaItems).where(eq(mediaItems.id, id)).returning();
     return row ?? null;
@@ -375,7 +510,7 @@ export async function deleteMediaItem(id: number) {
 }
 
 // ── Social Posts ──
-export async function listSocialPosts() {
+export async function listSocialPosts(): Promise<SocialPostRow[]> {
   try {
     return await db
       .select()
@@ -387,62 +522,40 @@ export async function listSocialPosts() {
   }
 }
 
-export async function insertSocialPost(payload: Record<string, unknown>, userId?: number) {
+export async function insertSocialPost(
+  payload: BoundaryPayload,
+  userId?: number
+): Promise<SocialPostRow> {
   try {
-    const platform = ["Instagram", "YouTube", "LinkedIn", "Facebook"].includes(
-      String(payload.platform)
-    )
-      ? String(payload.platform)
-      : "Instagram";
-    const key = clamp(
-      payload.externalKey || `soc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      80
+    const key = readString(
+      payload,
+      "externalKey",
+      80,
+      `soc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
     );
     const [row] = await db
       .insert(socialPosts)
       .values({
         externalKey: key,
-        platform,
-        handle: clamp(payload.handle || "@eethaltrust", 80),
-        excerpt: clamp(payload.excerpt, 500),
-        excerptTa: clamp(payload.excerptTa, 550),
-        timeLabel: clamp(payload.timeLabel || "Today", 40),
-        metric: clamp(payload.metric || "", 80),
-        postUrl: clamp(payload.postUrl, 400),
-        imageUrl: clamp(payload.imageUrl || "preset:hero", 600),
-        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
-          ? Number(payload.order ?? payload.displayOrder)
-          : 10,
+        ...buildSocialValues(payload),
         createdByUserId: userId ?? null,
       })
       .returning();
-    return row;
+    return requireRow(row, "insertSocialPost");
   } catch (error) {
     throw sanitizeError("Database insertSocialPost failed", error);
   }
 }
 
-export async function editSocialPost(id: number, payload: Record<string, unknown>) {
+export async function editSocialPost(
+  id: number,
+  payload: BoundaryPayload
+): Promise<SocialPostRow | null> {
   try {
-    const platform = ["Instagram", "YouTube", "LinkedIn", "Facebook"].includes(
-      String(payload.platform)
-    )
-      ? String(payload.platform)
-      : "Instagram";
     const [row] = await db
       .update(socialPosts)
       .set({
-        platform,
-        handle: clamp(payload.handle || "@eethaltrust", 80),
-        excerpt: clamp(payload.excerpt, 500),
-        excerptTa: clamp(payload.excerptTa, 550),
-        timeLabel: clamp(payload.timeLabel || "Today", 40),
-        metric: clamp(payload.metric || "", 80),
-        postUrl: clamp(payload.postUrl, 400),
-        imageUrl: clamp(payload.imageUrl || "preset:hero", 600),
-        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
-          ? Number(payload.order ?? payload.displayOrder)
-          : 10,
+        ...buildSocialValues(payload),
         updatedAt: new Date(),
       })
       .where(eq(socialPosts.id, id))
@@ -453,7 +566,7 @@ export async function editSocialPost(id: number, payload: Record<string, unknown
   }
 }
 
-export async function deleteSocialPost(id: number) {
+export async function deleteSocialPost(id: number): Promise<SocialPostRow | null> {
   try {
     const [row] = await db.delete(socialPosts).where(eq(socialPosts.id, id)).returning();
     return row ?? null;
@@ -463,7 +576,7 @@ export async function deleteSocialPost(id: number) {
 }
 
 // ── Testimonials ──
-export async function listTestimonials() {
+export async function listTestimonials(): Promise<TestimonialRow[]> {
   try {
     return await db
       .select()
@@ -475,72 +588,37 @@ export async function listTestimonials() {
   }
 }
 
-export async function insertTestimonial(payload: Record<string, unknown>) {
+export async function insertTestimonial(payload: BoundaryPayload): Promise<TestimonialRow> {
   try {
-    const key = clamp(
-      payload.externalKey || `test_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      80
-    );
-    const name = clamp(payload.name, 120);
-    const initials = clamp(
-      payload.initials ||
-        name
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((w) => w[0]?.toUpperCase() || "")
-          .join("") ||
-        "ET",
-      4
+    const key = readString(
+      payload,
+      "externalKey",
+      80,
+      `test_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
     );
     const [row] = await db
       .insert(testimonials)
       .values({
         externalKey: key,
-        name,
-        nameTa: clamp(payload.nameTa, 140),
-        initials,
-        accent: clamp(payload.accent || "#2D5A45", 20),
-        role: clamp(payload.role, 120),
-        roleTa: clamp(payload.roleTa, 140),
-        location: clamp(payload.location, 100),
-        locationTa: clamp(payload.locationTa, 120),
-        since: clamp(payload.since || "Supporter", 60),
-        sinceTa: clamp(payload.sinceTa, 80),
-        quote: clamp(payload.quote, 600),
-        quoteTa: clamp(payload.quoteTa, 650),
-        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
-          ? Number(payload.order ?? payload.displayOrder)
-          : 10,
+        ...buildTestimonialFields(payload),
       })
       .returning();
-    return row;
+    return requireRow(row, "insertTestimonial");
   } catch (error) {
     throw sanitizeError("Database insertTestimonial failed", error);
   }
 }
 
-export async function editTestimonial(id: number, payload: Record<string, unknown>) {
+export async function editTestimonial(
+  id: number,
+  payload: BoundaryPayload
+): Promise<TestimonialRow | null> {
   try {
-    const name = clamp(payload.name, 120);
     const [row] = await db
       .update(testimonials)
       .set({
-        name,
-        nameTa: clamp(payload.nameTa, 140),
-        initials: clamp(payload.initials || "ET", 4),
-        accent: clamp(payload.accent || "#2D5A45", 20),
-        role: clamp(payload.role, 120),
-        roleTa: clamp(payload.roleTa, 140),
-        location: clamp(payload.location, 100),
-        locationTa: clamp(payload.locationTa, 120),
-        since: clamp(payload.since || "Supporter", 60),
-        sinceTa: clamp(payload.sinceTa, 80),
-        quote: clamp(payload.quote, 600),
-        quoteTa: clamp(payload.quoteTa, 650),
-        displayOrder: Number.isFinite(Number(payload.order ?? payload.displayOrder))
-          ? Number(payload.order ?? payload.displayOrder)
-          : 10,
+        ...buildTestimonialFields(payload),
+        initials: readString(payload, "initials", 4, "ET"),
         updatedAt: new Date(),
       })
       .where(eq(testimonials.id, id))
@@ -551,7 +629,7 @@ export async function editTestimonial(id: number, payload: Record<string, unknow
   }
 }
 
-export async function deleteTestimonial(id: number) {
+export async function deleteTestimonial(id: number): Promise<TestimonialRow | null> {
   try {
     const [row] = await db.delete(testimonials).where(eq(testimonials.id, id)).returning();
     return row ?? null;
@@ -561,39 +639,53 @@ export async function deleteTestimonial(id: number) {
 }
 
 // ── Donations ──
-export async function insertDonation(payload: Record<string, unknown>, ownerUserId?: number) {
+export async function insertDonation(
+  payload: BoundaryPayload,
+  ownerUserId?: number
+): Promise<DonationItem> {
   try {
-    const amt = Math.max(10, Number(payload.amount) || 0);
+    const amt = readPositiveAmount(payload["amount"], 10);
     const [row] = await db
       .insert(donations)
       .values({
-        receiptNo: clamp(payload.receiptNo, 40),
-        paymentRef: clamp(payload.paymentRef, 40),
+        receiptNo: readString(payload, "receiptNo", 40),
+        paymentRef: readString(payload, "paymentRef", 40),
         ownerUserId: ownerUserId ?? null,
-        donorName: clamp(payload.donorName, 120),
-        email: clamp(payload.email, 160),
-        phone: clamp(payload.phone, 32),
-        pan: clamp(payload.pan, 12),
-        city: clamp(payload.city, 80),
-        currency: payload.currency === "USD" ? "USD" : "INR",
+        donorName: readString(payload, "donorName", 120),
+        email: readString(payload, "email", 160),
+        phone: readString(payload, "phone", 32),
+        pan: readString(payload, "pan", 12),
+        city: readString(payload, "city", 80),
+        currency: readEnum<CurrencyCode>(payload["currency"], CURRENCY_CODES, "INR"),
         amount: amt.toFixed(2),
-        frequency: payload.frequency === "monthly" ? "monthly" : "once",
-        fundId: clamp(payload.fundId || "general", 40),
-        fundLabel: clamp(payload.fundLabel, 140),
-        modeLabel: clamp(payload.modeLabel, 120),
+        frequency: readEnum<DonationFrequency>(
+          payload["frequency"],
+          DONATION_FREQUENCIES,
+          "once"
+        ),
+        fundId: readString(payload, "fundId", 40, "general"),
+        fundLabel: readString(payload, "fundLabel", 140),
+        modeLabel: readString(payload, "modeLabel", 120),
         verificationStatus: "Pending UTR",
       })
       .returning();
-    return { ...row, amount: Number(row.amount) };
+    const created = requireRow(row, "insertDonation");
+    return { ...created, amount: Number(created.amount) };
   } catch (error) {
     throw sanitizeError("Database insertDonation failed", error);
   }
 }
 
-export async function editDonationVerification(id: number, status: string) {
+export async function editDonationVerification(
+  id: number,
+  status: string
+): Promise<DonationItem | null> {
   try {
-    const allowed = ["Pending UTR", "Verified", "Rejected"];
-    const cleanStatus = allowed.includes(status) ? status : "Pending UTR";
+    const cleanStatus = readEnum<DonationVerificationStatus>(
+      status,
+      DONATION_VERIFICATION_STATUSES,
+      "Pending UTR"
+    );
     const [row] = await db
       .update(donations)
       .set({ verificationStatus: cleanStatus })
@@ -605,7 +697,10 @@ export async function editDonationVerification(id: number, status: string) {
   }
 }
 
-export async function listDonationsForUser(ownerUserId: number, isAdmin: boolean) {
+export async function listDonationsForUser(
+  ownerUserId: number,
+  isAdmin: boolean
+): Promise<DonationItem[]> {
   try {
     const rows = isAdmin
       ? await db.select().from(donations).orderBy(desc(donations.createdAt)).limit(100)
@@ -622,28 +717,34 @@ export async function listDonationsForUser(ownerUserId: number, isAdmin: boolean
 }
 
 // ── Enquiries ──
-export async function insertEnquiry(payload: Record<string, unknown>, ownerUserId?: number) {
+export async function insertEnquiry(
+  payload: BoundaryPayload,
+  ownerUserId?: number
+): Promise<EnquiryRow> {
   try {
     const [row] = await db
       .insert(enquiries)
       .values({
-        ticketId: clamp(payload.ticketId, 30),
+        ticketId: readString(payload, "ticketId", 30),
         ownerUserId: ownerUserId ?? null,
-        name: clamp(payload.name, 120),
-        email: clamp(payload.email, 160),
-        phone: clamp(payload.phone, 32),
-        topic: clamp(payload.topic, 80),
-        message: clamp(payload.message, 1500),
+        name: readString(payload, "name", 120),
+        email: readString(payload, "email", 160),
+        phone: readString(payload, "phone", 32),
+        topic: readString(payload, "topic", 80),
+        message: readString(payload, "message", 1500),
         status: "Open",
       })
       .returning();
-    return row;
+    return requireRow(row, "insertEnquiry");
   } catch (error) {
     throw sanitizeError("Database insertEnquiry failed", error);
   }
 }
 
-export async function listEnquiriesForUser(ownerUserId: number, isAdmin: boolean) {
+export async function listEnquiriesForUser(
+  ownerUserId: number,
+  isAdmin: boolean
+): Promise<EnquiryRow[]> {
   try {
     return isAdmin
       ? await db.select().from(enquiries).orderBy(desc(enquiries.createdAt)).limit(100)
@@ -658,9 +759,12 @@ export async function listEnquiriesForUser(ownerUserId: number, isAdmin: boolean
   }
 }
 
-export async function editEnquiryStatus(id: number, status: string) {
+export async function editEnquiryStatus(
+  id: number,
+  status: string
+): Promise<EnquiryRow | null> {
   try {
-    const cleanStatus = ["Open", "Replied", "Closed"].includes(status) ? status : "Open";
+    const cleanStatus = readEnum<EnquiryStatus>(status, ENQUIRY_STATUSES, "Open");
     const [row] = await db
       .update(enquiries)
       .set({ status: cleanStatus, updatedAt: new Date() })

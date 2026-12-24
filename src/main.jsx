@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -29,14 +29,29 @@ import { OfflineBanner } from "./components/PWAInstall";
 import { StatusErrorPage } from "./components/StatusErrorPage";
 import { PageFade, ScrollProgressHairline } from "./components/MotionPrimitives";
 import { HomeTour } from "./pages/HomeTour";
-import { TransparencyPage } from "./pages/TransparencyPage";
-import { DonatePage } from "./pages/DonatePage";
-import { GalleryPage } from "./pages/GalleryPage";
-import { ProgramsPage } from "./pages/ProgramsPage";
-import { SponsorsPage } from "./pages/SponsorsPage";
-import { ContactPage } from "./pages/ContactPage";
-import { AdminPage } from "./pages/AdminPage";
 import { useHorizontalEngine } from "./scroll";
+
+function lazyNamed(loader, exportName) {
+  return lazy(() => loader().then((mod) => ({ default: mod[exportName] })));
+}
+
+const TransparencyPage = lazyNamed(() => import("./pages/TransparencyPage"), "TransparencyPage");
+const DonatePage = lazyNamed(() => import("./pages/DonatePage"), "DonatePage");
+const GalleryPage = lazyNamed(() => import("./pages/GalleryPage"), "GalleryPage");
+const ProgramsPage = lazyNamed(() => import("./pages/ProgramsPage"), "ProgramsPage");
+const SponsorsPage = lazyNamed(() => import("./pages/SponsorsPage"), "SponsorsPage");
+const ContactPage = lazyNamed(() => import("./pages/ContactPage"), "ContactPage");
+const AdminPage = lazyNamed(() => import("./pages/AdminPage"), "AdminPage");
+
+function RouteFallback() {
+  return (
+    <main id="main" className="page-shell" tabIndex={-1}>
+      <section className="container" style={{ paddingBlock: "48px" }}>
+        <p className="kicker">Loading...</p>
+      </section>
+    </main>
+  );
+}
 
 const PAGE_TITLES = {
   "/": "Digital Campus Tour",
@@ -170,26 +185,28 @@ function App() {
         </div>
       ) : (
         <>
-          <AnimatePresence mode="wait">
-            <Routes location={location} key={path}>
-              <Route path="/transparency" element={<PageFade><TransparencyPage /></PageFade>} />
-              <Route path="/donate" element={<PageFade><DonatePage /></PageFade>} />
-              <Route path="/gallery" element={<PageFade><GalleryPage /></PageFade>} />
-              <Route path="/programs" element={<PageFade><ProgramsPage /></PageFade>} />
-              <Route path="/allies" element={<PageFade><SponsorsPage /></PageFade>} />
-              <Route path="/sponsors" element={<PageFade><SponsorsPage /></PageFade>} />
-              <Route path="/contact" element={<PageFade><ContactPage /></PageFade>} />
-              <Route path="/admin" element={<PageFade><AdminPage /></PageFade>} />
-              <Route
-                path="*"
-                element={
-                  <PageFade>
-                    <StatusErrorPage code={404} />
-                  </PageFade>
-                }
-              />
-            </Routes>
-          </AnimatePresence>
+          <Suspense fallback={<RouteFallback />}>
+            <AnimatePresence mode="wait">
+              <Routes location={location} key={path}>
+                <Route path="/transparency" element={<PageFade><TransparencyPage /></PageFade>} />
+                <Route path="/donate" element={<PageFade><DonatePage /></PageFade>} />
+                <Route path="/gallery" element={<PageFade><GalleryPage /></PageFade>} />
+                <Route path="/programs" element={<PageFade><ProgramsPage /></PageFade>} />
+                <Route path="/allies" element={<PageFade><SponsorsPage /></PageFade>} />
+                <Route path="/sponsors" element={<PageFade><SponsorsPage /></PageFade>} />
+                <Route path="/contact" element={<PageFade><ContactPage /></PageFade>} />
+                <Route path="/admin" element={<PageFade><AdminPage /></PageFade>} />
+                <Route
+                  path="*"
+                  element={
+                    <PageFade>
+                      <StatusErrorPage code={404} />
+                    </PageFade>
+                  }
+                />
+              </Routes>
+            </AnimatePresence>
+          </Suspense>
           <SiteFooter />
         </>
       )}

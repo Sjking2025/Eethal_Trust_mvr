@@ -2,17 +2,54 @@ import type { NextFunction, Request, Response } from "express";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { adminAuth, BOOTSTRAPPED_ADMIN_EMAIL } from "../lib/firebase-admin.ts";
 import { getOrCreateUser, isAdminUser } from "../db/queries.ts";
+import type { UserRow } from "../db/schema.ts";
 
 export interface AuthRequest extends Request {
-  user?: DecodedIdToken;
-  dbUser?: {
-    id: number;
-    uid: string;
-    email: string;
-    displayName: string;
-    role: string;
+  user?: DecodedIdToken | undefined;
+  dbUser?: UserRow | undefined;
+  isAdmin?: boolean | undefined;
+}
+
+function extractBearerToken(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return null;
+  }
+  const token = authHeader.slice("Bearer ".length).trim();
+  return token.length > 0 ? token : null;
+}
+
+function isBootstrappedAdmin(emailVerified: boolean, email: string): boolean {
+  return emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL;
+}
+
+function hasStaffPrivilege(emailVerified: boolean, email: string, role?: string): boolean {
+  if (!emailVerified) return false;
+  return email === BOOTSTRAPPED_ADMIN_EMAIL || role === "admin" || role === "staff";
+}
+
+function readTokenDisplayName(decoded: DecodedIdToken): string {
+  const rawName: unknown = decoded["name"];
+  return typeof rawName === "string" ? rawName : "";
+}
+
+async function syncDecodedUser(decoded: DecodedIdToken): Promise<{
+  dbUser: UserRow;
+  isAdmin: boolean;
+}> {
+  const email = (decoded.email ?? "").toLowerCase();
+  const displayName = readTokenDisplayName(decoded);
+  const emailVerified = Boolean(decoded.email_verified);
+  const dbUser = await getOrCreateUser(
+    decoded.uid,
+    email,
+    displayName,
+    isBootstrappedAdmin(emailVerified, email) ? "admin" : undefined
+  );
+  return {
+    dbUser,
+    isAdmin: hasStaffPrivilege(emailVerified, email, dbUser.role),
   };
-  isAdmin?: boolean;
 }
 
 export const requireAuth = async (
@@ -20,15 +57,9 @@ export const requireAuth = async (
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    res.status(401).json({ error: "Unauthorized: Missing token" });
-    return;
-  }
-
-  const token = authHeader.slice("Bearer ".length).trim();
+  const token = extractBearerToken(req);
   if (!token) {
-    res.status(401).json({ error: "Unauthorized: Empty token" });
+    res.status(401).json({ error: "Unauthorized: Missing or empty token" });
     return;
   }
 
@@ -36,22 +67,14 @@ export const requireAuth = async (
     const decoded = await adminAuth.verifyIdToken(token);
     req.user = decoded;
     const email = (decoded.email ?? "").toLowerCase();
-    const displayName = typeof decoded.name === "string" ? decoded.name : "";
     const emailVerified = Boolean(decoded.email_verified);
 
     try {
-      const dbUser = await getOrCreateUser(
-        decoded.uid,
-        email,
-        displayName,
-        emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL ? "admin" : undefined
-      );
-      req.dbUser = dbUser;
-      req.isAdmin =
-        (emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL) ||
-        (emailVerified && (dbUser.role === "admin" || dbUser.role === "staff"));
+      const synced = await syncDecodedUser(decoded);
+      req.dbUser = synced.dbUser;
+      req.isAdmin = synced.isAdmin;
     } catch {
-      req.isAdmin = emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL;
+      req.isAdmin = isBootstrappedAdmin(emailVerified, email);
     }
 
     next();
@@ -66,32 +89,18 @@ export const optionalAuth = async (
   _res: Response,
   next: NextFunction
 ): Promise<void> => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    next();
-    return;
-  }
-  const token = authHeader.slice("Bearer ".length).trim();
+  const token = extractBearerToken(req);
   if (!token) {
     next();
     return;
   }
+
   try {
     const decoded = await adminAuth.verifyIdToken(token);
     req.user = decoded;
-    const email = (decoded.email ?? "").toLowerCase();
-    const displayName = typeof decoded.name === "string" ? decoded.name : "";
-    const emailVerified = Boolean(decoded.email_verified);
-    const dbUser = await getOrCreateUser(
-      decoded.uid,
-      email,
-      displayName,
-      emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL ? "admin" : undefined
-    );
-    req.dbUser = dbUser;
-    req.isAdmin =
-      (emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL) ||
-      (emailVerified && (dbUser.role === "admin" || dbUser.role === "staff"));
+    const synced = await syncDecodedUser(decoded);
+    req.dbUser = synced.dbUser;
+    req.isAdmin = synced.isAdmin;
   } catch {
     // Allow unauthenticated fallback for public routes
   }
@@ -112,7 +121,7 @@ export const requireAdmin = async (
     const email = (decoded.email ?? "").toLowerCase();
     const verified = Boolean(decoded.email_verified);
 
-    if (verified && email === BOOTSTRAPPED_ADMIN_EMAIL) {
+    if (isBootstrappedAdmin(verified, email)) {
       req.isAdmin = true;
       next();
       return;

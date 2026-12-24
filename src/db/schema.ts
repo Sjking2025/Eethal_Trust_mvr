@@ -167,3 +167,40 @@ export const enquiriesRelations = relations(enquiries, ({ one }) => ({
 export const vouchersRelations = relations(vouchers, ({ one }) => ({
   creator: one(users, { fields: [vouchers.createdByUserId], references: [users.id] }),
 }));
+
+export const STAFF_ROLES = ["staff", "admin"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+export type UserRole = "user" | StaffRole;
+
+export const VOUCHER_STATUSES = ["Settled", "Audited", "In Progress"] as const;
+export type VoucherStatus = (typeof VOUCHER_STATUSES)[number];
+
+export const MEDIA_TYPES = ["photo", "video"] as const;
+export type MediaType = (typeof MEDIA_TYPES)[number];
+
+export const MEDIA_CATEGORIES = ["education", "nutrition", "community"] as const;
+export type MediaCategory = (typeof MEDIA_CATEGORIES)[number];
+
+export const SOCIAL_PLATFORMS = ["Instagram", "YouTube", "LinkedIn", "Facebook"] as const;
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
+
+export const CURRENCY_CODES = ["INR", "USD"] as const;
+export type CurrencyCode = (typeof CURRENCY_CODES)[number];
+
+export const DONATION_FREQUENCIES = ["once", "monthly"] as const;
+export type DonationFrequency = (typeof DONATION_FREQUENCIES)[number];
+
+export const DONATION_VERIFICATION_STATUSES = ["Pending UTR", "Verified", "Rejected"] as const;
+export type DonationVerificationStatus = (typeof DONATION_VERIFICATION_STATUSES)[number];
+
+export const ENQUIRY_STATUSES = ["Open", "Replied", "Closed"] as const;
+export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
+
+export type UserRow = typeof users.$inferSelect;
+export type VoucherRow = typeof vouchers.$inferSelect;
+export type SponsorRow = typeof sponsors.$inferSelect;
+export type MediaItemRow = typeof mediaItems.$inferSelect;
+export type SocialPostRow = typeof socialPosts.$inferSelect;
+export type TestimonialRow = typeof testimonials.$inferSelect;
+export type DonationRow = typeof donations.$inferSelect;
+export type EnquiryRow = typeof enquiries.$inferSelect;
