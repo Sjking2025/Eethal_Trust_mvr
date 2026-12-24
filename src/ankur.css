@@ -658,10 +658,6 @@ html.tour-mode #root {
   .panel-partners > * {
     height: auto;
   }
-  .seva-morph-canvas {
-    min-height: 300px;
-    height: 320px;
-  }
   .panel-partners .testimonial-card {
     flex: none;
   }
@@ -3738,21 +3734,22 @@ html.lang-ta .testimonial-compact .testimonial-quote {
 .seva-morph-rail-wrap {
   position: relative;
   z-index: 3;
-  padding: 2px 14px 0;
+  padding: 2px 16px 0;
 }
 .seva-morph-rail {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  align-items: end;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
 }
 .seva-morph-tab {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   appearance: none;
   border: 0;
   background: transparent;
   color: var(--ink-soft);
-  padding: 10px 14px 12px;
+  padding: 10px 14px 11px;
   min-height: 44px;
   cursor: pointer;
   display: flex;
@@ -3782,10 +3779,10 @@ html.lang-ta .testimonial-compact .testimonial-quote {
 /* Fused warm-ivory active tab shape matching Eethal surface palette */
 .seva-morph-active-bg {
   position: absolute;
-  inset: 0 0 -2px 0;
+  inset: 0 0 -1px 0;
   background: var(--ivory);
   border-radius: 12px 12px 0 0;
-  box-shadow: 0 -1px 0 var(--rule) inset, 1px 0 0 var(--rule), -1px 0 0 var(--rule);
+  box-shadow: 0 1px 0 var(--rule) inset, 1px 0 0 var(--rule), -1px 0 0 var(--rule);
   z-index: 0;
   pointer-events: none;
 }
@@ -3793,18 +3790,18 @@ html.lang-ta .testimonial-compact .testimonial-quote {
 .seva-morph-active-bg::after {
   content: "";
   position: absolute;
-  bottom: 0;
-  width: 14px;
-  height: 14px;
+  bottom: 1px;
+  width: 12px;
+  height: 12px;
   pointer-events: none;
 }
 .seva-morph-active-bg::before {
-  left: -14px;
-  background: radial-gradient(circle at 0 0, transparent 13.5px, var(--ivory) 14px);
+  left: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--ivory) 12px);
 }
 .seva-morph-active-bg::after {
-  right: -14px;
-  background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--ivory) 14px);
+  right: -12px;
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--ivory) 12px);
 }
 
 .seva-morph-tab-inner {
@@ -3812,24 +3809,15 @@ html.lang-ta .testimonial-compact .testimonial-quote {
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
   min-width: 0;
   max-width: 100%;
 }
-.seva-morph-tab-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-              transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.seva-morph-tab.is-active .seva-morph-tab-dot {
-  transform: scale(1.22);
-}
 .seva-morph-tab-icon {
   flex-shrink: 0;
-  opacity: 0.88;
+  opacity: 0.82;
+  transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .seva-morph-tab-label-full {
   overflow: hidden;
@@ -3841,19 +3829,22 @@ html.lang-ta .testimonial-compact .testimonial-quote {
   white-space: nowrap;
 }
 
-/* Fine connecting silk thread hairline underneath the rail */
+/* Fine connecting silk thread along bottom edge of canvas */
 .seva-morph-thread-track {
-  position: relative;
-  height: 2px;
-  margin: 0 -14px;
-  background: rgba(25, 46, 37, 0.1);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(248, 247, 242, 0.16);
   overflow: hidden;
-  z-index: 1;
+  z-index: 4;
+  pointer-events: none;
 }
 .seva-morph-thread-fill {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #b35334 0%, #ee8137 52%, #2d5a45 100%);
+  background: linear-gradient(90deg, #b35334 0%, #ee8137 52%, #8fd1a9 100%);
 }
 
 /* Tight ivory mat wrapping the full-bleed photographic canvas */
@@ -3898,9 +3889,9 @@ html.lang-ta .testimonial-compact .testimonial-quote {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(19, 35, 28, 0) 32%,
-    rgba(19, 35, 28, 0.48) 64%,
-    rgba(15, 29, 23, 0.88) 100%
+    rgba(19, 35, 28, 0) 24%,
+    rgba(19, 35, 28, 0.54) 58%,
+    rgba(14, 26, 20, 0.9) 100%
   );
 }
 .seva-morph-counter {
@@ -4032,13 +4023,39 @@ html.lang-ta .testimonial-compact .testimonial-quote {
   outline-offset: 2px;
 }
 
+@media (min-width: 961px) and (max-height: 679px) {
+  .seva-morph-root,
+  .seva-morph-surface {
+    flex: none;
+  }
+  .seva-morph-canvas {
+    flex: none;
+    min-height: 300px;
+    height: clamp(300px, 52vh, 360px);
+  }
+}
+
 @media (max-width: 960px) {
   .panel-seva {
     width: 100%;
     height: auto;
   }
+  .seva-morph-root,
+  .seva-morph-surface {
+    flex: none;
+  }
   .seva-morph-canvas {
-    height: clamp(320px, 56vw, 420px);
+    flex: none;
+    height: clamp(340px, 58vw, 430px);
+  }
+}
+
+@media (max-width: 720px) {
+  .seva-morph-tab-label-full {
+    display: none;
+  }
+  .seva-morph-tab-label-short {
+    display: inline;
   }
 }
 
@@ -4048,37 +4065,28 @@ html.lang-ta .testimonial-compact .testimonial-quote {
     border-radius: 14px;
   }
   .seva-morph-rail-wrap {
-    padding: 2px 6px 0;
-  }
-  .seva-morph-thread-track {
-    margin: 0 -6px;
+    padding: 2px 14px 0;
   }
   .seva-morph-tab {
-    padding: 10px 6px 11px;
+    padding: 10px 8px 11px;
     min-height: 44px;
     font-size: 12px;
-  }
-  .seva-morph-tab-dot,
-  .seva-morph-tab-label-full {
-    display: none;
-  }
-  .seva-morph-tab-label-short {
-    display: inline;
   }
   .seva-morph-surface {
     padding: 6px;
     border-radius: 11px;
   }
   .seva-morph-canvas {
-    height: 360px;
+    flex: none;
+    height: clamp(350px, 95vw, 410px);
   }
   .seva-morph-overlay-bar {
-    padding: 16px 14px 14px;
+    padding: 16px 14px 18px;
     padding-right: 14px;
   }
   .seva-morph-overlay-desc {
     font-size: 13px;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
   }
   .seva-morph-nav {
     top: 12px;
