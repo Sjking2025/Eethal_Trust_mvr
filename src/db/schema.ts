@@ -149,6 +149,7 @@ export const donations = pgTable(
   },
   (table) => [
     index("ix_donations_owner_id_desc").on(table.ownerUserId, table.id),
+    index("ix_donations_payment_ref_upper").on(sql`upper(${table.paymentRef})`),
     index("ix_donations_unclaimed_email")
       .on(sql`lower(${table.email})`)
       .where(sql`${table.ownerUserId} is null`),

@@ -35,7 +35,12 @@ export async function authFetch(input, init = {}) {
     signal = AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
   }
 
-  return fetch(input, { ...init, headers, signal });
+  return fetch(input, {
+    cache: "no-store",
+    ...init,
+    headers,
+    signal,
+  });
 }
 
 export async function apiJson(url, options = {}) {

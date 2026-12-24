@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/authContext";
 import { BOOTSTRAPPED_ADMIN_EMAIL } from "../lib/firebase";
+import { isValidEmail } from "../lib/validators";
 import { EditorialSelect } from "../components/EditorialSelect";
 import {
   addAdminCloud,
@@ -210,6 +211,17 @@ export function AdminPage() {
   useEffect(() => {
     if (authReady && user && isAdmin) {
       loadAll();
+    } else if (authReady && (!user || !isAdmin)) {
+      // Flush all admin/PII records immediately on logout or de-authorization
+      setVouchers([]);
+      setSponsors([]);
+      setMedia([]);
+      setSocialPosts([]);
+      setAdminsList([]);
+      setDonations([]);
+      setEnquiries([]);
+      setTestimonials([]);
+      setStaffForm(EMPTY_STAFF);
     }
   }, [authReady, user, isAdmin, loadAll]);
 
@@ -417,7 +429,7 @@ export function AdminPage() {
   async function submitStaff(e) {
     e.preventDefault();
     const email = staffForm.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isValidEmail(email)) {
       showToast("Enter a valid Google email address.");
       return;
     }

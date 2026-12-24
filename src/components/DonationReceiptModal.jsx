@@ -19,6 +19,13 @@ import { saveDonationCloud } from "../lib/trustStore";
 import { download80GReceiptPdf } from "../lib/receiptPdf";
 import { useAuth } from "../lib/authContext";
 import { useLang } from "../lib/i18n";
+import {
+  isSyntheticPaymentRef,
+  isValidEmail,
+  isValidPan,
+  isValidPhoneDigits,
+  UTR_FORMAT_REGEX,
+} from "../lib/validators";
 import { UpiQrCode } from "./UpiQrCode";
 import { EditorialSelect } from "./EditorialSelect";
 import { EDITORIAL_EASE } from "./MotionPrimitives";
@@ -75,7 +82,7 @@ export function DonationReceiptModal({
   onClose,
   onReceiptSaved,
 }) {
-  const { user } = useAuth();
+  const { user, sessionEpoch, isVerified } = useAuth();
   const { lang } = useLang();
   const showToast = useToast();
   const isTa = lang === "ta";
@@ -120,6 +127,20 @@ export function DonationReceiptModal({
     return () => mq.removeEventListener?.("change", handler);
   }, []);
 
+  // Flush modal fields immediately on sign-out or account switch
+  useEffect(() => {
+    if (sessionEpoch === 0) return;
+    setReceipt(null);
+    setSavedToCloud(false);
+    setErrors({});
+    setUtrRef("");
+    setDonorName("");
+    setEmail("");
+    setPhone("");
+    setPan("");
+    setCity("");
+  }, [sessionEpoch]);
+
   // Sync defaults each time modal opens
   useEffect(() => {
     if (!open) return;
@@ -148,7 +169,7 @@ export function DonationReceiptModal({
 
     setDonorName(prefill.donorName || user?.displayName || "");
     setEmail(prefill.email || user?.email || "");
-    setPhone(prefill.phone || "");
+    setPhone(prefill.phone || user?.phoneNumber || "");
     setPan(prefill.pan || "");
     setCity(prefill.city || "");
   }, [open, initialMode, initialAmount, initialCurrency, initialFundId, prefill.donorName, prefill.email, prefill.phone, prefill.pan, prefill.city, user]);
@@ -208,6 +229,7 @@ export function DonationReceiptModal({
   function validate() {
     const next = {};
     const min = currency === "USD" ? 10 : 100;
+    const cleanRef = utrRef.trim().toUpperCase();
     if (!amount || Number(amount) < min) {
       next.amount = isTa
         ? `குறைந்தபட்ச தொகை ${formatVal(min)}.`
@@ -216,13 +238,33 @@ export function DonationReceiptModal({
     if (donorName.trim().length < 2) {
       next.donorName = isTa ? "உங்கள் முழுப் பெயரை உள்ளிடவும்." : "Please enter your full name.";
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!isValidEmail(email)) {
       next.email = isTa ? "சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்." : "Enter a valid email address.";
     }
-    if (phone.replace(/\D/g, "").length < 8) {
-      next.phone = isTa ? "சரியான தொலைபேசி / WhatsApp எண்ணை உள்ளிடவும்." : "Enter a valid phone / WhatsApp number.";
+    if (!isValidPhoneDigits(phone)) {
+      next.phone = isTa
+        ? "சரியான 8–15 இலக்க தொலைபேசி / WhatsApp எண்ணை உள்ளிடவும்."
+        : "Enter a valid 8–15 digit phone / WhatsApp number.";
     }
-    if (currency === "INR" && pan.trim() && !/^[A-Za-z]{5}\d{4}[A-Za-z]$/.test(pan.trim())) {
+    if (cleanRef.length < 6) {
+      next.utrRef = isTa
+        ? "சரிபார்ப்பிற்கு குறைந்தது 6 எழுத்துகள் கொண்ட UTR / பரிமாற்றக் குறிப்பு எண் கட்டாயமாகும்."
+        : "UTR / Bank / Wire reference number is required (minimum 6 characters).";
+    } else if (!UTR_FORMAT_REGEX.test(cleanRef)) {
+      next.utrRef = isTa
+        ? "செல்லுபடியாகும் எழுத்து மற்றும் எண் UTR குறிப்பை உள்ளிடவும்."
+        : "Enter a valid alphanumeric UTR / NEFT / SWIFT reference.";
+    } else if (isSyntheticPaymentRef(cleanRef)) {
+      next.utrRef = isTa
+        ? "உங்கள் வங்கி அல்லது UPI செயலியில் உள்ள உண்மையான UTR எண்ணை உள்ளிடவும்."
+        : "Please enter the actual UTR reference from your UPI app or bank statement.";
+    }
+    if (currency === "USD" && city.trim().length < 2) {
+      next.city = isTa
+        ? "FCRA வெளிநாட்டுப் பரிமாற்றத்திற்கு நாடு / நகரம் கட்டாயமாகும்."
+        : "Country / City is required for FCRA international wire transfers.";
+    }
+    if (currency === "INR" && pan.trim() && !isValidPan(pan)) {
       next.pan = isTa ? "PAN வடிவம்: ABCDE1234F." : "PAN format should look like ABCDE1234F.";
     }
     setErrors(next);
@@ -231,28 +273,24 @@ export function DonationReceiptModal({
 
   async function handleGenerate(e) {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || submitting) return;
 
     setSubmitting(true);
+    setErrors((prev) => ({ ...prev, form: undefined }));
     const now = new Date();
-    const fallbackRef = `${mode === "upi" ? "UPI" : mode === "fcra" ? "WIRE" : "NEFT"}-${Math.random()
-      .toString(36)
-      .slice(2, 8)
-      .toUpperCase()}`;
-
     const record = {
       receiptNo: generateReceiptNumber(),
-      paymentRef: utrRef.trim().toUpperCase() || fallbackRef,
+      paymentRef: utrRef.trim().toUpperCase(),
       dateFormatted: now.toLocaleDateString("en-IN", {
         day: "2-digit",
         month: "short",
         year: "numeric",
       }),
       donorName: donorName.trim(),
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       phone: phone.trim(),
       pan: currency === "INR" ? pan.trim().toUpperCase() : "",
-      city: currency === "USD" ? city.trim() : "",
+      city: city.trim(),
       currency,
       amount: Number(amount),
       frequency: "once",
@@ -262,20 +300,36 @@ export function DonationReceiptModal({
       verificationStatus: "Pending UTR",
     };
 
-    const updatedLocal = saveDonation(record);
-    let synced = false;
     try {
-      await saveDonationCloud(record, user?.uid || null);
-      synced = true;
-    } catch {
-      // Receipt stays immediately downloadable from local storage
+      const savedCloud = await saveDonationCloud(record, isVerified ? user?.uid : null);
+      const authoritativeRecord = {
+        ...record,
+        ...(savedCloud?.id ? { id: savedCloud.id } : {}),
+        ...(savedCloud?.receiptNo ? { receiptNo: savedCloud.receiptNo } : {}),
+        ...(savedCloud?.paymentRef ? { paymentRef: savedCloud.paymentRef } : {}),
+        verificationStatus: savedCloud?.verificationStatus || "Pending UTR",
+      };
+      const updatedLocal = isVerified ? [] : saveDonation(authoritativeRecord);
+      setSavedToCloud(true);
+      setReceipt(authoritativeRecord);
+      onReceiptSaved?.(updatedLocal, authoritativeRecord, true);
+      showToast(
+        isTa
+          ? `ரசீது ${authoritativeRecord.receiptNo} தயாரானது`
+          : `Receipt ${authoritativeRecord.receiptNo} recorded`
+      );
+    } catch (error) {
+      setSavedToCloud(false);
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : isTa
+            ? "பரிமாற்றத்தைப் பதிவு செய்ய முடியவில்லை. விவரங்களைச் சரிபார்க்கவும்."
+            : "Unable to record transfer right now. Please check your UTR and details.";
+      setErrors((prev) => ({ ...prev, form: msg }));
+    } finally {
+      setSubmitting(false);
     }
-
-    setSavedToCloud(synced);
-    setReceipt(record);
-    setSubmitting(false);
-    onReceiptSaved?.(updatedLocal, record, synced);
-    showToast(isTa ? `ரசீது ${record.receiptNo} தயாரானது` : `Receipt ${record.receiptNo} ready`);
   }
 
   async function handleDownloadPdf(rec) {
@@ -551,11 +605,28 @@ export function DonationReceiptModal({
                       )}
                     </div>
 
+                    {errors.form && (
+                      <div
+                        className="surface-soft"
+                        role="alert"
+                        aria-live="assertive"
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: 13,
+                          color: "var(--terracotta)",
+                          borderLeft: "3px solid var(--terracotta)",
+                        }}
+                      >
+                        {errors.form}
+                      </div>
+                    )}
+
                     {/* Quick amount selector */}
                     <div className="stack-sm">
                       <div className="flex-between" style={{ gap: 12 }}>
                         <label htmlFor="modal-amount" className="field-label">
-                          {isTa ? `தொகை (${currency})` : `Amount Contributed (${currency})`} *
+                          {isTa ? `தொகை (${currency})` : `Amount Contributed (${currency})`}{" "}
+                          <span aria-hidden="true">*</span>
                         </label>
                         <div className="receipt-quick-row">
                           {quickAmounts.map((q) => (
@@ -576,11 +647,19 @@ export function DonationReceiptModal({
                             id="modal-amount"
                             type="number"
                             min={currency === "USD" ? 10 : 100}
+                            required
+                            aria-required="true"
+                            aria-invalid={!!errors.amount}
+                            aria-describedby={errors.amount ? "modal-amount-error" : undefined}
                             className="input tabular"
                             value={amount}
                             onChange={(e) => setAmount(Number(e.target.value))}
                           />
-                          {errors.amount && <span className="field-error">{errors.amount}</span>}
+                          {errors.amount && (
+                            <span id="modal-amount-error" className="field-error" role="alert">
+                              {errors.amount}
+                            </span>
+                          )}
                         </div>
                         <div className="field-group">
                           <EditorialSelect
@@ -598,78 +677,126 @@ export function DonationReceiptModal({
                     <div className="receipt-form-grid">
                       <div className="field-group">
                         <label htmlFor="modal-donor-name" className="field-label">
-                          {isTa ? "முழுப் பெயர் *" : "Full Name *"}
+                          {isTa ? "முழுப் பெயர்" : "Full Name"} <span aria-hidden="true">*</span>
                         </label>
                         <input
                           id="modal-donor-name"
                           type="text"
+                          required
+                          aria-required="true"
+                          aria-invalid={!!errors.donorName}
+                          aria-describedby={errors.donorName ? "modal-donor-name-error" : undefined}
                           className="input"
+                          autoComplete="name"
                           placeholder={isTa ? "எ.கா. மீனா சுந்தரம்" : "e.g. Meena Sundaram"}
                           value={donorName}
                           onChange={(e) => setDonorName(e.target.value)}
                         />
-                        {errors.donorName && <span className="field-error">{errors.donorName}</span>}
+                        {errors.donorName && (
+                          <span id="modal-donor-name-error" className="field-error" role="alert">
+                            {errors.donorName}
+                          </span>
+                        )}
                       </div>
                       <div className="field-group">
                         <label htmlFor="modal-donor-phone" className="field-label">
-                          {isTa ? "WhatsApp / தொலைபேசி *" : "WhatsApp / Phone *"}
+                          {isTa ? "WhatsApp / தொலைபேசி" : "WhatsApp / Phone"} <span aria-hidden="true">*</span>
                         </label>
                         <input
                           id="modal-donor-phone"
                           type="tel"
+                          required
+                          aria-required="true"
+                          aria-invalid={!!errors.phone}
+                          aria-describedby={errors.phone ? "modal-donor-phone-error" : undefined}
                           className="input tabular"
+                          autoComplete="tel"
                           placeholder="+91 98200 12345"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                         />
-                        {errors.phone && <span className="field-error">{errors.phone}</span>}
+                        {errors.phone && (
+                          <span id="modal-donor-phone-error" className="field-error" role="alert">
+                            {errors.phone}
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     <div className="receipt-form-grid">
                       <div className="field-group">
                         <label htmlFor="modal-donor-email" className="field-label">
-                          {isTa ? "மின்னஞ்சல் *" : "Email Address *"}
+                          {isTa ? "மின்னஞ்சல்" : "Email Address"} <span aria-hidden="true">*</span>
                         </label>
                         <input
                           id="modal-donor-email"
                           type="email"
+                          required
+                          aria-required="true"
+                          aria-invalid={!!errors.email}
+                          aria-describedby={errors.email ? "modal-donor-email-error" : undefined}
                           className="input"
+                          autoComplete="email"
                           placeholder="name@example.com"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                         />
-                        {errors.email && <span className="field-error">{errors.email}</span>}
+                        {errors.email && (
+                          <span id="modal-donor-email-error" className="field-error" role="alert">
+                            {errors.email}
+                          </span>
+                        )}
                       </div>
                       <div className="field-group">
                         <label htmlFor="modal-utr" className="field-label">
-                          {isTa ? modeMeta.refLabelTa : modeMeta.refLabelEn}
+                          {isTa ? modeMeta.refLabelTa : modeMeta.refLabelEn} <span aria-hidden="true">*</span>
                         </label>
                         <input
                           id="modal-utr"
                           type="text"
+                          required
+                          aria-required="true"
+                          aria-invalid={!!errors.utrRef}
+                          aria-describedby={errors.utrRef ? "modal-utr-error" : "modal-utr-hint"}
                           className="input tabular"
+                          maxLength={40}
                           placeholder={modeMeta.refPlaceholder}
                           value={utrRef}
-                          onChange={(e) => setUtrRef(e.target.value)}
+                          onChange={(e) => setUtrRef(e.target.value.toUpperCase())}
                         />
+                        <span id="modal-utr-hint" className="field-hint">
+                          {isTa
+                            ? "சமர்ப்பிக்க உண்மையான 6+ எழுத்து UTR / பரிமாற்ற எண் கட்டாயம்."
+                            : "Mandatory: enter the real 6+ character UTR / bank ref from your payment app."}
+                        </span>
+                        {errors.utrRef && (
+                          <span id="modal-utr-error" className="field-error" role="alert">
+                            {errors.utrRef}
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     <div className="field-group">
                       <label htmlFor="modal-pan-city" className="field-label">
-                        {currency === "USD"
-                          ? isTa
-                            ? "நாடு / நகரம் (விருப்பத்திற்குரியது)"
-                            : "Country / City (optional)"
-                          : isTa
-                          ? "PAN எண் (80G / Form 10BE-க்கு, விருப்பத்திற்குரியது)"
-                          : "PAN Number (for 80G / Form 10BE, optional)"}
+                        {currency === "USD" ? (
+                          <>
+                            {isTa ? "நாடு / நகரம்" : "Country / City"} <span aria-hidden="true">*</span>
+                          </>
+                        ) : isTa ? (
+                          "PAN எண் (80G / Form 10BE-க்கு, விருப்பத்திற்குரியது)"
+                        ) : (
+                          "PAN Number (for 80G / Form 10BE, optional)"
+                        )}
                       </label>
                       {currency === "USD" ? (
                         <input
                           id="modal-pan-city"
                           type="text"
+                          required
+                          aria-required="true"
+                          aria-invalid={!!errors.city}
+                          aria-describedby={errors.city ? "modal-pan-city-error" : undefined}
                           className="input"
                           placeholder="e.g. Singapore"
                           value={city}
@@ -681,13 +808,24 @@ export function DonationReceiptModal({
                           type="text"
                           className="input tabular"
                           maxLength={10}
+                          aria-invalid={!!errors.pan}
+                          aria-describedby={errors.pan ? "modal-pan-city-error" : undefined}
                           style={{ textTransform: "uppercase" }}
                           placeholder="ABCDE1234F"
                           value={pan}
                           onChange={(e) => setPan(e.target.value.toUpperCase())}
                         />
                       )}
-                      {errors.pan && <span className="field-error">{errors.pan}</span>}
+                      {errors.city && (
+                        <span id="modal-pan-city-error" className="field-error" role="alert">
+                          {errors.city}
+                        </span>
+                      )}
+                      {errors.pan && (
+                        <span id="modal-pan-city-error" className="field-error" role="alert">
+                          {errors.pan}
+                        </span>
+                      )}
                     </div>
 
                     <div className="receipt-modal-foot">

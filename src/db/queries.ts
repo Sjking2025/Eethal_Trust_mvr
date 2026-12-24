@@ -1,9 +1,22 @@
 import { and, asc, desc, eq, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "./index.ts";
 import {
-  auditLog,
-  CURRENCY_CODES,
-  DONATION_FREQUENCIES,
+  clamp,
+  maskPan,
+  normalizePhoneTail10,
+  readDisplayOrder,
+  readEnum,
+  readPositiveAmount,
+  readString,
+  requireRow,
+  sanitizeError,
+  writeAuditLog,
+  type AuditLogInput,
+  type BoundaryPayload,
+} from "./queryHelpers.ts";
+import { ConflictError, NotFoundError } from "../lib/errors.ts";
+import { manualDonationSchema } from "../lib/donationValidation.ts";
+import {
   DONATION_VERIFICATION_STATUSES,
   donations,
   ENQUIRY_STATUSES,
@@ -19,9 +32,6 @@ import {
   users,
   VOUCHER_STATUSES,
   vouchers,
-  type AuditLogRow,
-  type CurrencyCode,
-  type DonationFrequency,
   type DonationRow,
   type DonationVerificationStatus,
   type EnquiryRow,
@@ -40,7 +50,13 @@ import {
   type VoucherStatus,
 } from "./schema.ts";
 
-export type BoundaryPayload = Record<string, unknown>;
+export {
+  maskPan,
+  normalizePhoneTail10,
+  writeAuditLog,
+  type AuditLogInput,
+  type BoundaryPayload,
+};
 
 export interface VoucherItem extends Omit<VoucherRow, "amountInr"> {
   amountInr: number;
@@ -57,58 +73,6 @@ export interface StaffUserSummary {
   displayName: string;
   role: string;
   createdAt: Date;
-}
-
-function sanitizeError(context: string, error: unknown): Error {
-  console.error(`${context}:`, error);
-  return new Error("Database operation failed. Please try again later.", {
-    cause: error,
-  });
-}
-
-function clamp(val: unknown, max: number): string {
-  return String(val ?? "").trim().slice(0, max);
-}
-
-function readString(
-  payload: BoundaryPayload,
-  key: string,
-  max: number,
-  fallback = ""
-): string {
-  const raw = payload[key];
-  if (raw === undefined || raw === null || raw === "") {
-    return clamp(fallback, max);
-  }
-  return clamp(raw, max);
-}
-
-function readEnum<T extends string>(
-  value: unknown,
-  allowed: readonly T[],
-  fallback: T
-): T {
-  const str = String(value ?? "");
-  return (allowed as readonly string[]).includes(str) ? (str as T) : fallback;
-}
-
-function readPositiveAmount(value: unknown, min: number): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return min;
-  return Math.max(min, parsed);
-}
-
-function readDisplayOrder(payload: BoundaryPayload, fallback = 10): number {
-  const raw = payload["order"] ?? payload["displayOrder"];
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function requireRow<T>(row: T | undefined, context: string): T {
-  if (row === undefined) {
-    throw new Error(`${context}: expected database row to be returned.`);
-  }
-  return row;
 }
 
 function buildVoucherValues(payload: BoundaryPayload) {
@@ -219,54 +183,9 @@ export interface ClaimRecordsResult {
   claimedEnquiries: number;
 }
 
-export interface AuditLogInput {
-  actorUserId?: number | null;
-  actorUid?: string;
-  action: string;
-  resourceType: string;
-  resourceId?: string;
-  requestId?: string;
-  metadata?: Record<string, unknown>;
-}
-
 export interface PaginatedDonationsResult {
   items: DonationItem[];
   nextCursor: number | null;
-}
-
-export function normalizePhoneTail10(rawPhone: string): string | null {
-  const digits = rawPhone.replace(/\D/g, "");
-  return digits.length >= 10 ? digits.slice(-10) : null;
-}
-
-export function maskPan(pan: string): string {
-  const clean = pan.trim().toUpperCase();
-  if (clean.length < 6) return clean ? "****" : "";
-  return `${"*".repeat(clean.length - 4)}${clean.slice(-4)}`;
-}
-
-// ── Audit Log ──
-export async function writeAuditLog(
-  input: AuditLogInput,
-  executor: Pick<typeof db, "insert"> = db
-): Promise<AuditLogRow> {
-  try {
-    const [row] = await executor
-      .insert(auditLog)
-      .values({
-        actorUserId: input.actorUserId ?? null,
-        actorUid: clamp(input.actorUid ?? "", 128),
-        action: clamp(input.action, 80),
-        resourceType: clamp(input.resourceType, 60),
-        resourceId: clamp(input.resourceId ?? "", 128),
-        requestId: clamp(input.requestId ?? "", 64),
-        metadata: input.metadata ?? {},
-      })
-      .returning();
-    return requireRow(row, "writeAuditLog");
-  } catch (error) {
-    throw sanitizeError("Database writeAuditLog failed", error);
-  }
 }
 
 // ── Users (atomic Firebase UID sync) ──
@@ -783,46 +702,97 @@ export async function deleteTestimonial(id: number): Promise<TestimonialRow | nu
 }
 
 // ── Donations ──
+function generateServerReceiptNo(): string {
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  const suffix = Date.now().toString(36).slice(-3).toUpperCase();
+  return `AST/2026-27/${rand}${suffix}`;
+}
+
 export async function insertDonation(
   payload: BoundaryPayload,
-  ownerUserId?: number
+  ownerUserId?: number,
+  options: { actorUid?: string; requestId?: string } = {}
 ): Promise<DonationItem> {
+  const parsed = manualDonationSchema.parse({
+    ...payload,
+    pan: typeof payload["pan"] === "string" ? payload["pan"].trim().toUpperCase() : "",
+  });
+  const normalizedRef = parsed.paymentRef.toUpperCase();
+  const receiptNo = parsed.receiptNo || generateServerReceiptNo();
+
   try {
-    const amt = readPositiveAmount(payload["amount"], 10);
-    const [row] = await db
-      .insert(donations)
-      .values({
-        receiptNo: readString(payload, "receiptNo", 40),
-        paymentRef: readString(payload, "paymentRef", 40),
-        ownerUserId: ownerUserId ?? null,
-        donorName: readString(payload, "donorName", 120),
-        email: readString(payload, "email", 160),
-        phone: readString(payload, "phone", 32),
-        pan: readString(payload, "pan", 12),
-        city: readString(payload, "city", 80),
-        currency: readEnum<CurrencyCode>(payload["currency"], CURRENCY_CODES, "INR"),
-        amount: amt.toFixed(2),
-        frequency: readEnum<DonationFrequency>(
-          payload["frequency"],
-          DONATION_FREQUENCIES,
-          "once"
-        ),
-        fundId: readString(payload, "fundId", 40, "general"),
-        fundLabel: readString(payload, "fundLabel", 140),
-        modeLabel: readString(payload, "modeLabel", 120),
-        verificationStatus: "Pending UTR",
-      })
-      .returning();
-    const created = requireRow(row, "insertDonation");
-    return { ...created, amount: Number(created.amount) };
+    return await db.transaction(async (tx) => {
+      const [duplicate] = await tx
+        .select({ id: donations.id, receiptNo: donations.receiptNo })
+        .from(donations)
+        .where(
+          and(
+            sql`upper(${donations.paymentRef}) = ${normalizedRef}`,
+            sql`${donations.verificationStatus} <> 'Rejected'`
+          )
+        )
+        .limit(1);
+
+      if (duplicate) {
+        throw new ConflictError(
+          `This UTR / reference (${normalizedRef}) is already recorded on receipt ${duplicate.receiptNo}. Sign in to view or claim your receipt.`,
+          "DUPLICATE_UTR"
+        );
+      }
+
+      const [row] = await tx
+        .insert(donations)
+        .values({
+          receiptNo,
+          paymentRef: normalizedRef,
+          ownerUserId: ownerUserId ?? null,
+          donorName: parsed.donorName,
+          email: parsed.email.toLowerCase(),
+          phone: parsed.phone,
+          pan: parsed.currency === "INR" ? parsed.pan.toUpperCase() : "",
+          city: parsed.city,
+          currency: parsed.currency,
+          amount: parsed.amount.toFixed(2),
+          frequency: parsed.frequency,
+          fundId: parsed.fundId,
+          fundLabel: parsed.fundLabel,
+          modeLabel: parsed.modeLabel,
+          verificationStatus: "Pending UTR",
+        })
+        .returning();
+
+      const created = requireRow(row, "insertDonation");
+
+      await writeAuditLog(
+        {
+          actorUserId: ownerUserId ?? null,
+          actorUid: options.actorUid ?? "",
+          action: "donation.manual_submitted",
+          resourceType: "donation",
+          resourceId: String(created.id),
+          requestId: options.requestId ?? "",
+          metadata: {
+            receiptNo: created.receiptNo,
+            currency: created.currency,
+            amount: Number(created.amount),
+            modeLabel: created.modeLabel,
+          },
+        },
+        tx
+      );
+
+      return { ...created, amount: Number(created.amount) };
+    });
   } catch (error) {
+    if (error instanceof ConflictError) throw error;
     throw sanitizeError("Database insertDonation failed", error);
   }
 }
 
 export async function editDonationVerification(
   id: number,
-  status: string
+  status: string,
+  actor: { actorUserId?: number | null; actorUid?: string; requestId?: string } = {}
 ): Promise<DonationItem | null> {
   try {
     const cleanStatus = readEnum<DonationVerificationStatus>(
@@ -830,13 +800,37 @@ export async function editDonationVerification(
       DONATION_VERIFICATION_STATUSES,
       "Pending UTR"
     );
-    const [row] = await db
-      .update(donations)
-      .set({ verificationStatus: cleanStatus })
-      .where(eq(donations.id, id))
-      .returning();
-    return row ? { ...row, amount: Number(row.amount) } : null;
+    return await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(donations)
+        .set({ verificationStatus: cleanStatus })
+        .where(eq(donations.id, id))
+        .returning();
+
+      if (!row) {
+        throw new NotFoundError("Donation", id);
+      }
+
+      await writeAuditLog(
+        {
+          actorUserId: actor.actorUserId ?? null,
+          actorUid: actor.actorUid ?? "",
+          action: "donation.verification_updated",
+          resourceType: "donation",
+          resourceId: String(row.id),
+          requestId: actor.requestId ?? "",
+          metadata: {
+            receiptNo: row.receiptNo,
+            verificationStatus: cleanStatus,
+          },
+        },
+        tx
+      );
+
+      return { ...row, amount: Number(row.amount) };
+    });
   } catch (error) {
+    if (error instanceof NotFoundError) throw error;
     throw sanitizeError("Database editDonationVerification failed", error);
   }
 }

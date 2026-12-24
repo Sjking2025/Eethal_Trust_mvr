@@ -29,12 +29,14 @@ import {
 } from "./firebase";
 import { mapFirebaseAuthError } from "./firebaseAuthErrors";
 import { apiJson } from "./apiClient";
+import { flushActiveSessionStorage } from "./storage";
 import { StatusErrorPage, inferStatusCode } from "../components/StatusErrorPage";
 
 const AuthContext = createContext({
   user: null,
   dbUser: null,
   authReady: false,
+  sessionEpoch: 0,
   isAdmin: false,
   isStaff: false,
   isVerified: false,
@@ -81,6 +83,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [dbUser, setDbUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [sessionEpoch, setSessionEpoch] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isStaff, setIsStaff] = useState(false);
   const [unclaimedCount, setUnclaimedCount] = useState(0);
@@ -89,6 +92,7 @@ export function AuthProvider({ children }) {
   const [authModalOptions, setAuthModalOptions] = useState({});
 
   const recaptchaRef = useRef(null);
+  const prevUidRef = useRef(null);
 
   const clearRecaptcha = useCallback(() => {
     if (recaptchaRef.current) {
@@ -165,8 +169,15 @@ export function AuthProvider({ children }) {
     let active = true;
     const unsub = onIdTokenChanged(auth, async (nextUser) => {
       if (!active) return;
-      setUser(nextUser);
+      const prevUid = prevUidRef.current;
+
       if (!nextUser) {
+        if (prevUid !== null) {
+          flushActiveSessionStorage();
+          setSessionEpoch((prev) => prev + 1);
+        }
+        prevUidRef.current = null;
+        setUser(null);
         setDbUser(null);
         setIsAdmin(false);
         setIsStaff(false);
@@ -174,6 +185,13 @@ export function AuthProvider({ children }) {
         setAuthReady(true);
         return;
       }
+
+      if (prevUid !== null && prevUid !== nextUser.uid) {
+        flushActiveSessionStorage();
+        setSessionEpoch((prev) => prev + 1);
+      }
+      prevUidRef.current = nextUser.uid;
+      setUser(nextUser);
 
       await syncBackendSession(nextUser, "POST");
       if (active) {
@@ -359,6 +377,16 @@ export function AuthProvider({ children }) {
 
   const signOutUser = useCallback(async () => {
     clearRecaptcha();
+    flushActiveSessionStorage();
+    prevUidRef.current = null;
+    setUser(null);
+    setDbUser(null);
+    setIsAdmin(false);
+    setIsStaff(false);
+    setUnclaimedCount(0);
+    setAuthModalOpen(false);
+    setAuthModalOptions({});
+    setSessionEpoch((prev) => prev + 1);
     await signOut(auth);
   }, [clearRecaptcha]);
 
@@ -370,6 +398,7 @@ export function AuthProvider({ children }) {
         user,
         dbUser,
         authReady,
+        sessionEpoch,
         isAdmin,
         isStaff,
         isVerified,

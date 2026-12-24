@@ -13,7 +13,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db, handleFirestoreError, OperationType } from "./firebase";
-import { apiJson } from "./apiClient";
+import { ApiRequestError, apiJson } from "./apiClient";
 import {
   GALLERY_ITEMS,
   LEDGER_ENTRIES,
@@ -51,9 +51,13 @@ function isSqlNumericId(docId) {
   return /^\d+$/.test(String(docId || ""));
 }
 
+function shouldFallbackToFirestore(error) {
+  return !(error instanceof ApiRequestError && error.status < 500);
+}
+
 /**
  * Queries the REST API first and falls back to Firestore when the SQL API
- * is unavailable or empty.
+ * is unavailable or empty. Never masks 4xx auth/validation rejections.
  */
 async function fetchWithSqlFallback(apiPath, firestorePath, buildFirestoreQuery) {
   try {
@@ -61,8 +65,11 @@ async function fetchWithSqlFallback(apiPath, firestorePath, buildFirestoreQuery)
     if (Array.isArray(data?.items) && data.items.length > 0) {
       return data.items.map(normalizeSqlRow);
     }
-  } catch {
-    // Graceful fallback to Firestore when SQL backend is unreachable
+  } catch (error) {
+    if (!shouldFallbackToFirestore(error)) {
+      throw error;
+    }
+    console.warn(`SQL read unavailable (${apiPath}), falling back to Firestore:`, error?.message || error);
   }
   try {
     const snap = await getDocs(buildFirestoreQuery(collection(db, firestorePath)));
@@ -79,8 +86,11 @@ async function createWithSqlFallback(apiPath, collectionName, docId, payload, bu
       body: JSON.stringify(payload),
     });
     if (data?.item) return normalizeSqlRow(data.item);
-  } catch {
-    // Fallback to Firestore
+  } catch (error) {
+    if (!shouldFallbackToFirestore(error)) {
+      throw error;
+    }
+    console.warn(`SQL write unavailable (${apiPath}), falling back to Firestore:`, error?.message || error);
   }
   const path = `${collectionName}/${docId}`;
   const docData = {
@@ -300,19 +310,22 @@ export async function saveDonationCloud(record, uid) {
       body: JSON.stringify(record),
     });
     if (data?.item) return normalizeSqlRow(data.item);
-  } catch {
-    // Fallback to Firestore
+  } catch (error) {
+    if (!shouldFallbackToFirestore(error)) {
+      throw error;
+    }
+    console.warn("SQL donation insert unavailable, falling back to Firestore:", error?.message || error);
   }
   const docId = safeId("don");
   const path = `donations/${docId}`;
   const data = {
     receiptNo: clamp(record.receiptNo, 40),
-    paymentRef: clamp(record.paymentRef, 40),
-    ownerId: uid,
+    paymentRef: clamp(record.paymentRef, 40).toUpperCase(),
+    ownerId: uid || "",
     donorName: clamp(record.donorName, 120),
-    email: clamp(record.email, 160),
+    email: clamp(record.email, 160).toLowerCase(),
     phone: clamp(record.phone, 32),
-    ...(record.pan ? { pan: clamp(record.pan, 12) } : {}),
+    ...(record.pan ? { pan: clamp(record.pan, 12).toUpperCase() } : {}),
     ...(record.city ? { city: clamp(record.city, 80) } : {}),
     currency: record.currency === "USD" ? "USD" : "INR",
     amount: Math.max(10, Number(record.amount) || 0),
@@ -320,6 +333,7 @@ export async function saveDonationCloud(record, uid) {
     fundId: clamp(record.fundId, 40),
     fundLabel: clamp(record.fundLabel, 140),
     modeLabel: clamp(record.modeLabel, 120),
+    verificationStatus: "Pending UTR",
     createdAt: serverTimestamp(),
   };
   try {
@@ -441,13 +455,12 @@ export async function updateDonationVerification(docId, verificationStatus) {
     });
     return data?.item ? normalizeSqlRow(data.item) : null;
   }
-  return updateWithSqlFallback(
-    "/api/donations",
-    "donations",
-    docId,
-    { verificationStatus },
-    () => ({ verificationStatus })
-  );
+  const path = `donations/${docId}`;
+  try {
+    await updateDoc(doc(db, "donations", docId), { verificationStatus });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
 // ── Testimonials (Public Read / Admin Write via Cloud SQL) ──

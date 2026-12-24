@@ -102,6 +102,7 @@ export function createAuthV1Router(): Router {
       }).catch(() => {});
     }
 
+    res.setHeader("Cache-Control", "no-store, private");
     res.status(200).json({
       data: {
         user: buildUserResponse(req),
@@ -179,6 +180,7 @@ export function createAuthV1Router(): Router {
         ? result.items.map((item) => ({ ...item, pan: maskPan(item.pan) }))
         : result.items;
 
+      res.setHeader("Cache-Control", "no-store, private");
       res.status(200).json({
         data: items,
         meta: {

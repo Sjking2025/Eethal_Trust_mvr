@@ -41,6 +41,25 @@ export function saveEnquiry(record) {
   return next;
 }
 
+/**
+ * Removes all donor/enquiry PII and active session caches on logout
+ * while preserving non-sensitive UI preferences (e.g. language).
+ */
+export function flushActiveSessionStorage() {
+  try {
+    localStorage.removeItem(KEYS.donations);
+    localStorage.removeItem(KEYS.enquiries);
+    localStorage.removeItem("emailForSignIn");
+  } catch {
+    // Ignore storage errors in sandboxed contexts
+  }
+  try {
+    sessionStorage.clear();
+  } catch {
+    // Ignore sessionStorage errors in sandboxed contexts
+  }
+}
+
 export function getChecklistState() {
   return readJson(KEYS.checklist, {});
 }

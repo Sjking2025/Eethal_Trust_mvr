@@ -1,18 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  CheckCircle2,
-  KeyRound,
-  LogOut,
-  Mail,
-  Phone,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { LogOut, Mail, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { useAuth } from "../lib/authContext";
 import { useLang } from "../lib/i18n";
+import { isValidEmail } from "../lib/validators";
 import { useToast } from "./Shell";
+import { EmailAuthTab } from "./auth/EmailAuthTab";
+import { PhoneOtpTab } from "./auth/PhoneOtpTab";
+import { VerifiedSessionCard } from "./auth/VerifiedSessionCard";
 
 const AUTH_COPY = {
   en: {
@@ -91,6 +85,7 @@ export function AuthModal() {
 
   const {
     user,
+    sessionEpoch,
     isVerified,
     unclaimedCount,
     authModalOpen,
@@ -123,6 +118,20 @@ export function AuthModal() {
   const [popupBlocked, setPopupBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    if (sessionEpoch === 0) return;
+    setDisplayName("");
+    setEmail("");
+    setPassword("");
+    setPhoneInput("");
+    setOtpInput("");
+    setConfirmationResult(null);
+    setSentPhone("");
+    setPopupBlocked(false);
+    setFeedback(null);
+    setEmailMode("signin");
+  }, [sessionEpoch]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -171,7 +180,7 @@ export function AuthModal() {
     e.preventDefault();
     setFeedback(null);
     const cleanEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (!isValidEmail(cleanEmail)) {
       setFeedback({
         type: "error",
         text: isTa ? "சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்." : "Enter a valid email address.",
@@ -218,7 +227,6 @@ export function AuthModal() {
       setFeedback({ type: "error", text: localizedMsg(res) });
       return;
     }
-
     if (res.needsVerification) {
       setFeedback({
         type: "info",
@@ -228,7 +236,6 @@ export function AuthModal() {
       });
       return;
     }
-
     showToast(isTa ? "மின்னஞ்சல் மூலம் உள்நுழைந்துவிட்டீர்கள்" : "Signed in with email");
     finishAuthSuccess();
   }
@@ -248,9 +255,9 @@ export function AuthModal() {
           ? `${res.phoneNumber} எண்ணிற்கு OTP அனுப்பப்பட்டது.`
           : `OTP sent to ${res.phoneNumber}.`,
       });
-    } else {
-      setFeedback({ type: "error", text: localizedMsg(res) });
+      return;
     }
+    setFeedback({ type: "error", text: localizedMsg(res) });
   }
 
   async function handleVerifyOtp(e) {
@@ -265,23 +272,20 @@ export function AuthModal() {
       setOtpInput("");
       showToast(isTa ? "தொலைபேசி எண் சரிபார்க்கப்பட்டது" : "Phone number verified & signed in");
       finishAuthSuccess();
-    } else {
-      setFeedback({ type: "error", text: localizedMsg(res) });
+      return;
     }
+    setFeedback({ type: "error", text: localizedMsg(res) });
   }
 
   async function handleResendVerification() {
     setBusy(true);
     const res = await resendVerificationEmail();
     setBusy(false);
-    if (res.ok) {
-      setFeedback({
-        type: "success",
-        text: isTa ? "சரிபார்ப்பு இணைப்பு மீண்டும் அனுப்பப்பட்டது." : "Verification link re-sent.",
-      });
-    } else {
-      setFeedback({ type: "error", text: localizedMsg(res) });
-    }
+    setFeedback(
+      res.ok
+        ? { type: "success", text: isTa ? "சரிபார்ப்பு இணைப்பு மீண்டும் அனுப்பப்பட்டது." : "Verification link re-sent." }
+        : { type: "error", text: localizedMsg(res) }
+    );
   }
 
   async function handleRefreshVerification() {
@@ -291,16 +295,18 @@ export function AuthModal() {
     if (res.ok && res.isVerified) {
       showToast(isTa ? "மின்னஞ்சல் சரிபார்க்கப்பட்டது!" : "Email verified!");
       if (unclaimedCount === 0) finishAuthSuccess();
-    } else if (res.ok) {
-      setFeedback({
-        type: "info",
-        text: isTa
-          ? "இன்னும் சரிபார்க்கப்படவில்லை. உங்கள் மின்னஞ்சல் இணைப்பைத் திறந்து மீண்டும் முயலவும்."
-          : "Not verified yet — please click the link in your inbox, then refresh.",
-      });
-    } else {
-      setFeedback({ type: "error", text: localizedMsg(res) });
+      return;
     }
+    setFeedback(
+      res.ok
+        ? {
+            type: "info",
+            text: isTa
+              ? "இன்னும் சரிபார்க்கப்படவில்லை. உங்கள் மின்னஞ்சல் இணைப்பைத் திறந்து மீண்டும் முயலவும்."
+              : "Not verified yet — please click the link in your inbox, then refresh.",
+          }
+        : { type: "error", text: localizedMsg(res) }
+    );
   }
 
   async function handleClaim() {
@@ -314,9 +320,9 @@ export function AuthModal() {
           : `Claimed ${res.claimedDonations} guest receipt(s) to your account`
       );
       finishAuthSuccess();
-    } else {
-      setFeedback({ type: "error", text: res.message });
+      return;
     }
+    setFeedback({ type: "error", text: res.message });
   }
 
   return (
@@ -366,7 +372,6 @@ export function AuthModal() {
           </button>
         </div>
 
-        {/* Unverified email banner */}
         {user && !isVerified && (
           <div className="surface-ochre stack-sm" role="status" aria-live="polite">
             <div className="flex-row" style={{ fontWeight: 600, fontSize: 14 }}>
@@ -390,50 +395,16 @@ export function AuthModal() {
           </div>
         )}
 
-        {/* Signed-in & verified view */}
         {user && isVerified ? (
-          <div className="stack-md">
-            <div className="surface-soft stack-sm">
-              <div className="flex-between">
-                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{c.signedInAs}</span>
-                <span className="pill" style={{ color: "var(--forest-accent)", fontWeight: 600 }}>
-                  <CheckCircle2 size={13} aria-hidden="true" /> {c.verifiedBadge}
-                </span>
-              </div>
-              <div style={{ fontWeight: 600, fontSize: 15 }}>
-                {user.displayName || user.email || user.phoneNumber}
-              </div>
-              {user.email && user.displayName && (
-                <div style={{ fontSize: 13, color: "var(--muted)" }}>{user.email}</div>
-              )}
-              {user.phoneNumber && (
-                <div className="tabular" style={{ fontSize: 13, color: "var(--muted)" }}>
-                  {user.phoneNumber}
-                </div>
-              )}
-            </div>
-
-            {unclaimedCount > 0 && (
-              <div className="surface-ochre stack-sm" role="status" aria-live="polite">
-                <div className="flex-row" style={{ fontWeight: 600, fontSize: 14 }}>
-                  <Sparkles size={16} aria-hidden="true" style={{ color: "var(--terracotta)" }} />
-                  {c.claimBannerTitle} ({unclaimedCount})
-                </div>
-                <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={handleClaim}>
-                  {c.claimBtn}
-                </button>
-              </div>
-            )}
-
-            <div className="flex-between">
-              <button type="button" className="btn btn-outline btn-sm" onClick={signOutUser}>
-                <LogOut size={14} aria-hidden="true" /> {c.signOutBtn}
-              </button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={finishAuthSuccess}>
-                {c.doneBtn}
-              </button>
-            </div>
-          </div>
+          <VerifiedSessionCard
+            copy={c}
+            user={user}
+            unclaimedCount={unclaimedCount}
+            busy={busy}
+            onClaim={handleClaim}
+            onSignOut={signOutUser}
+            onDone={finishAuthSuccess}
+          />
         ) : (
           <>
             <div className="segmented" role="tablist" aria-label="Authentication providers">
@@ -498,146 +469,40 @@ export function AuthModal() {
             )}
 
             {providerTab === "email" && (
-              <form className="stack-sm" onSubmit={handleEmailSubmit} noValidate>
-                <div className="flex-row" style={{ gap: 8 }}>
-                  {["signin", "signup"].map((modeKey) => (
-                    <button
-                      key={modeKey}
-                      type="button"
-                      className={`btn btn-sm ${emailMode === modeKey ? "btn-dark" : "btn-outline"}`}
-                      onClick={() => {
-                        setEmailMode(modeKey);
-                        setFeedback(null);
-                      }}
-                    >
-                      {c.emailModes[modeKey]}
-                    </button>
-                  ))}
-                </div>
-
-                {emailMode === "signup" && (
-                  <div className="field-group">
-                    <label htmlFor="auth-name" className="field-label">{c.fullName}</label>
-                    <input
-                      id="auth-name"
-                      type="text"
-                      className="input"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      autoComplete="name"
-                    />
-                  </div>
-                )}
-
-                <div className="field-group">
-                  <label htmlFor="auth-email" className="field-label">{c.emailLabel}</label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    className="input"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                  />
-                </div>
-
-                {emailMode !== "reset" && (
-                  <div className="field-group">
-                    <label htmlFor="auth-password" className="field-label">{c.passwordLabel}</label>
-                    <input
-                      id="auth-password"
-                      type="password"
-                      className="input"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
-                    />
-                  </div>
-                )}
-
-                <div className="flex-between" style={{ gap: 8, flexWrap: "wrap", marginTop: 4 }}>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() =>
-                      setEmailMode((prev) => (prev === "reset" ? "signin" : "reset"))
-                    }
-                  >
-                    <KeyRound size={13} aria-hidden="true" />
-                    {emailMode === "reset" ? c.backToSignIn : c.forgotLink}
-                  </button>
-                  <button type="submit" className="btn btn-primary" disabled={busy}>
-                    <Mail size={15} aria-hidden="true" />
-                    {emailMode === "signup"
-                      ? c.signUpBtn
-                      : emailMode === "reset"
-                        ? c.resetBtn
-                        : c.signInBtn}
-                  </button>
-                </div>
-              </form>
+              <EmailAuthTab
+                copy={c}
+                emailMode={emailMode}
+                setEmailMode={setEmailMode}
+                displayName={displayName}
+                setDisplayName={setDisplayName}
+                email={email}
+                setEmail={setEmail}
+                password={password}
+                setPassword={setPassword}
+                busy={busy}
+                onClearFeedback={() => setFeedback(null)}
+                onSubmit={handleEmailSubmit}
+              />
             )}
 
             {providerTab === "phone" && (
-              <div className="stack-sm">
-                <div ref={recaptchaRef} id="auth-recaptcha-container" />
-                {!confirmationResult ? (
-                  <form className="stack-sm" onSubmit={handleSendOtp} noValidate>
-                    <div className="field-group">
-                      <label htmlFor="auth-phone" className="field-label">{c.phoneLabel}</label>
-                      <input
-                        id="auth-phone"
-                        type="tel"
-                        className="input tabular"
-                        placeholder="+91 98765 43210"
-                        value={phoneInput}
-                        onChange={(e) => setPhoneInput(e.target.value)}
-                        autoComplete="tel"
-                      />
-                    </div>
-                    <button type="submit" className="btn btn-primary" disabled={busy}>
-                      <Phone size={15} aria-hidden="true" /> {c.sendOtpBtn}
-                    </button>
-                  </form>
-                ) : (
-                  <form className="stack-sm" onSubmit={handleVerifyOtp} noValidate>
-                    <div className="field-group">
-                      <label htmlFor="auth-otp" className="field-label">
-                        {c.otpLabel} <strong className="tabular">{sentPhone}</strong>
-                      </label>
-                      <input
-                        id="auth-otp"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        className="input tabular"
-                        placeholder="123456"
-                        value={otpInput}
-                        onChange={(e) => setOtpInput(e.target.value)}
-                        autoComplete="one-time-code"
-                      />
-                    </div>
-                    <div className="flex-between" style={{ gap: 8 }}>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        disabled={busy}
-                        onClick={() => {
-                          setConfirmationResult(null);
-                          setOtpInput("");
-                        }}
-                      >
-                        {c.changePhone}
-                      </button>
-                      <button type="submit" className="btn btn-primary" disabled={busy}>
-                        {c.verifyOtpBtn}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+              <PhoneOtpTab
+                copy={c}
+                recaptchaRef={recaptchaRef}
+                confirmationResult={confirmationResult}
+                sentPhone={sentPhone}
+                phoneInput={phoneInput}
+                setPhoneInput={setPhoneInput}
+                otpInput={otpInput}
+                setOtpInput={setOtpInput}
+                busy={busy}
+                onSendOtp={handleSendOtp}
+                onVerifyOtp={handleVerifyOtp}
+                onChangePhone={() => {
+                  setConfirmationResult(null);
+                  setOtpInput("");
+                }}
+              />
             )}
           </>
         )}

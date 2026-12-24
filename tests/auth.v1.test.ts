@@ -196,6 +196,7 @@ describe("Auth v1 API Routes", () => {
       .post("/api/v1/auth/session")
       .set("Authorization", "Bearer verified-token");
     expect(sessionRes.status).toBe(200);
+    expect(sessionRes.headers["cache-control"]).toBe("no-store, private");
     expect(sessionRes.body.data.user.isVerified).toBe(true);
     expect(sessionRes.body.data.unclaimedCount).toBe(2);
 
@@ -266,6 +267,7 @@ describe("Auth v1 API Routes", () => {
       .get("/api/v1/donations/mine?limit=1&maskPan=true")
       .set("Authorization", "Bearer verified-token");
     expect(okRes.status).toBe(200);
+    expect(okRes.headers["cache-control"]).toBe("no-store, private");
     expect(okRes.body.data[0].pan).toBe("******234F");
     expect(okRes.body.meta).toEqual({ limit: 1, next_cursor: 88 });
   });

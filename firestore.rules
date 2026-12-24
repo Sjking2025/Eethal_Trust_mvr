@@ -1,6 +1,75 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /admins/{adminId}
+    // Document ID: Verified lowercase email or Firebase UID (3..160 chars)
+    // Fields:
+    //   - email: string (required, 5..160, email format, immutable on update)
+    //   - displayName: string (optional, <= 120)
+    //   - role: string (required, 'admin' | 'staff')
+    //   - addedBy: string (required, 1..128, creator UID, immutable)
+    //   - createdAt: timestamp (required, == request.time on create, immutable)
+    //   - updatedAt: timestamp (required, == request.time)
+    //
+    // Collection: /vouchers/{voucherId}
+    // Document ID: Alphanumeric/underscore/hyphen ID (1..128 chars)
+    // Fields:
+    //   - voucherCode, date, category, particulars, particularsTa (opt),
+    //     recipient, mode, amountInr (0 < n <= 500000000), status,
+    //     createdBy (immutable), createdAt (immutable), updatedAt
+    //
+    // Collection: /sponsors/{sponsorId}
+    // Document ID: Alphanumeric/underscore/hyphen ID (1..128 chars)
+    // Fields:
+    //   - name, nameTa (opt), sector, note, website (opt), order (opt 0..1000),
+    //     createdBy (immutable), createdAt (immutable), updatedAt
+    //
+    // Collection: /media_items/{mediaId}
+    // Document ID: Alphanumeric/underscore/hyphen ID (1..128 chars)
+    // Fields:
+    //   - title, titleTa (opt), type ('photo' | 'video'), category, caption,
+    //     captionTa (opt), location, dateLabel, duration (opt), imageUrl,
+    //     createdBy (immutable), createdAt (immutable), updatedAt
+    //
+    // Collection: /social_posts/{postId}
+    // Document ID: Alphanumeric/underscore/hyphen ID (1..128 chars)
+    // Fields:
+    //   - platform, handle, excerpt, excerptTa (opt), timeLabel, metric,
+    //     postUrl (opt), imageUrl, order (0..1000),
+    //     createdBy (immutable), createdAt (immutable), updatedAt
+    //
+    // Collection: /donations/{donationId}
+    // Document ID: Alphanumeric/underscore/hyphen ID (1..128 chars)
+    // Fields:
+    //   - receiptNo: string (required, 4..40, immutable)
+    //   - paymentRef: string (required, 6..40, non-placeholder UTR/ref, immutable)
+    //   - ownerId: string (required, 1..128, == request.auth.uid on create, immutable)
+    //   - donorName: string (required, 2..120, immutable)
+    //   - email: string (required, 5..160, email format, immutable)
+    //   - phone: string (required, 6..32, immutable)
+    //   - pan: string (optional, <= 12, immutable)
+    //   - city: string (optional for INR <= 80; required 2..80 when currency == 'USD', immutable)
+    //   - currency: string (required, 'INR' | 'USD', immutable)
+    //   - amount: number (required, 10..100000000, immutable)
+    //   - frequency: string (required, 'once' | 'monthly', immutable)
+    //   - fundId: string (required, 2..40, immutable)
+    //   - fundLabel: string (required, 2..140, immutable)
+    //   - modeLabel: string (required, 2..120, immutable)
+    //   - verificationStatus: string (optional on create if 'Pending UTR'; admin-only update in ['Pending UTR', 'Verified', 'Rejected'])
+    //   - createdAt: timestamp (required, == request.time on create, immutable)
+    //
+    // Collection: /enquiries/{enquiryId}
+    // Document ID: Alphanumeric/underscore/hyphen ID (1..128 chars)
+    // Fields:
+    //   - ticketId (immutable), ownerId (immutable), name, email, phone, topic,
+    //     message, status ('Open' on create; admin-only update), createdAt (immutable), updatedAt
+    //
+    // ===============================================================
+
     // Global safety net — default deny
     match /{document=**} {
       allow read, write: if false;
@@ -27,18 +96,36 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerified() {
+    function isVerifiedEmail() {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isVerifiedPhone() {
+      return isSignedIn()
+        && ('phone_number' in request.auth.token)
+        && request.auth.token.phone_number is string
+        && request.auth.token.phone_number.size() >= 8;
+    }
+
+    // Donor identity verification: verified email OR Firebase Phone OTP
+    function isVerified() {
+      return isVerifiedEmail() || isVerifiedPhone();
+    }
+
+    // Admin checks ALWAYS require a verified email address
     function isBootstrappedAdmin() {
-      return isVerified() && request.auth.token.email == 'dna.callus@gmail.com';
+      return isVerifiedEmail()
+        && ('email' in request.auth.token)
+        && request.auth.token.email == 'dna.callus@gmail.com';
     }
 
     function isAdmin() {
       return isBootstrappedAdmin()
-        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
-        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
+        || (isVerifiedEmail() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+        || (isVerifiedEmail()
+          && ('email' in request.auth.token)
+          && request.auth.token.email is string
+          && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
     }
 
     function isStr(val, minLen, maxLen) {
@@ -160,22 +247,25 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'receiptNo', 'paymentRef', 'ownerId', 'donorName', 'email', 'phone',
           'pan', 'city', 'currency', 'amount', 'frequency', 'fundId',
-          'fundLabel', 'modeLabel', 'createdAt'
+          'fundLabel', 'modeLabel', 'verificationStatus', 'createdAt'
         ])
         && isStr(data.receiptNo, 4, 40)
-        && isStr(data.paymentRef, 3, 40)
-        && isStr(data.ownerId, 1, 128) && data.ownerId == request.auth.uid
+        && isStr(data.paymentRef, 6, 40)
+        && !data.paymentRef.matches('^([Uu][Pp][Ii]|[Nn][Ee][Ff][Tt]|[Ww][Ii][Rr][Ee]|[Aa][Nn][Kk])-[A-Za-z0-9]{4,10}$')
+        && isStr(data.ownerId, 1, 128)
         && isStr(data.donorName, 2, 120)
-        && isStr(data.email, 5, 160)
+        && isStr(data.email, 5, 160) && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
         && isStr(data.phone, 6, 32)
         && isOptStr(data, 'pan', 12)
         && isOptStr(data, 'city', 80)
+        && (data.currency != 'USD' || ('city' in data && isStr(data.city, 2, 80)))
         && data.currency in ['INR', 'USD']
         && data.amount is number && data.amount >= 10 && data.amount <= 100000000
         && data.frequency in ['once', 'monthly']
         && isStr(data.fundId, 2, 40)
         && isStr(data.fundLabel, 2, 140)
         && isStr(data.modeLabel, 2, 120)
+        && (!('verificationStatus' in data) || data.verificationStatus in ['Pending UTR', 'Verified', 'Rejected'])
         && data.createdAt is timestamp;
     }
 
@@ -191,7 +281,7 @@ service cloud.firestore {
         && isStr(data.ticketId, 4, 30)
         && isStr(data.ownerId, 1, 128)
         && isStr(data.name, 2, 120)
-        && isStr(data.email, 5, 160)
+        && isStr(data.email, 5, 160) && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
         && isStr(data.phone, 6, 32)
         && isStr(data.topic, 2, 80)
         && isStr(data.message, 5, 1500)
@@ -203,7 +293,7 @@ service cloud.firestore {
     // ── /admins/{adminId} — Staff account management by existing admins ──
     match /admins/{adminId} {
       allow get: if isValidAdminId(adminId)
-        && (isAdmin() || (isVerified() && (request.auth.uid == adminId || request.auth.token.email == adminId)));
+        && (isAdmin() || (isVerifiedEmail() && (request.auth.uid == adminId || (('email' in request.auth.token) && request.auth.token.email == adminId))));
       allow list: if isAdmin();
       allow create: if isAdmin()
         && isValidAdminId(adminId)
@@ -223,7 +313,7 @@ service cloud.firestore {
         && isValidAdminId(adminId)
         && adminId != 'dna.callus@gmail.com'
         && adminId != request.auth.uid
-        && adminId != request.auth.token.email;
+        && (!('email' in request.auth.token) || adminId != request.auth.token.email);
     }
 
     // ── /vouchers/{voucherId} — Public read transparency ledger, Admin CRUD ──
@@ -319,20 +409,33 @@ service cloud.firestore {
 
     // ── /donations/{donationId} — PII-isolated donor receipts ──
     match /donations/{donationId} {
-      allow get: if isValidId(donationId) && (isAdmin() || (isVerified() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow get: if isValidId(donationId)
+        && (isAdmin() || (isVerified() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin()
+        || (isVerified() && existing().ownerId == request.auth.uid);
       allow create: if isVerified()
         && isValidId(donationId)
         && isValidDonation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && (!('verificationStatus' in incoming()) || incoming().verificationStatus == 'Pending UTR')
         && incoming().createdAt == request.time;
-      allow update: if false; // Financial receipt records are immutable after creation
+      allow update: if isAdmin()
+        && isValidId(donationId)
+        && isValidDonation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && ('verificationStatus' in incoming())
+        && incoming().verificationStatus in ['Pending UTR', 'Verified', 'Rejected']
+        && incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus']);
       allow delete: if isAdmin() && isValidId(donationId);
     }
 
     // ── /enquiries/{enquiryId} — PII-isolated enquiry tickets ──
     match /enquiries/{enquiryId} {
-      allow get: if isValidId(enquiryId) && (isAdmin() || (isVerified() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow get: if isValidId(enquiryId)
+        && (isAdmin() || (isVerified() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin()
+        || (isVerified() && existing().ownerId == request.auth.uid);
       allow create: if isVerified()
         && isValidId(enquiryId)
         && isValidEnquiry(incoming())

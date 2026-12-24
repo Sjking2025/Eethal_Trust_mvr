@@ -14,8 +14,9 @@ import { SPONSORSHIP_TIERS, TRUST, formatInr, formatUsd } from "../data/trustDat
 import { generateReceiptNumber, getDonations, saveDonation } from "../lib/storage";
 import { fetchDonationsCloud, saveDonationCloud } from "../lib/trustStore";
 import { download80GReceiptPdf } from "../lib/receiptPdf";
+import { isValidEmail, isValidPan, isValidPhoneDigits } from "../lib/validators";
 import { useAuth } from "../lib/authContext";
-import { apiJson } from "../lib/apiClient";
+import { ApiRequestError, apiJson } from "../lib/apiClient";
 import { AnimatePresence, motion } from "framer-motion";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { UpiQrCode } from "../components/UpiQrCode";
@@ -23,6 +24,8 @@ import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 import { EditorialSelect } from "../components/EditorialSelect";
 import { DonationReceiptModal } from "../components/DonationReceiptModal";
+import { DonorAccountBar } from "../components/DonorAccountBar";
+import { DonorTransactionsPanel } from "../components/DonorTransactionsPanel";
 import { SponsorshipCardFolder } from "../components/SponsorshipCardFolder";
 
 const FUND_OPTIONS = [
@@ -70,11 +73,9 @@ export function DonatePage() {
   const [params] = useSearchParams();
   const {
     user,
+    sessionEpoch,
     isVerified,
-    unclaimedCount,
     donationsSyncVersion,
-    openAuthModal,
-    claimGuestDonations,
   } = useAuth();
   const { t, lang } = useLang();
   const showToast = useToast();
@@ -112,6 +113,7 @@ export function DonatePage() {
   const [savedToCloud, setSavedToCloud] = useState(false);
   const [busyPdf, setBusyPdf] = useState(false);
   const [history, setHistory] = useState(() => getDonations());
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [receiptModalMode, setReceiptModalMode] = useState("upi");
 
@@ -121,33 +123,59 @@ export function DonatePage() {
   }
 
   useEffect(() => {
-    if (!user) return;
-    if (!donorName && user.displayName) setDonorName(user.displayName);
-    if (!email && user.email) setEmail(user.email);
-    if (!phone && user.phoneNumber) setPhone(user.phoneNumber);
-    if (!isVerified) return;
+    if (!user) {
+      // Flush all active session PII & history when signed out
+      if (sessionEpoch > 0) {
+        setHistory([]);
+        setLatestReceipt(null);
+        setSavedToCloud(false);
+        setDonorName("");
+        setEmail("");
+        setPhone("");
+        setPan("");
+        setCity("");
+        setErrors({});
+        setReceiptModalOpen(false);
+      } else {
+        setHistory(getDonations());
+      }
+      setLoadingHistory(false);
+      return;
+    }
+
+    setDonorName(user.displayName || "");
+    setEmail(user.email || "");
+    setPhone(user.phoneNumber || "");
+    if (!isVerified) {
+      setHistory([]);
+      setLoadingHistory(false);
+      return;
+    }
 
     let active = true;
-    apiJson("/api/v1/donations/mine?limit=20")
+    setLoadingHistory(true);
+    setHistory([]);
+    apiJson("/api/v1/donations/mine?limit=25")
       .then((res) => {
         if (!active) return;
         const rows = Array.isArray(res?.data) ? res.data : [];
-        if (rows.length > 0) {
-          setHistory(
-            rows.map((d) => ({
-              ...d,
-              dateFormatted: new Date(d.createdAt || Date.now()).toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              }),
-            }))
-          );
-        }
+        setHistory(
+          rows.map((d) => ({
+            ...d,
+            dateFormatted: new Date(d.createdAt || Date.now()).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            }),
+          }))
+        );
       })
-      .catch(() =>
-        fetchDonationsCloud(user.uid, false).then((cloud) => {
-          if (!active || !Array.isArray(cloud) || cloud.length === 0) return;
+      .catch((error) => {
+        if (error instanceof ApiRequestError && error.status < 500) {
+          throw error;
+        }
+        return fetchDonationsCloud(user.uid, false).then((cloud) => {
+          if (!active || !Array.isArray(cloud)) return;
           setHistory(
             cloud.map((d) => ({
               ...d,
@@ -158,16 +186,20 @@ export function DonatePage() {
               }),
             }))
           );
-        })
-      )
-      .catch(() => {
-        // Keep local history silently
+        });
+      })
+      .catch((error) => {
+        console.warn("Unable to load donor history:", error?.message || error);
+        if (active) setHistory([]);
+      })
+      .finally(() => {
+        if (active) setLoadingHistory(false);
       });
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isVerified, donationsSyncVersion]);
+  }, [user?.uid, isVerified, donationsSyncVersion, sessionEpoch]);
 
   const isTa = lang === "ta";
 
@@ -258,17 +290,17 @@ export function DonatePage() {
         ? "நன்கொடையாளரின் முழுப் பெயரை உள்ளிடவும்."
         : "Please enter the donor's full name.";
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!isValidEmail(email)) {
       next.email = isTa
         ? "ரசீது அனுப்ப சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்."
         : "Enter a valid email for receipt delivery.";
     }
-    if (phone.replace(/\D/g, "").length < 8) {
+    if (!isValidPhoneDigits(phone)) {
       next.phone = isTa
         ? "சரியான தொலைபேசி / WhatsApp எண்ணை உள்ளிடவும்."
         : "Enter a valid phone / WhatsApp number.";
     }
-    if (currency === "INR" && pan.trim() && !/^[A-Za-z]{5}\d{4}[A-Za-z]$/.test(pan.trim())) {
+    if (currency === "INR" && pan.trim() && !isValidPan(pan)) {
       next.pan = isTa
         ? "PAN வடிவம் ABCDE1234F போல இருக்க வேண்டும்."
         : "PAN format should look like ABCDE1234F.";
@@ -306,17 +338,19 @@ export function DonatePage() {
           : "Domestic Online Contribution (UPI / Card / Netbanking)",
     };
 
-    const updatedLocal = saveDonation(record);
-    setHistory(updatedLocal);
-    setSavedToCloud(false);
-
     if (user && isVerified) {
+      setHistory((prev) => [record, ...prev]);
+      setSavedToCloud(false);
       try {
         await saveDonationCloud(record, user.uid);
         setSavedToCloud(true);
       } catch {
-        // Local receipt remains available even if cloud rule blocks
+        // Local session receipt remains visible until sign-out
       }
+    } else {
+      const updatedLocal = saveDonation(record);
+      setHistory(updatedLocal);
+      setSavedToCloud(false);
     }
 
     setLatestReceipt(record);
@@ -444,52 +478,7 @@ export function DonatePage() {
             </button>
           </div>
 
-          {!user ? (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => openAuthModal()}
-            >
-              {t.donate.signInSave}
-            </button>
-          ) : !isVerified ? (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => openAuthModal({ tab: "email" })}
-            >
-              {isTa ? "மின்னஞ்சலைச் சரிபார்க்கவும்" : "Verify email to sync receipts"}
-            </button>
-          ) : unclaimedCount > 0 ? (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={async () => {
-                const res = await claimGuestDonations();
-                if (res.ok) {
-                  showToast(
-                    isTa
-                      ? `${res.claimedDonations} ரசீது(கள்) கணக்கில் இணைக்கப்பட்டன`
-                      : `Claimed ${res.claimedDonations} past receipt(s) to your account`
-                  );
-                } else {
-                  showToast(res.message);
-                }
-              }}
-            >
-              {isTa
-                ? `${unclaimedCount} பழைய ரசீதுகளை இணை`
-                : `Claim ${unclaimedCount} past receipt(s)`}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => openAuthModal()}
-            >
-              {user.displayName || user.email || user.phoneNumber}
-            </button>
-          )}
+          <DonorAccountBar />
         </div>
 
         <AnimatePresence mode="wait">
@@ -623,11 +612,16 @@ export function DonatePage() {
                 <div className="grid-2" style={{ gap: 16 }}>
                   <div className="field-group">
                     <label htmlFor="donate-amount" className="field-label">
-                      {isTa ? `தனிப்பயன் தொகை (${currency})` : `Custom Amount (${currency})`}
+                      {isTa ? `தனிப்பயன் தொகை (${currency})` : `Custom Amount (${currency})`}{" "}
+                      <span aria-hidden="true">*</span>
                     </label>
                     <input
                       id="donate-amount"
                       type="number"
+                      required
+                      aria-required="true"
+                      aria-invalid={!!errors.amount}
+                      aria-describedby={errors.amount ? "donate-amount-error" : undefined}
                       min={currency === "USD" ? 10 : 100}
                       className="input tabular"
                       value={amount}
@@ -636,7 +630,11 @@ export function DonatePage() {
                         setSelectedTierId("");
                       }}
                     />
-                    {errors.amount && <span className="field-error">{errors.amount}</span>}
+                    {errors.amount && (
+                      <span id="donate-amount-error" className="field-error" role="alert">
+                        {errors.amount}
+                      </span>
+                    )}
                   </div>
                   <div className="field-group">
                     <label htmlFor="donate-fund" className="field-label">
@@ -660,34 +658,75 @@ export function DonatePage() {
                 <div className="grid-2" style={{ gap: 16 }}>
                   <div className="field-group">
                     <label htmlFor="donor-name" className="field-label">
-                      {isTa ? "முழுப் பெயர் *" : "Full Name *"}
+                      {isTa ? "முழுப் பெயர்" : "Full Name"} <span aria-hidden="true">*</span>
                     </label>
                     <input
                       id="donor-name"
                       type="text"
+                      required
+                      aria-required="true"
+                      aria-invalid={!!errors.donorName}
+                      aria-describedby={errors.donorName ? "donor-name-error" : undefined}
                       className="input"
+                      autoComplete="name"
                       placeholder={isTa ? "எ.கா. மீனா சுந்தரம்" : "e.g. Meena Sundaram"}
                       value={donorName}
                       onChange={(e) => setDonorName(e.target.value)}
                     />
-                    {errors.donorName && <span className="field-error">{errors.donorName}</span>}
+                    {errors.donorName && (
+                      <span id="donor-name-error" className="field-error" role="alert">
+                        {errors.donorName}
+                      </span>
+                    )}
                   </div>
                   <div className="field-group">
                     <label htmlFor="donor-phone" className="field-label">
-                      {isTa ? "WhatsApp / தொலைபேசி *" : "WhatsApp / Phone *"}
+                      {isTa ? "WhatsApp / தொலைபேசி" : "WhatsApp / Phone"} <span aria-hidden="true">*</span>
                     </label>
-                    <input id="donor-phone" type="tel" className="input tabular" placeholder="+91 98400 12345" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                    {errors.phone && <span className="field-error">{errors.phone}</span>}
+                    <input
+                      id="donor-phone"
+                      type="tel"
+                      required
+                      aria-required="true"
+                      aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? "donor-phone-error" : undefined}
+                      className="input tabular"
+                      autoComplete="tel"
+                      placeholder="+91 98400 12345"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                    {errors.phone && (
+                      <span id="donor-phone-error" className="field-error" role="alert">
+                        {errors.phone}
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div className="grid-2" style={{ gap: 16 }}>
                   <div className="field-group">
                     <label htmlFor="donor-email" className="field-label">
-                      {isTa ? "மின்னஞ்சல் முகவரி *" : "Email Address *"}
+                      {isTa ? "மின்னஞ்சல் முகவரி" : "Email Address"} <span aria-hidden="true">*</span>
                     </label>
-                    <input id="donor-email" type="email" className="input" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                    {errors.email && <span className="field-error">{errors.email}</span>}
+                    <input
+                      id="donor-email"
+                      type="email"
+                      required
+                      aria-required="true"
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "donor-email-error" : undefined}
+                      className="input"
+                      autoComplete="email"
+                      placeholder="name@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                    {errors.email && (
+                      <span id="donor-email-error" className="field-error" role="alert">
+                        {errors.email}
+                      </span>
+                    )}
                   </div>
                   <div className="field-group">
                     <label htmlFor="donor-pan" className="field-label">
@@ -711,12 +750,18 @@ export function DonatePage() {
                         className="input"
                         placeholder={isTa ? "ABCDE1234F (விருப்பத்திற்குரியது)" : "ABCDE1234F (optional)"}
                         maxLength={10}
+                        aria-invalid={!!errors.pan}
+                        aria-describedby={errors.pan ? "donor-pan-error" : undefined}
                         style={{ textTransform: "uppercase" }}
                         value={pan}
                         onChange={(e) => setPan(e.target.value.toUpperCase())}
                       />
                     )}
-                    {errors.pan && <span className="field-error">{errors.pan}</span>}
+                    {errors.pan && (
+                      <span id="donor-pan-error" className="field-error" role="alert">
+                        {errors.pan}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -767,33 +812,26 @@ export function DonatePage() {
 
               <div className="surface stack-sm">
                 <div style={{ fontWeight: 600, fontSize: 14 }}>
-                  {user
-                    ? isTa ? "சேமிக்கப்பட்ட உங்கள் ரசீதுகள்" : "Your Saved Receipts"
-                    : isTa ? "சமீபத்திய ரசீதுகள்" : "Recent Receipts"}
+                  {user && isVerified
+                    ? isTa
+                      ? `கணக்குப் பரிவர்த்தனைகள் (${history.length})`
+                      : `Account Transactions (${history.length})`
+                    : isTa
+                      ? "80G ரசீது பதிவு"
+                      : "80G Receipt Ledger"}
                 </div>
-                {history.length === 0 ? (
-                  <p style={{ fontSize: 13, color: "var(--muted)" }}>
-                    {isTa
-                      ? "உங்கள் முதல் பதிவிறக்கக்கூடிய 80G PDF ரசீதை உருவாக்க நன்கொடையைப் பதிவு செய்யுங்கள்."
-                      : "Submit a pledge to generate your first downloadable 80G PDF receipt here."}
-                  </p>
-                ) : (
-                  <div className="stack-sm">
-                    {history.slice(0, 4).map((rec) => (
-                      <div key={rec.receiptNo} className="flex-between" style={{ paddingBottom: 10, borderBottom: "1px solid var(--rule)", gap: 8 }}>
-                        <div style={{ minWidth: 0 }}>
-                          <div className="tabular" style={{ fontSize: 13, fontWeight: 600 }}>{rec.receiptNo}</div>
-                          <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                            {rec.donorName} · {rec.currency === "USD" ? formatUsd(rec.amount) : formatInr(rec.amount)}
-                          </div>
-                        </div>
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => handleDownload(rec)}>
-                          <Download size={13} aria-hidden="true" /> PDF
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <p style={{ fontSize: 13, color: "var(--muted)" }}>
+                  {user && isVerified
+                    ? isTa
+                      ? "உங்கள் அனைத்து ரசீதுகள், UTR குறிப்புகள் மற்றும் சரிபார்ப்பு நிலை கீழே பட்டியலிடப்பட்டுள்ளன."
+                      : "All saved receipts, UTR references, and verification statuses are listed in the table below."
+                    : isTa
+                      ? "உங்கள் முந்தைய பரிவர்த்தனைகளைப் பார்க்க உள்நுழையவும் அல்லது கீழே உள்ள அட்டவணையைப் பார்க்கவும்."
+                      : "Sign in or scroll to the Receipts & Transaction History section below to view saved donations."}
+                </p>
+                <a href="#donor-transactions-heading" className="btn btn-outline btn-sm">
+                  {isTa ? "பரிவர்த்தனை அட்டவணைக்குச் செல்ல" : "Jump to Transaction History"}
+                </a>
               </div>
             </aside>
             </motion.div>
@@ -807,10 +845,7 @@ export function DonatePage() {
               className="grid-2 mt-6"
               style={{ alignItems: "start" }}
             >
-            <div
-              className="surface stack-md interactive-pay-card"
-              onClick={() => openReceiptModal("bank")}
-            >
+            <div className="surface stack-md">
               <div className="flex-between" style={{ alignItems: "flex-start", gap: 12 }}>
                 <div>
                   <div className="kicker">
@@ -821,8 +856,8 @@ export function DonatePage() {
                   </h2>
                   <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 4 }}>
                     {isTa
-                      ? "நேரடி வங்கிப் பரிமாற்றத்திற்குப் பிறகு 80G ரசீது பெற இதைத் தட்டவும்."
-                      : "Click anywhere on these bank details after transferring to record your payment and get an 80G receipt."}
+                      ? "நேரடி வங்கிப் பரிமாற்றத்திற்குப் பிறகு கீழேயுள்ள பொத்தானை அழுத்தி UTR விவரத்தைச் சமர்ப்பித்து 80G ரசீதைப் பெறவும்."
+                      : "Transfer to the trust account below, then click the button to submit your mandatory UTR reference and generate your 80G receipt."}
                   </p>
                 </div>
               </div>
@@ -841,10 +876,7 @@ export function DonatePage() {
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      copyText(value, label);
-                    }}
+                    onClick={() => copyText(value, label)}
                   >
                     <Copy size={13} aria-hidden="true" /> {isTa ? "நகலெடு" : "Copy"}
                   </button>
@@ -852,27 +884,18 @@ export function DonatePage() {
               ))}
               <div className="flex-between" style={{ gap: 12, paddingTop: 2 }}>
                 <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                  {lang === "ta" ? "உடனடி A4 80G PDF ரசீது" : "Instant A4 80G PDF receipt"}
+                  {lang === "ta" ? "UTR உடன் உடனடி A4 80G PDF ரசீது" : "Instant A4 80G PDF receipt (UTR required)"}
                 </span>
                 <button
                   type="button"
                   className="btn btn-dark btn-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openReceiptModal("bank");
-                  }}
+                  onClick={() => openReceiptModal("bank")}
                 >
                   <FileText size={14} aria-hidden="true" />
                   {lang === "ta" ? "பரிமாற்றம் முடிந்தது · ரசீது" : "I've Transferred · Get Receipt"}
                 </button>
               </div>
-              <div
-                className="surface-mist stack-sm mt-2 interactive-pay-subcard"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openReceiptModal("fcra");
-                }}
-              >
+              <div className="surface-mist stack-sm mt-2">
                 <div className="kicker">
                   {isTa ? "சர்வதேசப் பரிமாற்றம் · FCRA கணக்கு" : "International Wire · FCRA Designated"}
                 </div>
@@ -885,20 +908,14 @@ export function DonatePage() {
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      copyText(TRUST.fcraBank.swift, isTa ? "SWIFT குறியீடு" : "SWIFT Code");
-                    }}
+                    onClick={() => copyText(TRUST.fcraBank.swift, isTa ? "SWIFT குறியீடு" : "SWIFT Code")}
                   >
                     <Copy size={13} aria-hidden="true" /> {isTa ? "SWIFT குறியீட்டை நகலெடு" : "Copy SWIFT Code"}
                   </button>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openReceiptModal("fcra");
-                    }}
+                    onClick={() => openReceiptModal("fcra")}
                   >
                     <FileText size={13} aria-hidden="true" />
                     {isTa ? "FCRA ரசீது" : "Get Wire Receipt"}
@@ -908,9 +925,8 @@ export function DonatePage() {
             </div>
 
             <div
-              className="surface-ochre stack-md interactive-pay-card"
+              className="surface-ochre stack-md"
               style={{ alignItems: "center", textAlign: "center" }}
-              onClick={() => openReceiptModal("upi")}
             >
               <div>
                 <div className="kicker">
@@ -926,10 +942,7 @@ export function DonatePage() {
                     key={p}
                     type="button"
                     className={`btn btn-sm ${amount === p ? "btn-dark" : "btn-outline"}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setAmount(p);
-                    }}
+                    onClick={() => setAmount(p)}
                   >
                     {formatInr(p)}
                   </button>
@@ -938,16 +951,13 @@ export function DonatePage() {
               <UpiQrCode amountInr={currency === "USD" ? amount * TRUST.usdToInr : amount} size={212} />
               <div style={{ fontSize: 13, color: "var(--ink-soft)", maxWidth: "44ch" }}>
                 {isTa
-                  ? "UPI மூலம் செலுத்திய பின் கீழேயுள்ள பொத்தானைத் தட்டி UTR எண்ணை உள்ளிட்டு 80G ரசீதைப் பதிவிறக்கவும்."
-                  : "After paying via UPI, tap below to enter your UTR reference and download your 80G receipt."}
+                  ? "UPI மூலம் செலுத்திய பின் கீழேயுள்ள பொத்தானைத் தட்டி கட்டாய UTR எண்ணை உள்ளிட்டு 80G ரசீதைப் பதிவிறக்கவும்."
+                  : "After paying via UPI, click below to enter your mandatory UTR reference and download your 80G receipt."}
               </div>
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openReceiptModal("upi");
-                }}
+                onClick={() => openReceiptModal("upi")}
               >
                 <FileText size={15} aria-hidden="true" />
                 {isTa ? "UPI செலுத்தியாயிற்று · 80G ரசீது" : "I've Paid via UPI · Get 80G Receipt"}
@@ -956,6 +966,13 @@ export function DonatePage() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <DonorTransactionsPanel
+          history={history}
+          loadingHistory={loadingHistory}
+          onDownloadPdf={handleDownload}
+          busyPdf={busyPdf}
+        />
       </section>
 
       <DonationReceiptModal
@@ -968,7 +985,14 @@ export function DonatePage() {
         prefill={{ donorName, email, phone, pan, city }}
         onClose={() => setReceiptModalOpen(false)}
         onReceiptSaved={(updatedLocal, record, synced) => {
-          setHistory(updatedLocal);
+          if (user && isVerified) {
+            setHistory((prev) => [
+              record,
+              ...prev.filter((r) => r.receiptNo !== record.receiptNo),
+            ]);
+          } else {
+            setHistory(updatedLocal);
+          }
           setLatestReceipt(record);
           setSavedToCloud(synced);
         }}
