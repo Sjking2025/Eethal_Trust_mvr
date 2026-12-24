@@ -299,6 +299,17 @@ const USER_ERROR_MESSAGES: Record<string, string> = {
   DATABASE_ERROR: "We could not save your request right now. Please try again.",
   MISSING_EXPECTED_ROW: "We could not complete your request right now. Please try again.",
   CONFIGURATION_ERROR: "Service configuration is incomplete. Please contact support.",
+  GATEWAY_TIMEOUT:
+    "The selected payment provider timed out. Please retry or choose another gateway.",
+  GATEWAY_UPSTREAM_ERROR:
+    "The payment provider could not process this request right now. Please try another option.",
+  INVALID_SIGNATURE:
+    "We could not verify the payment response signature. Your money has not been charged twice.",
+  PAYMENT_DECLINED:
+    "Your payment was declined by the bank or provider. Please retry or choose another payment option.",
+  GATEWAY_CIRCUIT_OPEN:
+    "This payment provider is temporarily busy. Please choose one of the other available options.",
+  REQUEST_CANCELLED: "The payment request was cancelled.",
   INTERNAL_ERROR: "Something went wrong on our end. Please try again later.",
 };
 
@@ -335,28 +346,21 @@ export function requestIdMiddleware(
   next();
 }
 
+function readRetryAfterSec(error: AppError): number | undefined {
+  if (!isUnknownRecord(error) || !("retryAfterSec" in error)) return undefined;
+  const val = error["retryAfterSec"];
+  return typeof val === "number" && Number.isFinite(val) && val > 0 ? val : undefined;
+}
+
 export function formatErrorResponse(
   error: unknown,
   requestId: string
 ): { statusCode: number; body: Record<string, unknown>; retryAfterSec?: number } {
-  if (error instanceof RateLimitError) {
-    return {
-      statusCode: error.statusCode,
-      retryAfterSec: error.retryAfterSec,
-      body: {
-        error: {
-          code: error.code,
-          message: error.message,
-          details: error.details,
-          request_id: requestId,
-        },
-      },
-    };
-  }
-
   if (error instanceof AppError) {
+    const retryAfterSec = readRetryAfterSec(error);
     return {
       statusCode: error.statusCode,
+      ...(retryAfterSec !== undefined ? { retryAfterSec } : {}),
       body: {
         error: {
           code: error.code,

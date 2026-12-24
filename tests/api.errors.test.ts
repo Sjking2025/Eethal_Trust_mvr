@@ -10,6 +10,7 @@ import {
   mapPgErrorToAppError,
   NotFoundError,
   ok,
+  RateLimitError,
   requestIdMiddleware,
   sendApiError,
   ServiceUnavailableError,
@@ -17,6 +18,7 @@ import {
   ValidationError,
   withRetry,
 } from "../src/lib/errors.ts";
+import { GatewayCircuitOpenError } from "../src/payments/index.ts";
 import { requireRow } from "../src/db/queryHelpers.ts";
 import { securityHeadersMiddleware } from "../src/middleware/security.ts";
 import {
@@ -165,6 +167,10 @@ describe("Unified API Error Envelopes & Request Schemas", () => {
     expect(ok(42)).toEqual({ ok: true, value: 42 });
     expect(err(dupErr)).toEqual({ ok: false, error: dupErr });
     expect(getUserMessage("DUPLICATE_RECORD")).not.toContain("23505");
+    expect(getUserMessage("GATEWAY_CIRCUIT_OPEN")).toContain("temporarily busy");
+    expect(getUserMessage("GATEWAY_TIMEOUT")).toContain("timed out");
+    expect(getUserMessage("PAYMENT_DECLINED")).toContain("declined");
+    expect(getUserMessage("INVALID_SIGNATURE")).toContain("signature");
 
     let transientAttempts = 0;
     const sleepMock = vi.fn(async () => {});
@@ -201,6 +207,12 @@ describe("Unified API Error Envelopes & Request Schemas", () => {
     app.use(securityHeadersMiddleware);
     app.use(express.json());
     app.post("/api/ping", (_req, res) => res.json({ ok: true }));
+    app.get("/api/circuit-open", () => {
+      throw new GatewayCircuitOpenError("razorpay", 42, ["billdesk", "paytm"]);
+    });
+    app.get("/api/rate-limit", () => {
+      throw new RateLimitError(30);
+    });
     app.get("/api/boom", () => {
       throw new Error("Gateway fault Bearer secret.jwt.token PAN ABCDE1234F");
     });
@@ -239,6 +251,17 @@ describe("Unified API Error Envelopes & Request Schemas", () => {
     const api404 = await request(app).get("/api/nonexistent");
     expect(api404.status).toBe(404);
     expect(api404.body.error.code).toBe("NOT_FOUND");
+
+    const circuitRes = await request(app).get("/api/circuit-open");
+    expect(circuitRes.status).toBe(503);
+    expect(circuitRes.headers["retry-after"]).toBe("42");
+    expect(circuitRes.body.error.code).toBe("GATEWAY_CIRCUIT_OPEN");
+    expect(circuitRes.body.error.details.alternatives).toEqual(["billdesk", "paytm"]);
+
+    const limitRes = await request(app).get("/api/rate-limit");
+    expect(limitRes.status).toBe(429);
+    expect(limitRes.headers["retry-after"]).toBe("30");
+    expect(limitRes.body.error.code).toBe("RATE_LIMITED");
 
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
