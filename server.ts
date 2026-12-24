@@ -427,7 +427,8 @@ async function startServer(): Promise<void> {
             "else return;"
           );
         res.status(200).type("application/javascript").send(patched);
-      } catch {
+      } catch (err) {
+        console.warn("[vite] Failed to transform /@vite/client:", err);
         next();
       }
     });

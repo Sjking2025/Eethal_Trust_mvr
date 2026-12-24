@@ -45,7 +45,16 @@ export async function authFetch(input, init = {}) {
 
 export async function apiJson(url, options = {}) {
   const res = await authFetch(url, options);
-  const data = await res.json().catch(() => ({}));
+  const data =
+    res.status === 204
+      ? {}
+      : await res.json().catch((parseError) => {
+          const contentType = res.headers.get("content-type") || "";
+          if (contentType.includes("json") || res.ok) {
+            console.warn(`[api] Failed to parse JSON from ${url} (${res.status}):`, parseError);
+          }
+          return {};
+        });
   if (!res.ok) {
     const errObj = data?.error;
     const message =

@@ -1,5 +1,5 @@
 import { maskPan } from "../lib/pii.ts";
-import { mapPgErrorToAppError, type AppError } from "../lib/errors.ts";
+import { DatabaseError, mapPgErrorToAppError, type AppError } from "../lib/errors.ts";
 import { db } from "./index.ts";
 import { auditLog, type AuditLogRow } from "./schema.ts";
 
@@ -48,7 +48,7 @@ export function readEnum<T extends string>(
   fallback: T
 ): T {
   const str = String(value ?? "");
-  return (allowed as readonly string[]).includes(str) ? (str as T) : fallback;
+  return allowed.find((item) => item === str) ?? fallback;
 }
 
 export function readPositiveAmount(value: unknown, min: number): number {
@@ -65,7 +65,11 @@ export function readDisplayOrder(payload: BoundaryPayload, fallback = 10): numbe
 
 export function requireRow<T>(row: T | undefined, context: string): T {
   if (row === undefined) {
-    throw new Error(`${context}: expected database row to be returned.`);
+    throw new DatabaseError(
+      `${context}: expected database row to be returned.`,
+      "MISSING_EXPECTED_ROW",
+      500
+    );
   }
   return row;
 }

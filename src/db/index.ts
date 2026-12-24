@@ -37,6 +37,17 @@ export function resolveDbSslConfig(
   return false;
 }
 
+function requireEnvValue(
+  env: NodeJS.ProcessEnv,
+  key: "SQL_HOST" | "SQL_USER" | "SQL_PASSWORD" | "SQL_DB_NAME"
+): string {
+  const value = env[key];
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new ConfigurationError(`Missing required PostgreSQL configuration: ${key}`);
+  }
+  return key === "SQL_PASSWORD" ? value : value.trim();
+}
+
 /**
  * Validates required runtime PostgreSQL environment variables fail-fast.
  */
@@ -52,10 +63,10 @@ export function readDbPoolConfig(
   }
 
   return {
-    host: env["SQL_HOST"]!.trim(),
-    user: env["SQL_USER"]!.trim(),
-    password: env["SQL_PASSWORD"]!,
-    database: env["SQL_DB_NAME"]!.trim(),
+    host: requireEnvValue(env, "SQL_HOST"),
+    user: requireEnvValue(env, "SQL_USER"),
+    password: requireEnvValue(env, "SQL_PASSWORD"),
+    database: requireEnvValue(env, "SQL_DB_NAME"),
     ssl: resolveDbSslConfig(env),
     max: POOL_MAX_CONNECTIONS,
     idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,

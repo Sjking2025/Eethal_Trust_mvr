@@ -17,6 +17,7 @@ import {
   ValidationError,
   withRetry,
 } from "../src/lib/errors.ts";
+import { requireRow } from "../src/db/queryHelpers.ts";
 import { securityHeadersMiddleware } from "../src/middleware/security.ts";
 import {
   maskEmail,
@@ -129,8 +130,30 @@ describe("Unified API Error Envelopes & Request Schemas", () => {
     const checkErr = mapPgErrorToAppError({ code: "23514" }, "testCheck");
     expect(checkErr).toBeInstanceOf(ValidationError);
 
+    const truncErr = mapPgErrorToAppError({ code: "22001" }, "testTrunc");
+    expect(truncErr).toBeInstanceOf(ValidationError);
+
+    const rangeErr = mapPgErrorToAppError({ code: "22003" }, "testRange");
+    expect(rangeErr).toBeInstanceOf(ValidationError);
+
     const lockErr = mapPgErrorToAppError({ code: "40001" }, "testLock");
     expect(lockErr).toBeInstanceOf(ServiceUnavailableError);
+
+    const timeoutErr = mapPgErrorToAppError({ code: "57014" }, "testTimeout");
+    expect(timeoutErr).toBeInstanceOf(ServiceUnavailableError);
+
+    const connErr = mapPgErrorToAppError({ code: "08001" }, "testConn");
+    expect(connErr).toBeInstanceOf(ServiceUnavailableError);
+
+    expect(() => requireRow(undefined, "testRequireRow")).toThrow(DatabaseError);
+    expect(() => requireRow(undefined, "testRequireRow")).toThrow(/expected database row/);
+    expect(getUserMessage("MISSING_EXPECTED_ROW")).not.toContain("MISSING_EXPECTED_ROW");
+
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      withRetry(async () => "never", { signal: controller.signal })
+    ).rejects.toThrow();
 
     const unknownDbErr = mapPgErrorToAppError(
       new Error("SELECT * FROM secret_sql"),

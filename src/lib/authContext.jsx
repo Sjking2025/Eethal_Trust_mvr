@@ -130,8 +130,11 @@ export function AuthProvider({ children }) {
         setUnclaimedCount(Number(payload.unclaimedCount || 0));
         return payload;
       }
-    } catch {
-      // Fallback to Firestore admins collection when SQL backend is unreachable
+    } catch (syncError) {
+      console.warn(
+        "[auth] Backend session sync unavailable, falling back to role check:",
+        syncError instanceof Error ? syncError.message : syncError
+      );
     }
 
     if (bootstrapped) {
@@ -154,8 +157,11 @@ export function AuthProvider({ children }) {
         setIsStaff(allowed);
         return null;
       }
-    } catch {
-      // Keep non-admin state on lookup error
+    } catch (lookupError) {
+      console.warn(
+        "[auth] Firestore admin fallback lookup failed:",
+        lookupError instanceof Error ? lookupError.message : lookupError
+      );
     }
 
     setIsAdmin(false);
@@ -164,7 +170,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    getRedirectResult(auth).catch(() => {});
+    getRedirectResult(auth).catch((err) => {
+      console.warn("[auth] Redirect sign-in completion failed:", err?.code || err?.message || err);
+    });
 
     let active = true;
     const unsub = onIdTokenChanged(auth, async (nextUser) => {
@@ -250,9 +258,13 @@ export function AuthProvider({ children }) {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       const trimmedName = displayName.trim();
       if (trimmedName) {
-        await updateProfile(cred.user, { displayName: trimmedName }).catch(() => {});
+        await updateProfile(cred.user, { displayName: trimmedName }).catch((profileErr) => {
+          console.warn("[auth] Display name update failed:", profileErr?.message || profileErr);
+        });
       }
-      await sendEmailVerification(cred.user).catch(() => {});
+      await sendEmailVerification(cred.user).catch((verifyErr) => {
+        console.warn("[auth] Verification email dispatch failed:", verifyErr?.code || verifyErr?.message || verifyErr);
+      });
       await cred.user.getIdToken(true);
       return {
         ok: true,

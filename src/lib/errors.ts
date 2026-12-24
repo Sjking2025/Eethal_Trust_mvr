@@ -120,8 +120,10 @@ const TRANSIENT_PG_CODES = new Set([
   "55P03", // lock_not_available
   "53300", // too_many_connections
   "53400", // configuration_limit_exceeded
+  "57014", // query_canceled / statement_timeout
   "57P03", // cannot_connect_now
   "08000", // connection_exception
+  "08001", // sqlclient_unable_to_establish_sqlconnection
   "08003", // connection_does_not_exist
   "08006", // connection_failure
 ]);
@@ -132,9 +134,13 @@ const TRANSIENT_NODE_CODES = new Set([
   "ECONNREFUSED",
 ]);
 
+function isUnknownRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 function readErrorStringProp(error: unknown, key: string): string | undefined {
-  if (typeof error !== "object" || error === null) return undefined;
-  const val = (error as Record<string, unknown>)[key];
+  if (!isUnknownRecord(error)) return undefined;
+  const val = error[key];
   return typeof val === "string" ? val : undefined;
 }
 
@@ -149,8 +155,8 @@ export function extractPgErrorCode(error: unknown, maxDepth = 4): string | undef
     if (code && PG_SQLSTATE_REGEX.test(code)) {
       return code;
     }
-    if (typeof current === "object" && current !== null && "cause" in current) {
-      current = (current as { cause?: unknown }).cause;
+    if (isUnknownRecord(current) && "cause" in current) {
+      current = current["cause"];
     } else {
       break;
     }
@@ -193,7 +199,13 @@ export function mapPgErrorToAppError(error: unknown, context: string): AppError 
       { cause: error }
     );
   }
-  if (pgCode === "23514" || pgCode === "22P02" || pgCode === "23502") {
+  if (
+    pgCode === "23514" ||
+    pgCode === "22P02" ||
+    pgCode === "23502" ||
+    pgCode === "22001" ||
+    pgCode === "22003"
+  ) {
     return new ValidationError(
       "Input violated database integrity constraints.",
       undefined,
@@ -219,6 +231,7 @@ export interface RetryOptions {
   maxAttempts?: number;
   baseDelayMs?: number;
   maxDelayMs?: number;
+  signal?: AbortSignal;
   retryIf?: (error: unknown) => boolean;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -238,7 +251,7 @@ export function isRetriableError(error: unknown): boolean {
 
 /**
  * Retries transient failures using exponential backoff with jitter.
- * Deterministic 4xx/constraint errors are never retried.
+ * Deterministic 4xx/constraint errors and aborted signals are never retried.
  */
 export async function withRetry<T>(
   fn: () => Promise<T>,
@@ -249,14 +262,16 @@ export async function withRetry<T>(
   const maxDelayMs = Math.max(baseDelayMs, options.maxDelayMs ?? 5_000);
   const retryIf = options.retryIf ?? isRetriableError;
   const sleep = options.sleep ?? defaultSleep;
+  const signal = options.signal;
 
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    signal?.throwIfAborted();
     try {
       return await fn();
     } catch (error) {
       lastError = error;
-      if (attempt === maxAttempts || !retryIf(error)) {
+      if (signal?.aborted || attempt === maxAttempts || !retryIf(error)) {
         throw error;
       }
       const jitter = Math.random() * baseDelayMs;
@@ -282,6 +297,7 @@ const USER_ERROR_MESSAGES: Record<string, string> = {
   DB_TEMPORARILY_UNAVAILABLE:
     "Our ledger is temporarily busy. Please retry in a few seconds.",
   DATABASE_ERROR: "We could not save your request right now. Please try again.",
+  MISSING_EXPECTED_ROW: "We could not complete your request right now. Please try again.",
   CONFIGURATION_ERROR: "Service configuration is incomplete. Please contact support.",
   INTERNAL_ERROR: "Something went wrong on our end. Please try again later.",
 };
@@ -414,9 +430,12 @@ export function asyncHandler(
 }
 
 function isJsonSyntaxError(error: unknown): boolean {
-  if (!(error instanceof SyntaxError)) return false;
-  const rec = error as unknown as Record<string, unknown>;
-  return rec["status"] === 400 && "body" in rec;
+  return (
+    error instanceof SyntaxError &&
+    isUnknownRecord(error) &&
+    error["status"] === 400 &&
+    "body" in error
+  );
 }
 
 /**

@@ -77,9 +77,39 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  * @nist ac-3 "Least-data persistence"
  */
 export function sanitizeGatewayMetadata(
-  input: Record<string, unknown>,
+  input: Readonly<Record<string, unknown>>,
   maxDepth = 4
 ): Record<string, unknown> {
+  function sanitizeRecord(
+    record: Readonly<Record<string, unknown>>,
+    depth: number
+  ): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [rawKey, entryVal] of Object.entries(record)) {
+      const normalizedKey = rawKey.trim().toLowerCase();
+      if (STRIP_KEY_NAMES.has(normalizedKey)) {
+        out[rawKey] = "[REDACTED]";
+        continue;
+      }
+      if (MASK_KEY_NAMES.has(normalizedKey) && typeof entryVal === "string") {
+        if (normalizedKey === "pan") {
+          out[rawKey] = maskPan(entryVal);
+        } else if (
+          normalizedKey === "email" ||
+          normalizedKey.includes("vpa") ||
+          normalizedKey === "upi_id"
+        ) {
+          out[rawKey] = maskEmail(entryVal);
+        } else {
+          out[rawKey] = maskPhone(entryVal);
+        }
+        continue;
+      }
+      out[rawKey] = sanitizeValue(entryVal, depth + 1);
+    }
+    return out;
+  }
+
   function sanitizeValue(value: unknown, depth: number): unknown {
     if (typeof value === "string") {
       return redactSensitiveText(value.slice(0, 1024));
@@ -96,28 +126,8 @@ export function sanitizeGatewayMetadata(
     if (!isPlainRecord(value)) {
       return String(value);
     }
-
-    const out: Record<string, unknown> = {};
-    for (const [rawKey, entryVal] of Object.entries(value)) {
-      const normalizedKey = rawKey.trim().toLowerCase();
-      if (STRIP_KEY_NAMES.has(normalizedKey)) {
-        out[rawKey] = "[REDACTED]";
-        continue;
-      }
-      if (MASK_KEY_NAMES.has(normalizedKey) && typeof entryVal === "string") {
-        if (normalizedKey === "pan") {
-          out[rawKey] = maskPan(entryVal);
-        } else if (normalizedKey === "email" || normalizedKey.includes("vpa") || normalizedKey === "upi_id") {
-          out[rawKey] = maskEmail(entryVal);
-        } else {
-          out[rawKey] = maskPhone(entryVal);
-        }
-        continue;
-      }
-      out[rawKey] = sanitizeValue(entryVal, depth + 1);
-    }
-    return out;
+    return sanitizeRecord(value, depth);
   }
 
-  return sanitizeValue(input, 0) as Record<string, unknown>;
+  return sanitizeRecord(input, 0);
 }
