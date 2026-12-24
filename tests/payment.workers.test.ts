@@ -1,7 +1,21 @@
 import crypto from "node:crypto";
 import "dotenv/config";
 import { and, eq, inArray } from "drizzle-orm";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { firestoreSetMock, firestoreDocMock, firestoreCollectionMock } = vi.hoisted(() => {
+  const firestoreSetMock = vi.fn(async () => {});
+  const firestoreDocMock = vi.fn(() => ({ set: firestoreSetMock }));
+  const firestoreCollectionMock = vi.fn(() => ({ doc: firestoreDocMock }));
+  return { firestoreSetMock, firestoreDocMock, firestoreCollectionMock };
+});
+
+vi.mock("../src/lib/firebase-admin.ts", () => ({
+  BOOTSTRAPPED_ADMIN_EMAIL: "dna.callus@gmail.com",
+  adminAuth: { verifyIdToken: vi.fn() },
+  adminFirestore: { collection: firestoreCollectionMock },
+}));
+
 import { db } from "../src/db/index.ts";
 import {
   createPaymentIntentTx,
@@ -16,6 +30,7 @@ import {
   paymentAttempts,
   paymentIntents,
   refunds,
+  users,
 } from "../src/db/schema.ts";
 import {
   ConfigurationError,
@@ -23,6 +38,7 @@ import {
   ok,
   ServiceUnavailableError,
   UnauthorizedError,
+  ValidationError,
 } from "../src/lib/errors.ts";
 import {
   issueIntentToken,
@@ -30,7 +46,7 @@ import {
   verifyIntentToken,
 } from "../src/lib/intentToken.ts";
 import { runExpirySweepBatch } from "../src/workers/expiryWorker.ts";
-import { runOutboxBatch } from "../src/workers/outboxWorker.ts";
+import { runOutboxBatch, syncDonationToFirestore } from "../src/workers/outboxWorker.ts";
 import { startPollingWorker } from "../src/workers/workerRunner.ts";
 
 const hasDbEnv = Boolean(
@@ -114,9 +130,23 @@ describe("Module 1.3a Scoped Guest Intent Token & Polling Runner", () => {
     if (!badSig.ok) {
       expect(badSig.error).toBeInstanceOf(UnauthorizedError);
     }
+
+    // Invalid issuance inputs & malformed payloads
+    expect(() =>
+      issueIntentToken({ intentId: 0, intentCode: "ET-1", secretOverride: secret })
+    ).toThrow(ValidationError);
+    expect(() =>
+      issueIntentToken({ intentId: 1, intentCode: "   ", secretOverride: secret })
+    ).toThrow(ValidationError);
+
+    const malformed = verifyIntentToken("not-three-parts", { secretOverride: secret });
+    expect(malformed.ok).toBe(false);
+    if (!malformed.ok) {
+      expect(malformed.error.code).toBe("INVALID_INTENT_TOKEN");
+    }
   });
 
-  it("awaits in-flight batch cleanly on graceful stop()", async () => {
+  it("awaits in-flight batch cleanly and invokes onError when tick throws", async () => {
     let completed = false;
     const handle = startPollingWorker({
       name: "test-graceful",
@@ -128,6 +158,20 @@ describe("Module 1.3a Scoped Guest Intent Token & Polling Runner", () => {
     });
     await handle.stop();
     expect(completed).toBe(true);
+
+    const seenErrors: unknown[] = [];
+    const errHandle = startPollingWorker({
+      name: "test-error",
+      intervalMs: 10_000,
+      onTick: async () => {
+        throw new Error("tick boom");
+      },
+      onError: (e) => {
+        seenErrors.push(e);
+      },
+    });
+    await errHandle.stop();
+    expect(seenErrors).toHaveLength(1);
   });
 });
 
@@ -137,6 +181,11 @@ describe.skipIf(!hasDbEnv)(
     const testRunId = `test-wrk-${crypto.randomBytes(4).toString("hex")}`;
     const createdIntentIds: number[] = [];
     const createdOutboxIds: number[] = [];
+    const createdUserIds: number[] = [];
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
 
     function buildValidInput() {
       return {
@@ -210,6 +259,9 @@ describe.skipIf(!hasDbEnv)(
         await db
           .delete(paymentIntents)
           .where(inArray(paymentIntents.id, createdIntentIds));
+      }
+      if (createdUserIds.length > 0) {
+        await db.delete(users).where(inArray(users.id, createdUserIds));
       }
     });
 
@@ -455,6 +507,62 @@ describe.skipIf(!hasDbEnv)(
         .from(paymentIntents)
         .where(eq(paymentIntents.id, errorIntent.id));
       expect(stillPending?.status).toBe("pending");
+    });
+
+    it("reclaims stalled processing outbox jobs and syncs masked-PAN Firestore read model", async () => {
+      const [donorUser] = await db
+        .insert(users)
+        .values({ uid: `fb_uid_${testRunId}`, email: `fs_${testRunId}@example.org` })
+        .returning();
+      createdUserIds.push(donorUser!.id);
+
+      const { intent } = await createPaymentIntentTx(buildValidInput(), donorUser!.id, {
+        requestId: testRunId,
+      });
+      createdIntentIds.push(intent.id);
+      const a1 = await preparePaymentAttemptTx({
+        intentId: intent.id,
+        gateway: "razorpay",
+        actor: { requestId: testRunId },
+      });
+      const settled = await settleAttemptCaptureTx({
+        intentId: intent.id,
+        attemptId: a1.attempt.id,
+        gatewayPaymentId: `pay_fs_${testRunId}`,
+        actor: { requestId: testRunId },
+      });
+
+      const [obRow] = await db
+        .select()
+        .from(outboxEvents)
+        .where(eq(outboxEvents.idempotencyKey, `outbox:firestore:${settled.donation.id}`));
+      createdOutboxIds.push(obRow!.id);
+
+      // Simulate crashed worker holding 'processing' lock > 5 minutes ago
+      const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+      await db
+        .update(outboxEvents)
+        .set({ status: "processing", updatedAt: tenMinutesAgo })
+        .where(eq(outboxEvents.id, obRow!.id));
+
+      const reclaimed = await runOutboxBatch({
+        batchSize: 10,
+      });
+      expect(reclaimed.sent).toBeGreaterThanOrEqual(1);
+      expect(firestoreCollectionMock).toHaveBeenCalledWith("donations");
+      expect(firestoreDocMock).toHaveBeenCalledWith(`pg_${settled.donation.id}`);
+      expect(firestoreSetMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ownerId: donorUser!.uid,
+          pan: "******234F",
+          verificationStatus: "Verified",
+        }),
+        { merge: true }
+      );
+
+      await expect(syncDonationToFirestore(999_999_999)).rejects.toBeInstanceOf(
+        ValidationError
+      );
     });
   }
 );

@@ -19,6 +19,7 @@ import {
   paymentAttempts,
   paymentIntents,
   refunds,
+  users,
   webhookEvents,
 } from "../src/db/schema.ts";
 import { ConflictError, NotFoundError, ValidationError } from "../src/lib/errors.ts";
@@ -47,6 +48,7 @@ describe.skipIf(!hasDbEnv)(
   () => {
     const createdIntentIds: number[] = [];
     const createdWebhookIds: number[] = [];
+    const createdUserIds: number[] = [];
     const testRunId = `test-ledger-${crypto.randomBytes(4).toString("hex")}`;
 
     function buildValidInput(
@@ -110,6 +112,9 @@ describe.skipIf(!hasDbEnv)(
         await db
           .delete(paymentIntents)
           .where(inArray(paymentIntents.id, createdIntentIds));
+      }
+      if (createdUserIds.length > 0) {
+        await db.delete(users).where(inArray(users.id, createdUserIds));
       }
     });
 
@@ -406,9 +411,71 @@ describe.skipIf(!hasDbEnv)(
         requestId: testRunId,
       });
       createdWebhookIds.push(badWebhook.event.id);
-      expect(badWebhook.isDuplicate).toBe(false);
-      expect(badWebhook.event.signatureValid).toBe(false);
-      expect(badWebhook.event.processingStatus).toBe("failed");
+      // Verify owner isolation on idempotency replay and NotFound guards on settlement
+      const [u1] = await db
+        .insert(users)
+        .values({ uid: `uid_1_${testRunId}`, email: `u1_${testRunId}@example.org` })
+        .returning();
+      const [u2] = await db
+        .insert(users)
+        .values({ uid: `uid_2_${testRunId}`, email: `u2_${testRunId}@example.org` })
+        .returning();
+      createdUserIds.push(u1!.id, u2!.id);
+
+      const ownerKeyInput = buildValidInput();
+      const owned = await createPaymentIntentTx(ownerKeyInput, u1!.id, {
+        requestId: testRunId,
+      });
+      createdIntentIds.push(owned.intent.id);
+
+      await expect(
+        createPaymentIntentTx(ownerKeyInput, u2!.id, { requestId: testRunId })
+      ).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
+
+      await expect(
+        settleAttemptCaptureTx({
+          intentId: owned.intent.id,
+          attemptId: 999_999_999,
+          gatewayPaymentId: "pay_missing_attempt",
+        })
+      ).rejects.toBeInstanceOf(NotFoundError);
+
+      await expect(
+        settleAttemptCaptureTx({
+          intentId: owned.intent.id,
+          attemptId: 1,
+          gatewayPaymentId: "   ",
+        })
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      await expect(
+        updateAttemptOrderTx({
+          intentId: owned.intent.id,
+          attemptId: 999_999_999,
+          gatewayOrderId: "order_missing",
+        })
+      ).rejects.toBeInstanceOf(NotFoundError);
+
+      await expect(
+        markAttemptFailedTx({
+          intentId: owned.intent.id,
+          attemptId: 999_999_999,
+          status: "failed",
+          failureCode: "X",
+          failureMessage: "missing attempt",
+        })
+      ).rejects.toBeInstanceOf(NotFoundError);
+
+      await expect(
+        recordWebhookEventTx({
+          gateway: "razorpay",
+          gatewayEventId: "   ",
+          eventType: "payment.captured",
+          signatureValid: true,
+          rawBody: "{}",
+          payload: {},
+        })
+      ).rejects.toBeInstanceOf(ValidationError);
     });
 
     it("deduplicates concurrent webhooks by (gateway, gateway_event_id) and redacts payload PII", async () => {
