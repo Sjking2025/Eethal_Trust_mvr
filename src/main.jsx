@@ -20,6 +20,7 @@ import "@fontsource/noto-serif-tamil/400.css";
 import "@fontsource/noto-serif-tamil/600.css";
 import "@fontsource/noto-serif-tamil/700.css";
 import "./ankur.css";
+import "./liquid-glass.css";
 
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { AuthProvider, ErrorBoundary } from "./lib/authContext";
