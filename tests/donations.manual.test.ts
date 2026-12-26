@@ -60,12 +60,20 @@ describe("Manual QR / Bank / FCRA Donation Validation", () => {
       ...validUpiPayload,
       currency: "USD",
       amount: 25,
+      phone: "+6591234567",
+      countryCode: "SG",
       city: "Singapore",
       pan: "",
       paymentRef: "SBININBB2612098",
       modeLabel: "FCRA International Wire (SWIFT)",
     });
     expect(fcra.city).toBe("Singapore");
+    expect(fcra.phone).toBe("+6591234567");
+
+    // Reject invalid 9-digit Indian mobile on INR
+    expect(() =>
+      manualDonationSchema.parse({ ...validUpiPayload, phone: "+91982001234" })
+    ).toThrow();
 
     expect(() =>
       manualDonationSchema.parse({ ...validUpiPayload, pan: "INVALIDPAN" })

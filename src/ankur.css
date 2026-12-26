@@ -1236,6 +1236,37 @@ html.tour-mode #root {
   color: var(--terracotta-dark);
   font-weight: 500;
 }
+.phone-composite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.phone-dial-fixed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--sage-surface);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.phone-country-select {
+  width: 134px;
+}
+@media (max-width: 480px) {
+  .phone-composite.is-intl {
+    grid-template-columns: 1fr;
+  }
+  .phone-country-select {
+    width: 100%;
+  }
+}
 .input,
 .select,
 .textarea {

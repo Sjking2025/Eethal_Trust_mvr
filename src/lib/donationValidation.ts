@@ -4,6 +4,17 @@ import { CURRENCY_CODES, DONATION_FREQUENCIES } from "../db/schema.ts";
 const SYNTHETIC_PREFIX_RE = /^(UPI|NEFT|WIRE|ANK)-[A-Z0-9]{4,10}$/i;
 const UTR_FORMAT_RE = /^[A-Za-z0-9][A-Za-z0-9\-_/]{5,39}$/;
 const PAN_FORMAT_RE = /^[A-Za-z]{5}\d{4}[A-Za-z]$/;
+const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
+
+function isIndianMobileNumber(rawPhone: string): boolean {
+  let digits = rawPhone.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) {
+    digits = digits.slice(2);
+  } else if (digits.length === 11 && digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+  return INDIAN_MOBILE_RE.test(digits);
+}
 
 export const donorCommonFields = {
   donorName: z
@@ -22,6 +33,7 @@ export const donorCommonFields = {
         message: "Enter a valid 8–15 digit phone / WhatsApp number.",
       }
     ),
+  countryCode: z.string().trim().max(10).optional().default(""),
   pan: z
     .string()
     .trim()
@@ -43,7 +55,13 @@ export const donorCommonFields = {
 };
 
 export function addCurrencyAmountIssues(
-  data: { currency: "INR" | "USD"; amount: number; city: string },
+  data: {
+    currency: "INR" | "USD";
+    amount: number;
+    city: string;
+    phone: string;
+    countryCode?: string;
+  },
   ctx: z.RefinementCtx
 ): void {
   const min = data.currency === "USD" ? 10 : 100;
@@ -56,6 +74,20 @@ export function addCurrencyAmountIssues(
           ? "Minimum FCRA wire contribution is $10."
           : "Minimum INR contribution is ₹100.",
     });
+  }
+  if (data.currency === "INR") {
+    const cleanCountry = (data.countryCode || "").trim().toUpperCase();
+    const looksIndian =
+      cleanCountry === "IN" ||
+      data.phone.trim().startsWith("+91") ||
+      !/^\+/.test(data.phone.trim());
+    if (looksIndian && !isIndianMobileNumber(data.phone)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["phone"],
+        message: "Enter a valid 10-digit Indian mobile number starting with 6–9 (+91).",
+      });
+    }
   }
   if (data.currency === "USD" && data.city.trim().length < 2) {
     ctx.addIssue({

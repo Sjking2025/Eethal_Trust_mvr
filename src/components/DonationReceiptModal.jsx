@@ -14,6 +14,12 @@ import {
   X,
 } from "lucide-react";
 import { ALLOCATION_BUCKETS, TRUST, formatInr, formatUsd } from "../data/trustData";
+import {
+  extractLocalPhoneAndCountry,
+  findCountryByCode,
+  formatE164Phone,
+  INDIA_COUNTRY,
+} from "../data/countryDialCodes.ts";
 import { generateReceiptNumber } from "../lib/storage";
 import { saveDonationCloud } from "../lib/trustStore";
 import { download80GReceiptPdf } from "../lib/receiptPdf";
@@ -21,13 +27,14 @@ import { useAuth } from "../lib/authContext";
 import { useLang } from "../lib/i18n";
 import {
   isSyntheticPaymentRef,
+  isValidCountryPhone,
   isValidEmail,
   isValidPan,
-  isValidPhoneDigits,
   UTR_FORMAT_REGEX,
 } from "../lib/validators";
 import { UpiQrCode } from "./UpiQrCode";
 import { DonationAuthGate } from "./DonationAuthGate";
+import { DonorPhoneField } from "./DonorPhoneField";
 import { EditorialSelect } from "./EditorialSelect";
 import { EDITORIAL_EASE } from "./MotionPrimitives";
 import { useToast } from "./Shell";
@@ -101,6 +108,7 @@ export function DonationReceiptModal({
   const [utrRef, setUtrRef] = useState("");
   const [donorName, setDonorName] = useState("");
   const [email, setEmail] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState("IN");
   const [phone, setPhone] = useState("");
   const [pan, setPan] = useState("");
   const [city, setCity] = useState("");
@@ -138,6 +146,7 @@ export function DonationReceiptModal({
     setUtrRef("");
     setDonorName("");
     setEmail("");
+    setPhoneCountry("IN");
     setPhone("");
     setPan("");
     setCity("");
@@ -171,10 +180,13 @@ export function DonationReceiptModal({
 
     setDonorName(prefill.donorName || user?.displayName || "");
     setEmail(prefill.email || user?.email || "");
-    setPhone(prefill.phone || user?.phoneNumber || "");
+    const rawPhone = prefill.phone || user?.phoneNumber || "";
+    const parsedPhone = extractLocalPhoneAndCountry(rawPhone, targetCurrency);
+    setPhoneCountry(parsedPhone.countryCode);
+    setPhone(parsedPhone.localNumber);
     setPan(prefill.pan || "");
     setCity(prefill.city || "");
-  }, [open, initialMode, initialAmount, initialCurrency, initialFundId, prefill.donorName, prefill.email, prefill.phone, prefill.pan, prefill.city, user]);
+  }, [open, initialMode, initialAmount, initialCurrency, initialFundId, prefill.donorName, prefill.email, prefill.phone, prefill.countryCode, prefill.pan, prefill.city, user]);
 
   // Body scroll lock, focus management, Escape to close
   useEffect(() => {
@@ -211,8 +223,14 @@ export function DonationReceiptModal({
     if (prevCurrency !== nextCurrency) {
       if (nextCurrency === "USD") {
         setAmount(Math.max(10, Math.round((Number(amount) || 1850) / TRUST.usdToInr)));
+        const nextParsed = extractLocalPhoneAndCountry(
+          phoneCountry === "IN" ? "" : formatE164Phone(findCountryByCode(phoneCountry).dialCode, phone),
+          "USD"
+        );
+        setPhoneCountry(nextParsed.countryCode);
       } else {
         setAmount(Math.max(100, Math.round((Number(amount) || 25) * TRUST.usdToInr)));
+        setPhoneCountry(INDIA_COUNTRY.code);
       }
     }
   }
@@ -227,6 +245,8 @@ export function DonationReceiptModal({
       showToast(`Select and copy: ${text}`);
     }
   }
+
+  const activeCountry = currency === "USD" ? findCountryByCode(phoneCountry) : INDIA_COUNTRY;
 
   function validate() {
     const next = {};
@@ -243,10 +263,15 @@ export function DonationReceiptModal({
     if (!isValidEmail(email)) {
       next.email = isTa ? "சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்." : "Enter a valid email address.";
     }
-    if (!isValidPhoneDigits(phone)) {
-      next.phone = isTa
-        ? "சரியான 8–15 இலக்க தொலைபேசி / WhatsApp எண்ணை உள்ளிடவும்."
-        : "Enter a valid 8–15 digit phone / WhatsApp number.";
+    if (!isValidCountryPhone(activeCountry.code, phone)) {
+      next.phone =
+        currency === "INR"
+          ? isTa
+            ? "6–9 இல் தொடங்கும் 10 இலக்க இந்திய மொபைல் எண்ணை உள்ளிடவும்."
+            : "Enter a valid 10-digit Indian mobile number (starts with 6–9)."
+          : isTa
+            ? `${activeCountry.nameTa} (${activeCountry.dialCode}) நாட்டிற்கான சரியான எண்ணை உள்ளிடவும்.`
+            : `Enter a valid ${activeCountry.nameEn} phone number (${activeCountry.minDigits}–${activeCountry.maxDigits} digits).`;
     }
     if (cleanRef.length < 6) {
       next.utrRef = isTa
@@ -263,8 +288,8 @@ export function DonationReceiptModal({
     }
     if (currency === "USD" && city.trim().length < 2) {
       next.city = isTa
-        ? "FCRA வெளிநாட்டுப் பரிமாற்றத்திற்கு நாடு / நகரம் கட்டாயமாகும்."
-        : "Country / City is required for FCRA international wire transfers.";
+        ? "FCRA வெளிநாட்டுப் பரிமாற்றத்திற்கு நகரம் & நாடு கட்டாயமாகும்."
+        : "City & Country is required for FCRA international wire transfers.";
     }
     if (currency === "INR" && pan.trim() && !isValidPan(pan)) {
       next.pan = isTa ? "PAN வடிவம்: ABCDE1234F." : "PAN format should look like ABCDE1234F.";
@@ -284,6 +309,15 @@ export function DonationReceiptModal({
     setSubmitting(true);
     setErrors((prev) => ({ ...prev, form: undefined }));
     const now = new Date();
+    const formattedPhone = formatE164Phone(activeCountry.dialCode, phone);
+    const locationLabel =
+      currency === "USD"
+        ? city.trim().toLowerCase().includes(activeCountry.nameEn.toLowerCase()) ||
+          activeCountry.code === "OTHER"
+          ? city.trim()
+          : `${city.trim()}, ${activeCountry.nameEn}`
+        : city.trim();
+
     const record = {
       receiptNo: generateReceiptNumber(),
       paymentRef: utrRef.trim().toUpperCase(),
@@ -294,9 +328,10 @@ export function DonationReceiptModal({
       }),
       donorName: donorName.trim(),
       email: email.trim().toLowerCase(),
-      phone: phone.trim(),
+      phone: formattedPhone,
+      countryCode: activeCountry.code,
       pan: currency === "INR" ? pan.trim().toUpperCase() : "",
-      city: city.trim(),
+      city: locationLabel,
       currency,
       amount: Number(amount),
       frequency: "once",
@@ -705,29 +740,22 @@ export function DonationReceiptModal({
                           </span>
                         )}
                       </div>
-                      <div className="field-group">
-                        <label htmlFor="modal-donor-phone" className="field-label">
-                          {isTa ? "WhatsApp / தொலைபேசி" : "WhatsApp / Phone"} <span aria-hidden="true">*</span>
-                        </label>
-                        <input
-                          id="modal-donor-phone"
-                          type="tel"
-                          required
-                          aria-required="true"
-                          aria-invalid={!!errors.phone}
-                          aria-describedby={errors.phone ? "modal-donor-phone-error" : undefined}
-                          className="input tabular"
-                          autoComplete="tel"
-                          placeholder="+91 98200 12345"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                        />
-                        {errors.phone && (
-                          <span id="modal-donor-phone-error" className="field-error" role="alert">
-                            {errors.phone}
-                          </span>
-                        )}
-                      </div>
+                      <DonorPhoneField
+                        id="modal-donor-phone"
+                        currency={currency}
+                        countryCode={phoneCountry}
+                        localPhone={phone}
+                        onCountryChange={(nextCode) => {
+                          setPhoneCountry(nextCode);
+                          setErrors((prev) => ({ ...prev, phone: undefined }));
+                        }}
+                        onLocalPhoneChange={(nextPhone) => {
+                          setPhone(nextPhone);
+                          if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+                        }}
+                        error={errors.phone}
+                        isTa={isTa}
+                      />
                     </div>
 
                     <div className="receipt-form-grid">
@@ -788,7 +816,8 @@ export function DonationReceiptModal({
                       <label htmlFor="modal-pan-city" className="field-label">
                         {currency === "USD" ? (
                           <>
-                            {isTa ? "நாடு / நகரம்" : "Country / City"} <span aria-hidden="true">*</span>
+                            {isTa ? "நகரம் & நாடு (FCRA பதிவு)" : "City & Country (for FCRA)"}{" "}
+                            <span aria-hidden="true">*</span>
                           </>
                         ) : isTa ? (
                           "PAN எண் (80G / Form 10BE-க்கு, விருப்பத்திற்குரியது)"
@@ -803,11 +832,19 @@ export function DonationReceiptModal({
                           required
                           aria-required="true"
                           aria-invalid={!!errors.city}
-                          aria-describedby={errors.city ? "modal-pan-city-error" : undefined}
+                          aria-describedby={errors.city ? "modal-pan-city-error" : "modal-pan-city-hint"}
                           className="input"
-                          placeholder="e.g. Singapore"
+                          autoComplete="country-name"
+                          placeholder={
+                            isTa
+                              ? `எ.கா. ${activeCountry.nameTa}`
+                              : `e.g. City, ${activeCountry.nameEn}`
+                          }
                           value={city}
-                          onChange={(e) => setCity(e.target.value)}
+                          onChange={(e) => {
+                            setCity(e.target.value);
+                            if (errors.city) setErrors((prev) => ({ ...prev, city: undefined }));
+                          }}
                         />
                       ) : (
                         <input
@@ -822,6 +859,13 @@ export function DonationReceiptModal({
                           value={pan}
                           onChange={(e) => setPan(e.target.value.toUpperCase())}
                         />
+                      )}
+                      {currency === "USD" && (
+                        <span id="modal-pan-city-hint" className="field-hint">
+                          {isTa
+                            ? "FCRA வெளிநாட்டுப் பரிமாற்ற அறிக்கைக்கு கட்டாயம் (80G பொருந்தாது)."
+                            : "Required for FCRA wire reporting (Indian 80G does not apply to USD)."}
+                        </span>
                       )}
                       {errors.city && (
                         <span id="modal-pan-city-error" className="field-error" role="alert">
