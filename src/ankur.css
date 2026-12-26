@@ -624,7 +624,7 @@ html.tour-mode #root {
 }
 
 @media (min-width: 961px) {
-  .tour-panel > *:not(.ed-layer-texture):not(.ed-layer-shape) {
+  .tour-panel > *:not(.ed-layer-texture):not(.ed-layer-shape):not(.ed-sparkle) {
     width: 100%;
     height: var(--tour-content-h);
     min-height: 0;

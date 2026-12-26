@@ -77,7 +77,7 @@ export function ProgramsPage() {
                   delay={0.08}
                 >
                   <div className="kicker">
-                    {String(idx + 1).padStart(2, "0")}. {program.time}
+                    {`${String(idx + 1).padStart(2, "0")}. ${program.time}`}
                   </div>
                   <h2 className="h-section">
                     {isTa && program.titleTa ? program.titleTa : program.title}

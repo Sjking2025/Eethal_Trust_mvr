@@ -9,3 +9,4 @@
 | [ADR-005](ADR-005-savepoint-settlement-and-scoped-intent-tokens.md) | Savepoint Capture Settlement, Post-Rollback Expiry Persistence & Scoped Guest Intent Tokens | Accepted | 2026-12-25 |
 | [ADR-006](ADR-006-circuit-breaker-ssrf-and-retry-contracts.md) | Hybrid `gateway_health` Circuit Breaker Cache, Outbound SSRF Guard & Uniform `Retry-After` Contracts | Accepted | 2026-12-25 |
 | [ADR-007](ADR-007-mandatory-verified-auth-and-donor-stewardship.md) | Top-Bar Sign-In Ordering, Mandatory Verified Donor Authentication & Stewardship Data Lineage | Accepted | 2026-12-26 |
+| [ADR-008](ADR-008-editorial-graphics-system-and-scroll-motion.md) | Vector Editorial Graphics System, Scroll-Synced Roadmap Geometry & Motion Invariants | Accepted | 2026-12-26 |

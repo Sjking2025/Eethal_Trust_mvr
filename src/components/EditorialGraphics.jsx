@@ -227,7 +227,7 @@ export function SparkleAccentSvg({
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      className={`ed-layer-content ed-sparkle ${className}`.trim()}
+      className={`ed-layer-texture ed-sparkle ${className}`.trim()}
     >
       <path
         d="M12 2V8M12 16V22M2 12H8M16 12H22"
