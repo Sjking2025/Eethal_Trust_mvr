@@ -455,7 +455,7 @@ export function SiteFooter() {
               </span>
             </div>
             <p className="mt-3" style={{ fontSize: 14, color: "var(--on-dark-muted)", maxWidth: "42ch", lineHeight: 1.65 }}>
-              {t.tagline}.
+              {t.tagline}
             </p>
             <div className="flex-row mt-4" style={{ flexWrap: "wrap", gap: 10 }}>
               <LanguageToggle compact dark />
@@ -474,7 +474,7 @@ export function SiteFooter() {
               <Link to="/programs">{t.drawer.routes["/programs"][0]}</Link>
               <Link to="/transparency">{t.drawer.routes["/transparency"][0]}</Link>
               <Link to="/gallery">{t.drawer.routes["/gallery"][0]}</Link>
-              <Link to="/sponsors">{t.drawer.routes["/sponsors"][0]}</Link>
+              <Link to="/allies">{t.drawer.routes["/sponsors"][0]}</Link>
             </div>
           </div>
 

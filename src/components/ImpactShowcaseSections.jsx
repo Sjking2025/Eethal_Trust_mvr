@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import { useLang } from "../lib/i18n";
 import { RevealBlock, StaggerGroup, StaggerItem } from "./MotionPrimitives";
+import {
+  BotanicalLeafSilhouetteSvg,
+  CornerDotMatrixSvg,
+  EditorialRingArc,
+  SparkleAccentSvg,
+} from "./EditorialGraphics";
 
 const SPONSORSHIP_BENEFITS = [
   {
@@ -218,6 +224,8 @@ export function OurImpactStatsSection({ className = "" }) {
         />
       </svg>
 
+      <CornerDotMatrixSvg className="our-impact-dots" cols={6} rows={4} opacity={0.14} />
+
       <div className="container" style={{ position: "relative", zIndex: 1 }}>
         <RevealBlock>
           <div className="impact-section-head">
@@ -272,7 +280,10 @@ export function SponsorshipHelpsChildBand({ className = "" }) {
       aria-labelledby="child-support-band-heading"
       className={`child-support-band ${className}`.trim()}
     >
-      <div className="child-support-ring" aria-hidden="true" />
+      <EditorialRingArc tone="terracotta" position="top-left" className="child-support-ring" />
+      <BotanicalLeafSilhouetteSvg className="child-support-leaf" opacity={0.09} />
+      <SparkleAccentSvg className="child-support-sparkle--left" size={16} opacity={0.34} />
+      <SparkleAccentSvg className="child-support-sparkle--right" size={14} opacity={0.3} />
       <div className="container child-support-inner">
         <RevealBlock>
           <div className="kicker kicker-light" style={{ justifyContent: "center", marginBottom: 12 }}>

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { GouacheBrushUnderlineSvg } from "./EditorialGraphics";
 
 const STAGES = {
   en: [
@@ -177,15 +178,7 @@ export function ContributionSineWave({ lang = "en" }) {
             <h2 id="how-help-moves-heading" className="h-section mt-2">
               {isTa ? "நான்கு எளிய படிகள்" : "Four clear steps"}
             </h2>
-            <svg className="sine-brush-underline" viewBox="0 0 240 12" fill="none" aria-hidden="true">
-              <path
-                d="M3 8.5 C 62 3.5, 148 3, 237 7.5"
-                stroke="var(--terracotta)"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                strokeOpacity="0.68"
-              />
-            </svg>
+            <GouacheBrushUnderlineSvg className="sine-brush-underline" />
           </div>
           <div className="roadmap-meta-cluster">
             <div className="meta-row">

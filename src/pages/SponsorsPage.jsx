@@ -26,8 +26,6 @@ import {
   BotanicalArc,
   EDITORIAL_EASE,
   RevealBlock,
-  StaggerGroup,
-  StaggerItem,
 } from "../components/MotionPrimitives";
 import { triggerHaptic } from "../lib/touchEffects";
 
@@ -397,7 +395,7 @@ export function SponsorsPage() {
   }
 
   return (
-    <main id="main" className="page-shell" tabIndex={-1}>
+    <main id="main" className="page-shell page-shell--flush-bottom" tabIndex={-1}>
       <section className="container">
         <RevealBlock className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
           <div>
@@ -460,13 +458,22 @@ export function SponsorsPage() {
             })}
           </div>
 
-          <StaggerGroup className="grid-3 mt-6">
+          <div className="grid-3 mt-6">
             {filteredPartners.map((partner, idx) => {
               const displayName = isTa && partner.nameTa ? partner.nameTa : partner.name;
               const sector = isTa && partner.sectorTa ? partner.sectorTa : partner.sector;
               const isSelected = selectedAlly?.slug === partner.slug;
               return (
-                <StaggerItem key={partner.docId || partner.slug}>
+                <motion.div
+                  key={`${activeFilter}-${partner.docId || partner.slug}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: Math.min(idx * 0.04, 0.2),
+                    ease: EDITORIAL_EASE,
+                  }}
+                >
                   <button
                     type="button"
                     className={`surface-soft ally-card stack-sm${isSelected ? " is-selected" : ""}`}
@@ -494,10 +501,10 @@ export function SponsorsPage() {
                       </span>
                     </div>
                   </button>
-                </StaggerItem>
+                </motion.div>
               );
             })}
-          </StaggerGroup>
+          </div>
 
           <RevealBlock className="surface-ochre mt-8 flex-between" style={{ gap: 24, flexWrap: "wrap" }}>
             <div>
