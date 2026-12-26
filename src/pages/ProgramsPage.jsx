@@ -10,12 +10,18 @@ import {
   ParallaxFrame,
   RevealBlock,
 } from "../components/MotionPrimitives";
+import { OurImpactStatsSection } from "../components/ImpactShowcaseSections";
+import {
+  CornerDotMatrixSvg,
+  EditorialRingArc,
+  GouacheBrushUnderlineSvg,
+} from "../components/EditorialGraphics";
 
 export function ProgramsPage() {
   const { lang } = useLang();
   const isTa = lang === "ta";
   return (
-    <main id="main" className="page-shell" tabIndex={-1}>
+    <main id="main" className="page-shell page-shell--flush-bottom" tabIndex={-1}>
       <section className="container">
         <RevealBlock className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
           <div>
@@ -28,6 +34,7 @@ export function ProgramsPage() {
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)", maxWidth: "18ch" }}>
               {isTa ? "ஒவ்வொரு நாளையும் ஒளிரச் செய்யும் பணிகள்" : "Simple care, every single day"}
             </h1>
+            <GouacheBrushUnderlineSvg opacity={0.62} />
             <p className="prose-body mt-4">
               {isTa
                 ? "கல்வி, சூடான உணவு, அன்பான சூழல் — இதுவே எங்கள் ஈதல் அறக்கட்டளை."
@@ -44,10 +51,17 @@ export function ProgramsPage() {
         </RevealBlock>
       </section>
 
-      <div className="mt-8">
+      <OurImpactStatsSection className="mt-8" />
+
+      <div>
         {PROGRAMS.map((program, idx) => (
-          <section key={program.id} id={program.id} className={`band ${program.tone}`}>
-            <div className="container">
+          <section key={program.id} id={program.id} className={`band ${program.tone} ed-frame`}>
+            {idx % 2 === 0 ? (
+              <CornerDotMatrixSvg className="ph3-band-dots" cols={6} rows={4} color="var(--terracotta)" opacity={0.12} />
+            ) : (
+              <EditorialRingArc tone="terracotta" position="top-left" className="ph3-band-ring" />
+            )}
+            <div className="container ed-layer-content">
               <div className="grid-2" style={{ alignItems: "center" }}>
                 <div style={{ order: idx % 2 === 1 ? 2 : 1 }}>
                   <ParallaxFrame
@@ -63,7 +77,7 @@ export function ProgramsPage() {
                   delay={0.08}
                 >
                   <div className="kicker">
-                    {String(idx + 1).padStart(2, "0")}. {program.time}
+                    {`${String(idx + 1).padStart(2, "0")}. ${program.time}`}
                   </div>
                   <h2 className="h-section">
                     {isTa && program.titleTa ? program.titleTa : program.title}

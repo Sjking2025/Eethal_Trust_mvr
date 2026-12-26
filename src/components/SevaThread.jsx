@@ -190,32 +190,22 @@ export function SevaThread({
                   />
                 )}
                 <span className="seva-morph-tab-inner">
-                  <span
-                    className="seva-morph-tab-dot"
-                    style={{
-                      backgroundColor: isActive
-                        ? itemMeta.accent || "#EE8137"
-                        : "rgba(25, 46, 37, 0.25)",
-                    }}
+                  <Icon
+                    size={15}
                     aria-hidden="true"
+                    className="seva-morph-tab-icon"
+                    style={
+                      isActive && itemMeta.accent
+                        ? { color: itemMeta.accent, opacity: 1 }
+                        : undefined
+                    }
                   />
-                  <Icon size={15} aria-hidden="true" className="seva-morph-tab-icon" />
                   <span className="seva-morph-tab-label-full">{fullLabel}</span>
                   <span className="seva-morph-tab-label-short">{shortLabel}</span>
                 </span>
               </button>
             );
           })}
-        </div>
-
-        {/* Fine silk connecting thread */}
-        <div className="seva-morph-thread-track" aria-hidden="true">
-          <motion.span
-            className="seva-morph-thread-fill"
-            initial={false}
-            animate={{ width: `${progressPct}%` }}
-            transition={reduceMotion ? { duration: 0 } : { duration: 0.48, ease: MORPH_EASE }}
-          />
         </div>
       </div>
 
@@ -292,7 +282,7 @@ export function SevaThread({
 
                 <p className="seva-morph-overlay-desc">
                   {isTa
-                    ? program?.summaryTa || activeItem.descTa
+                    ? activeItem.descTa || program?.summaryTa
                     : activeItem.descEn}
                 </p>
 
@@ -342,6 +332,16 @@ export function SevaThread({
             >
               <ArrowRight size={16} aria-hidden="true" />
             </button>
+          </div>
+
+          {/* Fine silk connecting progress thread along bottom edge of canvas */}
+          <div className="seva-morph-thread-track" aria-hidden="true">
+            <motion.span
+              className="seva-morph-thread-fill"
+              initial={false}
+              animate={{ width: `${progressPct}%` }}
+              transition={reduceMotion ? { duration: 0 } : { duration: 0.48, ease: MORPH_EASE }}
+            />
           </div>
         </div>
       </div>

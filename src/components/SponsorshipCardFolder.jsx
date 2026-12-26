@@ -3,9 +3,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownRight, Eye, EyeOff } from "lucide-react";
 import { ALLOCATION_BUCKETS, TRUST } from "../data/trustData";
 import { EDITORIAL_EASE } from "./MotionPrimitives";
+import { ContourHaloSvg } from "./EditorialGraphics";
 import { triggerHaptic } from "../lib/touchEffects";
-
-const CONTOUR_RADII = Array.from({ length: 12 }, (_, idx) => 54 + idx * 26);
 
 const FOLDER_SPRING = {
   type: "spring",
@@ -143,25 +142,13 @@ export function SponsorshipCardFolder({
           />
 
           {/* Subtle archival topographic contour lines */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 360 225"
+          <ContourHaloSvg
             className="giving-folder-contours"
-            preserveAspectRatio="xMidYMid slice"
-          >
-            {CONTOUR_RADII.map((r, i) => (
-              <circle
-                key={r}
-                cx="-16"
-                cy="-14"
-                r={r}
-                fill="none"
-                stroke="#f8f7f2"
-                strokeOpacity={Math.max(0.05, 0.24 - i * 0.015)}
-                strokeWidth="1"
-              />
-            ))}
-          </svg>
+            rings={12}
+            startRadius={54}
+            stroke="#f8f7f2"
+            baseOpacity={0.24}
+          />
 
           {/* Measured contrast scrim */}
           <div className="giving-folder-scrim" aria-hidden="true" />

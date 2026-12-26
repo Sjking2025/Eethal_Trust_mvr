@@ -5,6 +5,7 @@ import { GALLERY_ITEMS, SOCIAL_POSTS } from "../data/trustData";
 import { fetchPublicMedia, fetchPublicSocialPosts, resolveMediaSrc } from "../lib/trustStore";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
+import { GouacheBrushUnderlineSvg } from "../components/EditorialGraphics";
 import { useSwipeGesture } from "../lib/touchEffects";
 
 const FILTERS = [
@@ -225,6 +226,7 @@ export function GalleryPage() {
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)" }}>
               {t.gallery.title}
             </h1>
+            <GouacheBrushUnderlineSvg opacity={0.58} />
             <p className="prose-body mt-3">{t.gallery.sub}</p>
           </div>
           <LanguageToggle compact />

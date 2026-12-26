@@ -1,0 +1,31 @@
+{
+  "version": "1",
+  "project_version": "2.1",
+  "repo": {
+    "owner": "Sjking2025",
+    "name": "ET_prod",
+    "develop_branch": "development",
+    "main_branch": "main"
+  },
+  "github": {
+    "project_id": "",
+    "project_number": null,
+    "status_field_id": "",
+    "statuses": {
+      "todo": "",
+      "in_progress": "",
+      "done": ""
+    }
+  },
+  "stack": {
+    "language": "typescript",
+    "build_cmd": "npm.cmd run build --ignore-scripts",
+    "lint_cmd": "npx.cmd --no-install eslint .",
+    "test_cmd": "npx.cmd --no-install vitest run"
+  },
+  "branches": {
+    "feature": "feature/",
+    "fix": "fix/",
+    "release": "release/"
+  }
+}

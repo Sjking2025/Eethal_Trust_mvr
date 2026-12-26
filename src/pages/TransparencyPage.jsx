@@ -23,9 +23,13 @@ import {
   AnimatedAllocBar,
   BotanicalArc,
   RevealBlock,
-  StaggerGroup,
-  StaggerItem,
 } from "../components/MotionPrimitives";
+import { ContributionSineWave } from "../components/ContributionSineWave";
+import {
+  ContourHaloSvg,
+  CornerDotMatrixSvg,
+  GouacheBrushUnderlineSvg,
+} from "../components/EditorialGraphics";
 
 const CATEGORIES = [
   { id: "all", label: "All Entries" },
@@ -108,7 +112,7 @@ export function TransparencyPage() {
   );
 
   return (
-    <main id="main" className="page-shell" tabIndex={-1}>
+    <main id="main" className="page-shell page-shell--flush-bottom" tabIndex={-1}>
       <section className="container">
         <RevealBlock>
           <div className="flex-between" style={{ alignItems: "center", gap: 12 }}>
@@ -134,60 +138,13 @@ export function TransparencyPage() {
         </RevealBlock>
       </section>
 
-      {/* End-to-End Visual Journey */}
-      <section className="band band-ivory mt-8">
-        <div className="container">
-          <div className="flex-between">
-            <div>
-              <div className="kicker">{lang === "ta" ? "நம்பிக்கையின் பயணம்" : "How Your Help Moves"}</div>
-              <h2 className="h-section mt-2">
-                {lang === "ta" ? "நான்கு எளிய படிகள்" : "Four clear steps"}
-              </h2>
-            </div>
-            <div className="meta-row">
-              <ShieldCheck size={16} aria-hidden="true" style={{ color: "var(--forest-accent)" }} />
-              <span>{lang === "ta" ? "தனித்தனி உள்நாட்டு & FCRA கணக்கு" : "Segregated INR & FCRA"}</span>
-            </div>
-          </div>
-
-          <StaggerGroup className="grid-4 mt-6">
-            {(lang === "ta"
-              ? [
-                  { step: "01", title: "உங்கள் உதவி", desc: "அன்போடு அளிக்கும் எந்தத் தொகையும் ரசீதுடன் பதிவாகும்.", detail: "உடனடி 80G ரசீது" },
-                  { step: "02", title: "வங்கிப் பாதுகாப்பு", desc: "உள்நாட்டு & வெளிநாட்டு நிதி தனித்தனி கணக்குகளில் சேரும்.", detail: "கலப்பு இல்லை" },
-                  { step: "03", title: "நேரடிப் பகிர்வு", desc: "உணவு 34%, கல்வி 32%, சமூகம் 18%, நலம் 9%.", detail: "86% நேரடிப் பயன்" },
-                  { step: "04", title: "திறந்த கணக்கு", desc: "விவசாயி, ஆசிரியர், மருத்துவச் செலவு அனைத்தும் இங்கே.", detail: "ஒளிவற்ற பதிவேடு" },
-                ]
-              : [
-                  { step: "01", title: "Your Gift", desc: "Every kindness is logged with an instant receipt.", detail: "Instant 80G PDF" },
-                  { step: "02", title: "Safe Banking", desc: "INR and foreign gifts sit in separate bank accounts.", detail: "Zero cross-mixing" },
-                  { step: "03", title: "Clear Split", desc: "Food 34%, Classes 32%, Care 18%, Health 9%.", detail: "86% direct impact" },
-                  { step: "04", title: "Open Proof", desc: "Payments to farmers, teachers & clinics logged openly.", detail: "Public voucher book" },
-                ]
-            ).map((stage, i) => (
-              <StaggerItem key={stage.step} className="surface-soft stack-sm" style={{ justifyContent: "space-between" }}>
-                <div>
-                  <div className="flex-between">
-                    <span className="font-display tabular" style={{ fontSize: 28, fontWeight: 700, color: "var(--terracotta)" }}>
-                      {stage.step}
-                    </span>
-                    {i < 3 && <ArrowRight size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />}
-                  </div>
-                  <h3 className="h-card mt-2" style={{ fontSize: "1.4rem" }}>{stage.title}</h3>
-                  <p style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--ink-soft)", marginTop: 8 }}>{stage.desc}</p>
-                </div>
-                <div style={{ fontSize: 12, color: "var(--muted)", paddingTop: 10, borderTop: "1px solid var(--rule)" }}>
-                  {stage.detail}
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerGroup>
-        </div>
-      </section>
+      {/* End-to-End Alternating Sine-Wave Journey */}
+      <ContributionSineWave lang={lang} />
 
       {/* Interactive Simulator */}
-      <section className="band band-ochre">
-        <div className="container">
+      <section className="band band-ochre ed-frame">
+        <CornerDotMatrixSvg className="ph3-band-dots" cols={6} rows={4} color="var(--terracotta)" opacity={0.13} />
+        <div className="container ed-layer-content">
           <div className="grid-2" style={{ alignItems: "start" }}>
             <div className="stack-md">
               <div className="kicker">Interactive Allocation Simulator</div>
@@ -275,8 +232,18 @@ export function TransparencyPage() {
               </div>
             </div>
 
-            <RevealBlock className="surface stack-md" delay={0.08}>
-              <div className="flex-between" style={{ gap: 12, flexWrap: "wrap" }}>
+            <RevealBlock className="surface stack-md ed-frame" delay={0.08}>
+              <ContourHaloSvg
+                rings={7}
+                originX={350}
+                originY={-16}
+                startRadius={48}
+                step={28}
+                stroke="var(--ink)"
+                baseOpacity={0.055}
+                opacityStep={0.006}
+              />
+              <div className="flex-between ed-layer-content" style={{ gap: 12, flexWrap: "wrap" }}>
                 <span style={{ fontWeight: 600, fontSize: 14 }}>{t.home.auditTitle}</span>
                 <span className="tabular" style={{ fontSize: 13, color: "var(--muted)" }}>Total: {formatValue(amount)}</span>
               </div>
@@ -307,6 +274,7 @@ export function TransparencyPage() {
             <div>
               <div className="kicker">{t.transparency.ledgerKicker}</div>
               <h2 className="h-section mt-2">{t.transparency.ledgerTitle}</h2>
+              <GouacheBrushUnderlineSvg className="ph3-brush-tight" color="var(--forest-accent)" opacity={0.55} />
             </div>
             <div className="flex-row" style={{ alignItems: "center", gap: 16 }}>
               <div className="flex-row" style={{ gap: 8 }}>

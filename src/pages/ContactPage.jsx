@@ -11,12 +11,15 @@ import {
 } from "lucide-react";
 import { TRUST } from "../data/trustData";
 import { generateTicketId, getEnquiries, saveEnquiry } from "../lib/storage";
+import { ApiRequestError } from "../lib/apiClient";
+import { isValidEmail, isValidPhoneDigits } from "../lib/validators";
 import { fetchEnquiriesCloud, saveEnquiryCloud } from "../lib/trustStore";
 import { useAuth } from "../lib/authContext";
 import { AnimatePresence, motion } from "framer-motion";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
+import { CornerDotMatrixSvg, GouacheBrushUnderlineSvg } from "../components/EditorialGraphics";
 import { EditorialSelect } from "../components/EditorialSelect";
 import { SocialLinks } from "../components/SocialLinks";
 
@@ -43,7 +46,7 @@ function formatCloudDate(ts) {
 export function ContactPage() {
   const [params] = useSearchParams();
   const showToast = useToast();
-  const { user, isAdmin, signInGoogle } = useAuth();
+  const { user, sessionEpoch, isAdmin, isVerified, openAuthModal } = useAuth();
   const { t } = useLang();
 
   const [name, setName] = useState("");
@@ -60,14 +63,30 @@ export function ContactPage() {
   useEffect(() => {
     if (!user) {
       setCloudMode(false);
-      setEnquiries(getEnquiries());
+      if (sessionEpoch > 0) {
+        setEnquiries([]);
+        setSubmitted(null);
+        setName("");
+        setEmail("");
+        setPhone("");
+        setMessage("");
+        setErrors({});
+      } else {
+        setEnquiries(getEnquiries());
+      }
       return;
     }
-    if (user.displayName) setName((prev) => prev || user.displayName);
-    if (user.email) setEmail((prev) => prev || user.email);
-    if (!user.emailVerified) return;
+    setName(user.displayName || "");
+    setEmail(user.email || "");
+    setPhone(user.phoneNumber || "");
+    if (!isVerified) {
+      setEnquiries([]);
+      setCloudMode(false);
+      return;
+    }
 
     let active = true;
+    setEnquiries([]);
     fetchEnquiriesCloud(user.uid, isAdmin)
       .then((docs) => {
         if (!active || !docs) return;
@@ -84,19 +103,20 @@ export function ContactPage() {
           }))
         );
       })
-      .catch(() => {
+      .catch((error) => {
+        console.warn("Enquiry cloud fetch failed:", error?.message || error);
         if (active) setCloudMode(false);
       });
     return () => {
       active = false;
     };
-  }, [user, isAdmin]);
+  }, [user?.uid, isAdmin, isVerified, sessionEpoch]);
 
   function validate() {
     const next = {};
     if (name.trim().length < 2) next.name = "Please share your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email address.";
-    if (phone.replace(/\D/g, "").length < 8) next.phone = "Enter a valid phone / WhatsApp number.";
+    if (!isValidEmail(email)) next.email = "Enter a valid email address.";
+    if (!isValidPhoneDigits(phone)) next.phone = "Enter a valid phone / WhatsApp number.";
     if (message.trim().length < 10) next.message = "Please include a brief note (at least 10 characters).";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -124,8 +144,8 @@ export function ContactPage() {
     };
 
     try {
-      if (user && user.emailVerified) {
-        await saveEnquiryCloud(record, user.uid);
+      await saveEnquiryCloud(record, isVerified ? user?.uid : null);
+      if (user && isVerified) {
         setCloudMode(true);
         setEnquiries((prev) => [record, ...prev]);
         showToast(`Enquiry ${record.ticketId} saved to Staff CMS & auto-reply ready`);
@@ -141,7 +161,13 @@ export function ContactPage() {
         setEmail("");
       }
       setPhone("");
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status < 500) {
+        showToast(error.message || "Please check your enquiry details and try again.");
+        setErrors((prev) => ({ ...prev, form: error.message }));
+        return;
+      }
+      console.warn("Enquiry cloud submit unavailable, saved locally:", error?.message || error);
       const next = saveEnquiry(record);
       setEnquiries(next);
       setSubmitted(record);
@@ -151,17 +177,8 @@ export function ContactPage() {
     }
   }
 
-  async function handleSignIn() {
-    const res = await signInGoogle();
-    if (res?.ok) {
-      showToast("Signed in — enquiries will sync with Staff CMS");
-    } else if (res?.status === "blocked") {
-      showToast("Popup blocked — please allow popups to sign in");
-    } else if (res?.status === "cancelled") {
-      showToast("Sign-in cancelled");
-    } else {
-      showToast(res?.message || "Unable to sign in right now");
-    }
+  function handleSignIn() {
+    openAuthModal();
   }
 
   return (
@@ -176,13 +193,15 @@ export function ContactPage() {
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)" }}>
               {t.contact.title}
             </h1>
+            <GouacheBrushUnderlineSvg opacity={0.6} />
             <p className="prose-body mt-3">{t.contact.sub}</p>
           </div>
           <LanguageToggle compact />
         </RevealBlock>
 
         {/* Prominent Helpline Strip */}
-        <RevealBlock delay={0.1} className="surface-ochre mt-6 grid-3" style={{ gap: 24 }}>
+        <RevealBlock delay={0.1} className="surface-ochre mt-6 grid-3 ed-frame" style={{ gap: 24 }}>
+          <CornerDotMatrixSvg className="ph3-helpline-dots" cols={5} rows={4} color="var(--forest-accent)" opacity={0.12} />
           <div>
             <div className="flex-row" style={{ fontWeight: 600, fontSize: 13.5 }}>
               <Phone size={16} aria-hidden="true" style={{ color: "var(--terracotta)" }} />
@@ -288,6 +307,16 @@ export function ContactPage() {
             >
               <div style={{ fontWeight: 600, fontSize: 15 }}>Send an Enquiry</div>
 
+              {errors.form && (
+                <div
+                  className="surface-soft"
+                  role="alert"
+                  style={{ padding: "10px 14px", fontSize: 13, color: "var(--terracotta)", borderLeft: "3px solid var(--terracotta)" }}
+                >
+                  {errors.form}
+                </div>
+              )}
+
               <div className="grid-2" style={{ gap: 16 }}>
                 <div className="field-group">
                   <label htmlFor="enq-name" className="field-label">Your Name *</label>
@@ -354,7 +383,7 @@ export function ContactPage() {
 
               <div className="flex-between" style={{ gap: 12 }}>
                 <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                  {user && user.emailVerified
+                  {user && isVerified
                     ? "Signed in — enquiry will be saved to your account."
                     : "Instant confirmation shown immediately upon submit."}
                 </span>
@@ -365,7 +394,7 @@ export function ContactPage() {
               {!user && (
                 <div className="flex-between" style={{ paddingTop: 10, borderTop: "1px solid var(--rule)", gap: 12 }}>
                   <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                    Sign in with Google to track enquiries inside the trust cloud inbox.
+                    Sign in to track enquiries inside the trust cloud inbox.
                   </span>
                   <button type="button" className="btn btn-outline" onClick={handleSignIn} style={{ padding: "7px 14px", fontSize: 13 }}>
                     <LogIn size={14} aria-hidden="true" /> Sign in

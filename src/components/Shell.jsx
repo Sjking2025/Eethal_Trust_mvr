@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUp, Check, Menu as MenuIcon, Phone, X } from "lucide-react";
+import { ArrowUp, Check, LogIn, Phone, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { MEDIA, TRUST } from "../data/trustData";
 import { LanguageToggle, useLang } from "../lib/i18n";
+import { useAuth } from "../lib/authContext";
 import { PWAInstallButton } from "./PWAInstall";
 import { SocialLinks } from "./SocialLinks";
 import { prefersReducedMotion, triggerHaptic, useTouchRipple } from "../lib/touchEffects";
@@ -72,7 +73,83 @@ export function BrandMark({ size = 20 }) {
   );
 }
 
-export function TopBar({ heroOverlay = false, onOpenMenu }) {
+/**
+ * Resolves a concise display label for an authenticated donor without leaking full PII
+ * into limited navbar space.
+ */
+function formatTopBarDonorLabel(user) {
+  const name = typeof user?.displayName === "string" ? user.displayName.trim() : "";
+  if (name) return name.split(/\s+/)[0];
+  const email = typeof user?.email === "string" ? user.email.trim() : "";
+  if (email.includes("@")) return email.split("@")[0];
+  return typeof user?.phoneNumber === "string" ? user.phoneNumber : "Account";
+}
+
+/**
+ * State-aware TopBar authentication button placed immediately before the Donate CTA.
+ * @nist ia-2 "Identification and authentication"
+ */
+function TopBarAuthButton({ heroOverlay }) {
+  const { user, authReady, isVerified, openAuthModal } = useAuth();
+  const { t, lang } = useLang();
+  const isTa = lang === "ta";
+  const baseClass = heroOverlay ? "btn btn-outline-light btn-sm topbar-auth-btn" : "btn btn-outline btn-sm topbar-auth-btn";
+
+  if (!authReady) {
+    return (
+      <button type="button" className={baseClass} disabled aria-busy="true" aria-label={t.nav.signIn}>
+        <LogIn size={14} aria-hidden="true" />
+        <span className="topbar-auth-label">{t.nav.signIn}</span>
+      </button>
+    );
+  }
+
+  if (!user) {
+    return (
+      <button
+        type="button"
+        className={baseClass}
+        aria-haspopup="dialog"
+        aria-label={isTa ? "நன்கொடை அளிக்க உள்நுழைக" : "Sign in to donate"}
+        onClick={() => openAuthModal()}
+      >
+        <LogIn size={14} aria-hidden="true" />
+        <span className="topbar-auth-label">{t.nav.signIn}</span>
+      </button>
+    );
+  }
+
+  if (!isVerified) {
+    return (
+      <button
+        type="button"
+        className={`${baseClass} is-warning`}
+        aria-haspopup="dialog"
+        aria-label={isTa ? "மின்னஞ்சலைச் சரிபார்க்கவும்" : "Verify email to continue"}
+        onClick={() => openAuthModal({ tab: "email" })}
+      >
+        <ShieldAlert size={14} aria-hidden="true" />
+        <span className="topbar-auth-label">{t.nav.verifyEmail}</span>
+      </button>
+    );
+  }
+
+  const donorLabel = formatTopBarDonorLabel(user);
+  return (
+    <button
+      type="button"
+      className={baseClass}
+      aria-haspopup="dialog"
+      aria-label={isTa ? `கணக்கு: ${donorLabel}` : `Donor account: ${donorLabel}`}
+      onClick={() => openAuthModal()}
+    >
+      <ShieldCheck size={14} aria-hidden="true" />
+      <span className="topbar-auth-label">{donorLabel}</span>
+    </button>
+  );
+}
+
+export function TopBar({ heroOverlay = false, menuOpen = false, onOpenMenu }) {
   const { t } = useLang();
   return (
     <header className={`topbar${heroOverlay ? " topbar-hero" : ""}`}>
@@ -101,16 +178,24 @@ export function TopBar({ heroOverlay = false, onOpenMenu }) {
         </NavLink>
       </nav>
 
-      {/* Zone 3: 1 primary CTA (+ mobile menu button) */}
+      {/* Zone 3: Mobile menu + Login before Donate CTA */}
       <div className="topbar-actions">
         <button
           type="button"
-          className="topbar-menu-btn"
-          aria-label="Open site menu"
+          className={`topbar-menu-btn${menuOpen ? " is-open" : ""}`}
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? "Close site menu" : "Open site menu"}
           onClick={onOpenMenu}
         >
-          <MenuIcon size={18} />
+          <svg className="hamburger-svg" viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              className="hamburger-line hamburger-line-top-bottom"
+              d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
+            />
+            <path className="hamburger-line" d="M7 16 27 16" />
+          </svg>
         </button>
+        <TopBarAuthButton heroOverlay={heroOverlay} />
         <Link to="/donate" className="btn btn-primary btn-sm">
           {t.nav.donate}
         </Link>
@@ -120,7 +205,8 @@ export function TopBar({ heroOverlay = false, onOpenMenu }) {
 }
 
 export function IndexDrawer({ open, onClose }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const { user, isVerified, unclaimedCount, openAuthModal } = useAuth();
   const ref = useRef(null);
   const innerRef = useRef(null);
   const dragRef = useRef({ active: false, axis: null, startX: 0, startY: 0, startTime: 0, dx: 0, dy: 0 });
@@ -335,6 +421,22 @@ export function IndexDrawer({ open, onClose }) {
             </div>
             <div className="flex-row">
               <PWAInstallButton />
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  onClose();
+                  openAuthModal();
+                }}
+              >
+                {user
+                  ? lang === "ta"
+                    ? `கணக்கு${unclaimedCount > 0 && isVerified ? ` (${unclaimedCount})` : ""}`
+                    : `Account${unclaimedCount > 0 && isVerified ? ` (${unclaimedCount})` : ""}`
+                  : lang === "ta"
+                    ? "உள்நுழைக"
+                    : "Sign in"}
+              </button>
               <Link to="/donate" className="btn btn-primary" onClick={onClose}>
                 {t.drawer.supportChild}
               </Link>
@@ -360,7 +462,7 @@ export function SiteFooter() {
               </span>
             </div>
             <p className="mt-3" style={{ fontSize: 14, color: "var(--on-dark-muted)", maxWidth: "42ch", lineHeight: 1.65 }}>
-              {t.tagline}.
+              {t.tagline}
             </p>
             <div className="flex-row mt-4" style={{ flexWrap: "wrap", gap: 10 }}>
               <LanguageToggle compact dark />
@@ -379,7 +481,7 @@ export function SiteFooter() {
               <Link to="/programs">{t.drawer.routes["/programs"][0]}</Link>
               <Link to="/transparency">{t.drawer.routes["/transparency"][0]}</Link>
               <Link to="/gallery">{t.drawer.routes["/gallery"][0]}</Link>
-              <Link to="/sponsors">{t.drawer.routes["/sponsors"][0]}</Link>
+              <Link to="/allies">{t.drawer.routes["/sponsors"][0]}</Link>
             </div>
           </div>
 

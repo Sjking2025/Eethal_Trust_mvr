@@ -156,20 +156,23 @@ export function ParallaxFrame({
  * Thin botanical hairline rule that draws itself horizontally on entry.
  */
 export function EditorialRuleDraw({ className = "", style, color }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+
   return (
-    <motion.div
-      aria-hidden="true"
-      className={`editorial-rule-draw ${className}`}
-      style={{
-        backgroundColor: color || "var(--rule-strong)",
-        transformOrigin: "left center",
-        ...style,
-      }}
-      initial={{ scaleX: 0, opacity: 0.4 }}
-      whileInView={{ scaleX: 1, opacity: 1 }}
-      viewport={{ once: true, amount: 0.5 }}
-      transition={{ duration: 0.9, ease: EDITORIAL_EASE }}
-    />
+    <div ref={ref} aria-hidden="true" style={{ width: "100%" }}>
+      <motion.div
+        className={`editorial-rule-draw ${className}`}
+        style={{
+          backgroundColor: color || "var(--rule-strong)",
+          transformOrigin: "left center",
+          ...style,
+        }}
+        initial={{ scaleX: 0, opacity: 0.4 }}
+        animate={inView ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0.4 }}
+        transition={{ duration: 0.9, ease: EDITORIAL_EASE }}
+      />
+    </div>
   );
 }
 
@@ -297,8 +300,11 @@ export function TourPanelReveal({ children, delay = 0, className, style }) {
  * Animated allocation progress bar that draws cleanly using GPU scaleX.
  */
 export function AnimatedAllocBar({ pct, color, delay = 0 }) {
+  const trackRef = useRef(null);
+  const inView = useInView(trackRef, { once: true, amount: 0.15 });
+
   return (
-    <div className="alloc-bar-track">
+    <div ref={trackRef} className="alloc-bar-track">
       <motion.div
         className="alloc-bar-fill"
         style={{
@@ -307,9 +313,8 @@ export function AnimatedAllocBar({ pct, color, delay = 0 }) {
           transformOrigin: "left center",
         }}
         initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.9, delay, ease: EDITORIAL_EASE }}
+        animate={inView ? { scaleX: 1 } : { scaleX: 0 }}
+        transition={{ duration: 0.85, delay, ease: EDITORIAL_EASE }}
       />
     </div>
   );

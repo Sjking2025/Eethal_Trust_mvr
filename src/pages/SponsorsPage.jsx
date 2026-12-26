@@ -17,13 +17,19 @@ import { exportCsrAnnualReportPdf } from "../lib/ledgerExport";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { SponsorMarquee } from "../components/SponsorMarquee";
 import { TestimonialCarousel } from "../components/TestimonialCarousel";
+import {
+  OurImpactStatsSection,
+  SponsorshipHelpsChildBand,
+} from "../components/ImpactShowcaseSections";
+import {
+  BotanicalLeafSilhouetteSvg,
+  GouacheBrushUnderlineSvg,
+} from "../components/EditorialGraphics";
 import { useToast } from "../components/Shell";
 import {
   BotanicalArc,
   EDITORIAL_EASE,
   RevealBlock,
-  StaggerGroup,
-  StaggerItem,
 } from "../components/MotionPrimitives";
 import { triggerHaptic } from "../lib/touchEffects";
 
@@ -393,7 +399,7 @@ export function SponsorsPage() {
   }
 
   return (
-    <main id="main" className="page-shell" tabIndex={-1}>
+    <main id="main" className="page-shell page-shell--flush-bottom" tabIndex={-1}>
       <section className="container">
         <RevealBlock className="flex-between" style={{ alignItems: "flex-start", gap: 16 }}>
           <div>
@@ -456,13 +462,22 @@ export function SponsorsPage() {
             })}
           </div>
 
-          <StaggerGroup className="grid-3 mt-6">
+          <div className="grid-3 mt-6">
             {filteredPartners.map((partner, idx) => {
               const displayName = isTa && partner.nameTa ? partner.nameTa : partner.name;
               const sector = isTa && partner.sectorTa ? partner.sectorTa : partner.sector;
               const isSelected = selectedAlly?.slug === partner.slug;
               return (
-                <StaggerItem key={partner.docId || partner.slug}>
+                <motion.div
+                  key={`${activeFilter}-${partner.docId || partner.slug}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: Math.min(idx * 0.04, 0.2),
+                    ease: EDITORIAL_EASE,
+                  }}
+                >
                   <button
                     type="button"
                     className={`surface-soft ally-card stack-sm${isSelected ? " is-selected" : ""}`}
@@ -490,13 +505,14 @@ export function SponsorsPage() {
                       </span>
                     </div>
                   </button>
-                </StaggerItem>
+                </motion.div>
               );
             })}
-          </StaggerGroup>
+          </div>
 
-          <RevealBlock className="surface-ochre mt-8 flex-between" style={{ gap: 24, flexWrap: "wrap" }}>
-            <div>
+          <RevealBlock className="surface-ochre mt-8 flex-between ed-frame" style={{ gap: 24, flexWrap: "wrap" }}>
+            <BotanicalLeafSilhouetteSvg className="ph3-csr-leaf" color="var(--forest-accent)" opacity={0.08} />
+            <div className="ed-layer-content">
               <div className="kicker">{isTa ? "நிறுவனப் பங்களிப்பு (CSR)" : "CSR Partnership"}</div>
               <h2 className="h-card mt-2">
                 {isTa ? "நல்ல மாற்றத்திற்கு கைகோருங்கள்" : "Walk with us on a lasting cause"}
@@ -507,7 +523,7 @@ export function SponsorsPage() {
                   : "Download our 2-page annual report PDF or visit our courtyard in person."}
               </p>
             </div>
-            <div className="flex-row">
+            <div className="flex-row ed-layer-content">
               <button type="button" className="btn btn-outline" disabled={busyReport} onClick={handleDownloadReport}>
                 <FileText size={15} aria-hidden="true" />
                 {isTa ? "ஆண்டு அறிக்கை PDF" : "Annual Report PDF"}
@@ -519,6 +535,10 @@ export function SponsorsPage() {
           </RevealBlock>
         </div>
       </section>
+
+      <OurImpactStatsSection />
+
+      <SponsorshipHelpsChildBand />
 
       <section className="band band-celadon" aria-label={isTa ? "ஆதரவாளர்களின் கதைகள்" : "Supporter stories"}>
         <div className="container">
@@ -532,6 +552,7 @@ export function SponsorsPage() {
             <h2 className="h-section mt-3">
               {isTa ? "அன்பின் சின்னச் சாட்சிகள்" : "Stories of kindness that stay"}
             </h2>
+            <GouacheBrushUnderlineSvg className="ph3-brush-tight" opacity={0.56} />
           </RevealBlock>
           <TestimonialCarousel />
         </div>
