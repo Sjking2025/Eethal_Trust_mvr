@@ -166,7 +166,8 @@ function App() {
 
       <TopBar
         heroOverlay={isHome && heroScrollClear}
-        onOpenMenu={() => setMenuOpen(true)}
+        menuOpen={menuOpen}
+        onOpenMenu={() => setMenuOpen((prev) => !prev)}
       />
 
       <IndexDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />

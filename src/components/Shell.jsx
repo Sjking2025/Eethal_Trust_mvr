@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUp, Check, LogIn, Menu as MenuIcon, Phone, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { ArrowUp, Check, LogIn, Phone, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { MEDIA, TRUST } from "../data/trustData";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { useAuth } from "../lib/authContext";
@@ -149,7 +149,7 @@ function TopBarAuthButton({ heroOverlay }) {
   );
 }
 
-export function TopBar({ heroOverlay = false, onOpenMenu }) {
+export function TopBar({ heroOverlay = false, menuOpen = false, onOpenMenu }) {
   const { t } = useLang();
   return (
     <header className={`topbar${heroOverlay ? " topbar-hero" : ""}`}>
@@ -182,11 +182,18 @@ export function TopBar({ heroOverlay = false, onOpenMenu }) {
       <div className="topbar-actions">
         <button
           type="button"
-          className="topbar-menu-btn"
-          aria-label="Open site menu"
+          className={`topbar-menu-btn${menuOpen ? " is-open" : ""}`}
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? "Close site menu" : "Open site menu"}
           onClick={onOpenMenu}
         >
-          <MenuIcon size={18} />
+          <svg className="hamburger-svg" viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              className="hamburger-line hamburger-line-top-bottom"
+              d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
+            />
+            <path className="hamburger-line" d="M7 16 27 16" />
+          </svg>
         </button>
         <TopBarAuthButton heroOverlay={heroOverlay} />
         <Link to="/donate" className="btn btn-primary btn-sm">
