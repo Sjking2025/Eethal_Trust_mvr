@@ -484,13 +484,25 @@
     0 12px 26px -8px rgba(31, 107, 84, 0.38);
 }
 
-/* ── Editorial Graphics Satellite Orb Glass ── */
+/* ── Editorial Graphics Satellite Orb & Stewardship Glass ── */
 .ed-satellite-orb {
   -webkit-backdrop-filter: var(--lg-blur);
   backdrop-filter: var(--lg-blur);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.48),
     0 10px 22px -6px rgba(17, 30, 24, 0.42);
+}
+
+.steward-cta-link {
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.steward-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 22px 44px -26px rgba(17, 29, 24, 0.44);
 }
 
 /* ── Reduced Motion & Fallback Support ── */

@@ -5546,6 +5546,284 @@ body {
   }
 }
 
+.page-shell.page-shell--flush-bottom {
+  padding-bottom: 0;
+}
+
+/* ============================================================================
+   Sponsor Stewardship Carousel Strip (Phase 2 — Donate Page)
+   ============================================================================ */
+.stewardship-band {
+  margin-top: clamp(44px, 6vw, 72px);
+}
+
+.steward-header {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.steward-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.steward-counter {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+.steward-viewport {
+  overflow: hidden;
+  border-radius: 22px;
+  cursor: grab;
+}
+
+.steward-viewport.is-hovered {
+  cursor: default;
+}
+
+.steward-track {
+  display: flex;
+  gap: 20px;
+  will-change: transform;
+}
+
+.steward-slide-slot {
+  flex: 0 0 calc((100% - 20px) / 2);
+  min-width: 0;
+  display: flex;
+}
+
+.steward-card {
+  width: 100%;
+  min-height: 272px;
+  border-radius: 22px;
+  padding: clamp(20px, 2.4vw, 28px);
+  display: flex;
+  align-items: stretch;
+  color: var(--ivory);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 22px 44px -26px rgba(17, 29, 24, 0.42);
+}
+
+.steward-card--teal {
+  background: linear-gradient(135deg, #17545C 0%, #123D44 100%);
+}
+
+.steward-card--deep {
+  background: linear-gradient(135deg, #192E25 0%, #12211B 100%);
+}
+
+.steward-card--terracotta {
+  background: linear-gradient(135deg, #A94B2E 0%, #8E3B21 100%);
+}
+
+.steward-card--forest-teal {
+  background: linear-gradient(135deg, #1B4D46 0%, #143A35 100%);
+}
+
+.steward-card--ochre-warm {
+  background: linear-gradient(135deg, #A75029 0%, #8C3D1F 100%);
+}
+
+.steward-dots {
+  top: 18px;
+  right: 22px;
+}
+
+.steward-contours {
+  opacity: 0.9;
+}
+
+.steward-leaf {
+  right: -14px;
+  bottom: -16px;
+  width: 150px;
+  height: 185px;
+}
+
+.steward-ring-corner {
+  border-width: 48px;
+  width: 300px;
+  height: 300px;
+  bottom: -160px;
+  right: -110px;
+  opacity: 0.22;
+}
+
+.steward-sparkle--a {
+  top: 22px;
+  left: 52%;
+}
+
+.steward-sparkle--b {
+  bottom: 26px;
+  right: 26px;
+}
+
+.steward-geo-curve {
+  top: -42%;
+  left: -18%;
+  width: 64%;
+  height: 184%;
+  border-radius: 999px;
+  background: rgba(248, 247, 242, 0.09);
+  border: 1px solid rgba(248, 247, 242, 0.14);
+}
+
+.steward-card-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.steward-visual-col .ed-portrait-frame {
+  width: clamp(128px, 14vw, 158px);
+}
+
+.steward-copy-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.steward-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgba(248, 247, 242, 0.84);
+  margin-bottom: 6px;
+}
+
+.steward-top-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: rgba(248, 247, 242, 0.14);
+  border: 1px solid rgba(248, 247, 242, 0.28);
+  color: var(--ivory);
+  margin-bottom: 10px;
+}
+
+.steward-card-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.36rem, 1.9vw, 1.72rem);
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+html.lang-ta .steward-card-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.18rem, 1.55vw, 1.44rem);
+  line-height: 1.28;
+}
+
+.steward-hl-block {
+  font-size: 0.94em;
+  font-weight: 700;
+}
+
+.steward-brush {
+  width: min(170px, 75%);
+  height: 10px;
+  margin-top: 8px;
+}
+
+.steward-card-foot {
+  margin-top: 16px;
+}
+
+.steward-cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ivory);
+  background: rgba(248, 247, 242, 0.16);
+  border: 1px solid rgba(248, 247, 242, 0.34);
+  cursor: pointer;
+  transition: transform 200ms var(--ease), background-color 200ms var(--ease);
+}
+
+.steward-cta-link:hover {
+  transform: translateY(-1px);
+  background: rgba(248, 247, 242, 0.25);
+}
+
+.steward-cta-link:focus-visible {
+  outline: 2px solid var(--ivory);
+  outline-offset: 2px;
+}
+
+.steward-dots-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.steward-dot-pill {
+  width: 22px;
+  height: 6px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(30, 53, 43, 0.18);
+  transition: width 240ms var(--ease), background-color 240ms var(--ease);
+}
+
+.steward-dot-pill.is-active {
+  width: 42px;
+  background: var(--terracotta);
+}
+
+@media (max-width: 920px) {
+  .steward-slide-slot {
+    flex: 0 0 88%;
+  }
+}
+
+@media (max-width: 540px) {
+  .steward-card-inner {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .steward-visual-col .ed-portrait-frame {
+    width: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steward-cta-link,
+  .steward-dot-pill {
+    transition: none;
+  }
+  .steward-cta-link:hover {
+    transform: none;
+  }
+}
+
+
 
 
 

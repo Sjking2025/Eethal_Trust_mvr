@@ -91,8 +91,10 @@ export function DonorTransactionsPanel({
 
   return (
     <section
+      id="donor-transactions-panel"
       className="surface stack-md mt-6"
       aria-labelledby="donor-transactions-heading"
+      style={{ scrollMarginTop: 92 }}
     >
       <div className="flex-between" style={{ gap: 16, flexWrap: "wrap" }}>
         <div>

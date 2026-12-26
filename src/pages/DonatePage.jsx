@@ -32,6 +32,7 @@ import {
   SponsorshipBenefitsSection,
   SponsorshipHelpsChildBand,
 } from "../components/ImpactShowcaseSections";
+import { SponsorStewardshipStrip } from "../components/SponsorStewardshipStrip";
 
 const FUND_OPTIONS = [
   {
@@ -414,7 +415,7 @@ export function DonatePage() {
   const presets = currency === "USD" ? USD_AMOUNTS : INR_AMOUNTS;
 
   return (
-    <main id="main" className="page-shell" tabIndex={-1}>
+    <main id="main" className="page-shell page-shell--flush-bottom" tabIndex={-1}>
       <section className="container">
         <RevealBlock>
           <div className="flex-between" style={{ alignItems: "center", gap: 12 }}>
@@ -1029,7 +1030,9 @@ export function DonatePage() {
         />
       </section>
 
-      <SponsorshipHelpsChildBand className="mt-10" />
+      <SponsorStewardshipStrip />
+
+      <SponsorshipHelpsChildBand />
 
       <DonationReceiptModal
         open={receiptModalOpen}
