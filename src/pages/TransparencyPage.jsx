@@ -25,6 +25,11 @@ import {
   RevealBlock,
 } from "../components/MotionPrimitives";
 import { ContributionSineWave } from "../components/ContributionSineWave";
+import {
+  ContourHaloSvg,
+  CornerDotMatrixSvg,
+  GouacheBrushUnderlineSvg,
+} from "../components/EditorialGraphics";
 
 const CATEGORIES = [
   { id: "all", label: "All Entries" },
@@ -107,7 +112,7 @@ export function TransparencyPage() {
   );
 
   return (
-    <main id="main" className="page-shell" tabIndex={-1}>
+    <main id="main" className="page-shell page-shell--flush-bottom" tabIndex={-1}>
       <section className="container">
         <RevealBlock>
           <div className="flex-between" style={{ alignItems: "center", gap: 12 }}>
@@ -137,8 +142,9 @@ export function TransparencyPage() {
       <ContributionSineWave lang={lang} />
 
       {/* Interactive Simulator */}
-      <section className="band band-ochre">
-        <div className="container">
+      <section className="band band-ochre ed-frame">
+        <CornerDotMatrixSvg className="ph3-band-dots" cols={6} rows={4} color="var(--terracotta)" opacity={0.13} />
+        <div className="container ed-layer-content">
           <div className="grid-2" style={{ alignItems: "start" }}>
             <div className="stack-md">
               <div className="kicker">Interactive Allocation Simulator</div>
@@ -226,8 +232,18 @@ export function TransparencyPage() {
               </div>
             </div>
 
-            <RevealBlock className="surface stack-md" delay={0.08}>
-              <div className="flex-between" style={{ gap: 12, flexWrap: "wrap" }}>
+            <RevealBlock className="surface stack-md ed-frame" delay={0.08}>
+              <ContourHaloSvg
+                rings={7}
+                originX={350}
+                originY={-16}
+                startRadius={48}
+                step={28}
+                stroke="var(--ink)"
+                baseOpacity={0.055}
+                opacityStep={0.006}
+              />
+              <div className="flex-between ed-layer-content" style={{ gap: 12, flexWrap: "wrap" }}>
                 <span style={{ fontWeight: 600, fontSize: 14 }}>{t.home.auditTitle}</span>
                 <span className="tabular" style={{ fontSize: 13, color: "var(--muted)" }}>Total: {formatValue(amount)}</span>
               </div>
@@ -258,6 +274,7 @@ export function TransparencyPage() {
             <div>
               <div className="kicker">{t.transparency.ledgerKicker}</div>
               <h2 className="h-section mt-2">{t.transparency.ledgerTitle}</h2>
+              <GouacheBrushUnderlineSvg className="ph3-brush-tight" color="var(--forest-accent)" opacity={0.55} />
             </div>
             <div className="flex-row" style={{ alignItems: "center", gap: 16 }}>
               <div className="flex-row" style={{ gap: 8 }}>

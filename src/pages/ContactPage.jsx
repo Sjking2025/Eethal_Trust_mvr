@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
+import { CornerDotMatrixSvg, GouacheBrushUnderlineSvg } from "../components/EditorialGraphics";
 import { EditorialSelect } from "../components/EditorialSelect";
 import { SocialLinks } from "../components/SocialLinks";
 
@@ -192,13 +193,15 @@ export function ContactPage() {
             <h1 className="h-display mt-3" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4rem)" }}>
               {t.contact.title}
             </h1>
+            <GouacheBrushUnderlineSvg opacity={0.6} />
             <p className="prose-body mt-3">{t.contact.sub}</p>
           </div>
           <LanguageToggle compact />
         </RevealBlock>
 
         {/* Prominent Helpline Strip */}
-        <RevealBlock delay={0.1} className="surface-ochre mt-6 grid-3" style={{ gap: 24 }}>
+        <RevealBlock delay={0.1} className="surface-ochre mt-6 grid-3 ed-frame" style={{ gap: 24 }}>
+          <CornerDotMatrixSvg className="ph3-helpline-dots" cols={5} rows={4} color="var(--forest-accent)" opacity={0.12} />
           <div>
             <div className="flex-row" style={{ fontWeight: 600, fontSize: 13.5 }}>
               <Phone size={16} aria-hidden="true" style={{ color: "var(--terracotta)" }} />

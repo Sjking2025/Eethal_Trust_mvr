@@ -624,7 +624,7 @@ html.tour-mode #root {
 }
 
 @media (min-width: 961px) {
-  .tour-panel > * {
+  .tour-panel > *:not(.ed-layer-texture):not(.ed-layer-shape) {
     width: 100%;
     height: var(--tour-content-h);
     min-height: 0;
@@ -5820,6 +5820,64 @@ html.lang-ta .steward-card-heading {
   }
   .steward-cta-link:hover {
     transform: none;
+  }
+}
+
+/* ============================================================================
+   Phase 3 — Restrained Page-Wide Editorial Textures & Structural Accents
+   ============================================================================ */
+.ph3-brush-tight {
+  width: min(176px, 48vw);
+  margin-top: 2px;
+}
+
+.ph3-closing-dots {
+  top: 32px;
+  right: 36px;
+}
+
+.ph3-closing-leaf {
+  right: -10px;
+  bottom: -14px;
+  width: 170px;
+  height: 210px;
+}
+
+.ph3-closing-sparkle {
+  top: 52px;
+  left: 44%;
+}
+
+.ph3-band-dots {
+  top: 24px;
+  right: clamp(16px, 4vw, 52px);
+}
+
+.ph3-band-ring {
+  top: -190px;
+  left: -170px;
+  width: 340px;
+  height: 340px;
+  border-width: 44px;
+  opacity: 0.1;
+}
+
+.ph3-csr-leaf {
+  right: -14px;
+  bottom: -18px;
+  width: 136px;
+  height: 170px;
+}
+
+.ph3-helpline-dots {
+  top: 14px;
+  right: 18px;
+}
+
+@media (max-width: 680px) {
+  .ph3-band-ring,
+  .ph3-closing-leaf {
+    opacity: 0.06;
   }
 }
 

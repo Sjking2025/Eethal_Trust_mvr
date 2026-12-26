@@ -21,6 +21,10 @@ import {
   OurImpactStatsSection,
   SponsorshipHelpsChildBand,
 } from "../components/ImpactShowcaseSections";
+import {
+  BotanicalLeafSilhouetteSvg,
+  GouacheBrushUnderlineSvg,
+} from "../components/EditorialGraphics";
 import { useToast } from "../components/Shell";
 import {
   BotanicalArc,
@@ -506,8 +510,9 @@ export function SponsorsPage() {
             })}
           </div>
 
-          <RevealBlock className="surface-ochre mt-8 flex-between" style={{ gap: 24, flexWrap: "wrap" }}>
-            <div>
+          <RevealBlock className="surface-ochre mt-8 flex-between ed-frame" style={{ gap: 24, flexWrap: "wrap" }}>
+            <BotanicalLeafSilhouetteSvg className="ph3-csr-leaf" color="var(--forest-accent)" opacity={0.08} />
+            <div className="ed-layer-content">
               <div className="kicker">{isTa ? "நிறுவனப் பங்களிப்பு (CSR)" : "CSR Partnership"}</div>
               <h2 className="h-card mt-2">
                 {isTa ? "நல்ல மாற்றத்திற்கு கைகோருங்கள்" : "Walk with us on a lasting cause"}
@@ -518,7 +523,7 @@ export function SponsorsPage() {
                   : "Download our 2-page annual report PDF or visit our courtyard in person."}
               </p>
             </div>
-            <div className="flex-row">
+            <div className="flex-row ed-layer-content">
               <button type="button" className="btn btn-outline" disabled={busyReport} onClick={handleDownloadReport}>
                 <FileText size={15} aria-hidden="true" />
                 {isTa ? "ஆண்டு அறிக்கை PDF" : "Annual Report PDF"}
@@ -547,6 +552,7 @@ export function SponsorsPage() {
             <h2 className="h-section mt-3">
               {isTa ? "அன்பின் சின்னச் சாட்சிகள்" : "Stories of kindness that stay"}
             </h2>
+            <GouacheBrushUnderlineSvg className="ph3-brush-tight" opacity={0.56} />
           </RevealBlock>
           <TestimonialCarousel />
         </div>

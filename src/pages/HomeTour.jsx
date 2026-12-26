@@ -29,6 +29,13 @@ import {
   EditorialRuleDraw,
   TourPanelReveal,
 } from "../components/MotionPrimitives";
+import {
+  BotanicalLeafSilhouetteSvg,
+  ContourHaloSvg,
+  CornerDotMatrixSvg,
+  GouacheBrushUnderlineSvg,
+  SparkleAccentSvg,
+} from "../components/EditorialGraphics";
 
 export function HomeTour({ stageRef, rail, onOpenMenu }) {
   const { t, lang } = useLang();
@@ -448,11 +455,12 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
         </section>
 
         {/* ── 06. 18:30 WHERE EVERY RUPEE GOES ── */}
-        <section id="tour-funds" className="tour-panel panel-funds">
+        <section id="tour-funds" className="tour-panel panel-funds ed-frame">
           <TourPanelReveal className="panel-split">
             <div className="stack-md">
               <div className="kicker kicker-accent">{t.home.fundsKicker}</div>
               <h2 className="h-section">{t.home.fundsTitle}</h2>
+              <GouacheBrushUnderlineSvg className="ph3-brush-tight" opacity={0.56} />
               <p className="prose-body">{t.home.fundsBody}</p>
 
               <div className="surface-soft">
@@ -511,8 +519,18 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
               </div>
             </div>
 
-            <div className="surface stack-md">
-              <div className="flex-between">
+            <div className="surface stack-md ed-frame">
+              <ContourHaloSvg
+                rings={7}
+                originX={340}
+                originY={-20}
+                startRadius={48}
+                step={28}
+                stroke="var(--ink)"
+                baseOpacity={0.06}
+                opacityStep={0.006}
+              />
+              <div className="flex-between ed-layer-content">
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{t.home.auditTitle}</span>
                 <span style={{ fontSize: 12.5, color: "var(--muted)" }}>FY 2025–26</span>
               </div>
@@ -596,8 +614,11 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
         </section>
 
         {/* ── 08. 21:30 EVENING CLOSING & CALL TO GIVE ── */}
-        <section id="tour-closing" className="tour-panel panel-closing">
-          <TourPanelReveal className="panel-split">
+        <section id="tour-closing" className="tour-panel panel-closing ed-frame">
+          <CornerDotMatrixSvg className="ph3-closing-dots" cols={5} rows={4} color="#F8F7F2" opacity={0.14} />
+          <BotanicalLeafSilhouetteSvg className="ph3-closing-leaf" color="#F8F7F2" opacity={0.09} />
+          <SparkleAccentSvg className="ph3-closing-sparkle" size={14} color="#F8F7F2" opacity={0.32} />
+          <TourPanelReveal className="panel-split ed-layer-content">
             <div>
               <div className="tour-photo-frame" style={{ aspectRatio: "4 / 3" }}>
                 <img
@@ -618,6 +639,7 @@ export function HomeTour({ stageRef, rail, onOpenMenu }) {
               <h2 className="h-section" style={{ color: "var(--ivory)" }}>
                 {t.home.closingTitle}
               </h2>
+              <GouacheBrushUnderlineSvg className="ph3-brush-tight" color="var(--terracotta)" opacity={0.82} />
               <p style={{ fontSize: 15.5, lineHeight: 1.7, color: "var(--on-dark-muted)", maxWidth: "50ch" }}>
                 {t.home.closingBody}
               </p>
