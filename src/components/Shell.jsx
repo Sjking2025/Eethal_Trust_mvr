@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUp, Check, Menu as MenuIcon, Phone, X } from "lucide-react";
+import { ArrowUp, Check, LogIn, Menu as MenuIcon, Phone, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { MEDIA, TRUST } from "../data/trustData";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { useAuth } from "../lib/authContext";
@@ -73,6 +73,82 @@ export function BrandMark({ size = 20 }) {
   );
 }
 
+/**
+ * Resolves a concise display label for an authenticated donor without leaking full PII
+ * into limited navbar space.
+ */
+function formatTopBarDonorLabel(user) {
+  const name = typeof user?.displayName === "string" ? user.displayName.trim() : "";
+  if (name) return name.split(/\s+/)[0];
+  const email = typeof user?.email === "string" ? user.email.trim() : "";
+  if (email.includes("@")) return email.split("@")[0];
+  return typeof user?.phoneNumber === "string" ? user.phoneNumber : "Account";
+}
+
+/**
+ * State-aware TopBar authentication button placed immediately before the Donate CTA.
+ * @nist ia-2 "Identification and authentication"
+ */
+function TopBarAuthButton({ heroOverlay }) {
+  const { user, authReady, isVerified, openAuthModal } = useAuth();
+  const { t, lang } = useLang();
+  const isTa = lang === "ta";
+  const baseClass = heroOverlay ? "btn btn-outline-light btn-sm topbar-auth-btn" : "btn btn-outline btn-sm topbar-auth-btn";
+
+  if (!authReady) {
+    return (
+      <button type="button" className={baseClass} disabled aria-busy="true" aria-label={t.nav.signIn}>
+        <LogIn size={14} aria-hidden="true" />
+        <span className="topbar-auth-label">{t.nav.signIn}</span>
+      </button>
+    );
+  }
+
+  if (!user) {
+    return (
+      <button
+        type="button"
+        className={baseClass}
+        aria-haspopup="dialog"
+        aria-label={isTa ? "நன்கொடை அளிக்க உள்நுழைக" : "Sign in to donate"}
+        onClick={() => openAuthModal()}
+      >
+        <LogIn size={14} aria-hidden="true" />
+        <span className="topbar-auth-label">{t.nav.signIn}</span>
+      </button>
+    );
+  }
+
+  if (!isVerified) {
+    return (
+      <button
+        type="button"
+        className={`${baseClass} is-warning`}
+        aria-haspopup="dialog"
+        aria-label={isTa ? "மின்னஞ்சலைச் சரிபார்க்கவும்" : "Verify email to continue"}
+        onClick={() => openAuthModal({ tab: "email" })}
+      >
+        <ShieldAlert size={14} aria-hidden="true" />
+        <span className="topbar-auth-label">{t.nav.verifyEmail}</span>
+      </button>
+    );
+  }
+
+  const donorLabel = formatTopBarDonorLabel(user);
+  return (
+    <button
+      type="button"
+      className={baseClass}
+      aria-haspopup="dialog"
+      aria-label={isTa ? `கணக்கு: ${donorLabel}` : `Donor account: ${donorLabel}`}
+      onClick={() => openAuthModal()}
+    >
+      <ShieldCheck size={14} aria-hidden="true" />
+      <span className="topbar-auth-label">{donorLabel}</span>
+    </button>
+  );
+}
+
 export function TopBar({ heroOverlay = false, onOpenMenu }) {
   const { t } = useLang();
   return (
@@ -102,7 +178,7 @@ export function TopBar({ heroOverlay = false, onOpenMenu }) {
         </NavLink>
       </nav>
 
-      {/* Zone 3: 1 primary CTA (+ mobile menu button) */}
+      {/* Zone 3: Mobile menu + Login before Donate CTA */}
       <div className="topbar-actions">
         <button
           type="button"
@@ -112,6 +188,7 @@ export function TopBar({ heroOverlay = false, onOpenMenu }) {
         >
           <MenuIcon size={18} />
         </button>
+        <TopBarAuthButton heroOverlay={heroOverlay} />
         <Link to="/donate" className="btn btn-primary btn-sm">
           {t.nav.donate}
         </Link>

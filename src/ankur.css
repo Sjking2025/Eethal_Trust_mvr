@@ -391,8 +391,33 @@ summary:focus-visible {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-shrink: 0;
+}
+.topbar-auth-btn {
+  max-width: 152px;
+}
+.topbar-auth-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-auth-btn.is-warning {
+  border-color: var(--terracotta);
+  color: var(--terracotta-dark);
+}
+.topbar-hero .topbar-auth-btn.is-warning {
+  border-color: #f4c95d;
+  color: #fff8e9;
+}
+.donation-auth-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--rule-strong);
+  background: var(--sage-surface);
 }
 .topbar-menu-btn {
   display: none;
@@ -1875,7 +1900,14 @@ html.lang-ta .tour-hero-title,
 html.lang-ta .font-display,
 html.lang-ta .topbar-brand,
 html.lang-ta .drawer-link-title,
-html.lang-ta .marquee-name {
+html.lang-ta .marquee-name,
+html.lang-ta .impact-benefits-title,
+html.lang-ta .benefit-card-title,
+html.lang-ta .our-impact-title,
+html.lang-ta .our-impact-num,
+html.lang-ta .child-support-heading,
+html.lang-ta .roadmap-card-title,
+html.lang-ta .roadmap-step-num {
   font-family: "Noto Serif Tamil", "Cormorant Garamond", serif;
   letter-spacing: 0;
   line-height: 1.24;
@@ -4609,11 +4641,14 @@ body {
     font-size: 18px;
   }
   .topbar-actions {
-    gap: 8px;
+    gap: 6px;
   }
   .topbar-actions .btn-sm {
-    padding-inline: 12px;
-    font-size: 12.5px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .topbar-auth-btn {
+    max-width: 104px;
   }
   .range-impact-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4639,4 +4674,680 @@ body {
     height: 40px;
   }
 }
+
+/* ============================================================================
+   Sponsorship Benefits, Our Impact 4x2 Grid & Child Support Contrast Band
+   ============================================================================ */
+
+.impact-benefits-wrap {
+  margin-top: 48px;
+  padding: 28px 0 12px;
+}
+
+.impact-section-head {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.impact-benefits-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.95rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--terracotta-dark);
+}
+
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 42px;
+}
+
+.benefit-card {
+  position: relative;
+  height: 100%;
+  padding: 58px 20px 24px;
+  border-radius: 20px;
+  text-align: center;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.benefit-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px -16px rgba(30, 53, 43, 0.2);
+}
+
+.benefit-card--warm {
+  background: var(--terracotta-soft);
+  border: 1.5px solid rgba(179, 83, 52, 0.35);
+}
+
+.benefit-card--cool {
+  background: var(--mist-blue);
+  border: 1.5px solid rgba(30, 53, 43, 0.35);
+}
+
+.benefit-badge {
+  position: absolute;
+  top: -38px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ivory);
+  box-shadow: 0 8px 18px -6px rgba(25, 46, 37, 0.32);
+}
+
+.benefit-badge--dark {
+  background: var(--deep);
+}
+
+.benefit-badge--accent {
+  background: var(--terracotta);
+}
+
+.benefit-card-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.18;
+  margin-bottom: 10px;
+}
+
+.benefit-card-title--dark {
+  color: var(--ink);
+}
+
+.benefit-card-title--accent {
+  color: var(--terracotta-dark);
+}
+
+.benefit-card-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* 4x2 Dashed Hairline Impact Grid */
+.our-impact-band {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.our-impact-arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.our-impact-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.our-impact-accent {
+  color: var(--terracotta);
+}
+
+.our-impact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 28px;
+}
+
+.our-impact-cell {
+  padding: 26px 22px;
+  border-right: 1px dashed var(--rule-strong);
+  border-bottom: 1px dashed var(--rule-strong);
+}
+
+.our-impact-cell:nth-child(4n) {
+  border-right: 0;
+}
+
+.our-impact-cell:nth-last-child(-n + 4) {
+  border-bottom: 0;
+}
+
+.our-impact-icon {
+  color: var(--ink);
+  margin-bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.our-impact-num {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 3vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--terracotta);
+  margin-bottom: 8px;
+}
+
+.our-impact-caption {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.our-impact-source {
+  margin-top: 20px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Dark Contrast Child Support Banner */
+.child-support-band {
+  position: relative;
+  overflow: hidden;
+  background: var(--deep);
+  color: var(--ivory);
+  padding: clamp(54px, 7vw, 84px) 0;
+}
+
+.child-support-ring {
+  position: absolute;
+  top: -190px;
+  left: -130px;
+  width: 470px;
+  height: 470px;
+  border-radius: 999px;
+  border: 76px solid var(--terracotta);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.child-support-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.child-support-heading {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.5vw, 3.1rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  color: var(--ivory);
+  margin-bottom: 42px;
+}
+
+.child-support-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.child-support-pillar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.child-support-icon {
+  color: var(--ivory);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.child-support-label {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  color: var(--ivory);
+  max-width: 24ch;
+}
+
+@media (max-width: 980px) {
+  .benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 54px;
+  }
+  .our-impact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .our-impact-cell:nth-child(4n) {
+    border-right: 1px dashed var(--rule-strong);
+  }
+  .our-impact-cell:nth-child(2n) {
+    border-right: 0;
+  }
+  .our-impact-cell:nth-last-child(-n + 4) {
+    border-bottom: 1px dashed var(--rule-strong);
+  }
+  .our-impact-cell:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .benefits-grid {
+    grid-template-columns: 1fr;
+    row-gap: 54px;
+  }
+  .our-impact-grid {
+    grid-template-columns: 1fr;
+  }
+  .our-impact-cell,
+  .our-impact-cell:nth-child(4n),
+  .our-impact-cell:nth-child(2n),
+  .our-impact-cell:nth-last-child(-n + 4),
+  .our-impact-cell:nth-last-child(-n + 2) {
+    border-right: 0;
+    border-bottom: 1px dashed var(--rule-strong);
+  }
+  .our-impact-cell:last-child {
+    border-bottom: 0;
+  }
+  .our-impact-source {
+    text-align: left;
+  }
+  .child-support-pillars {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .child-support-ring {
+    width: 300px;
+    height: 300px;
+    top: -150px;
+    left: -130px;
+    border-width: 52px;
+  }
+}
+
+/* ============================================================================
+   Viewport-Centered Blurred Auth Modal Window (v=window)
+   ============================================================================ */
+.auth-modal-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100vw - 24px, 520px);
+  max-width: 520px;
+  max-height: min(90dvh, 720px);
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 22px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 0 28px 80px -16px rgba(10, 22, 17, 0.48);
+  overflow: hidden;
+}
+
+.auth-modal-dialog[open] {
+  animation: authWindowIn 220ms var(--ease) both;
+}
+
+.auth-modal-dialog::backdrop {
+  background: rgba(14, 26, 20, 0.56);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.auth-modal-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90dvh, 720px);
+}
+
+.auth-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--rule);
+  flex-shrink: 0;
+}
+
+.auth-modal-body {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes authWindowIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 560px) {
+  .auth-modal-dialog {
+    width: calc(100vw - 16px);
+    max-height: 92dvh;
+    border-radius: 20px;
+  }
+  .auth-modal-shell {
+    max-height: 92dvh;
+  }
+  .auth-modal-head {
+    padding: 18px 18px 14px;
+  }
+  .auth-modal-body {
+    padding: 16px 18px max(22px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-modal-dialog[open] {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+   How Your Help Moves — Scroll-Driven Forward Sine-Wave Roadmap
+   ============================================================================ */
+.roadmap-band {
+  padding-block: clamp(28px, 3.2vw, 44px);
+  overflow-x: clip;
+}
+
+.sine-brush-underline {
+  width: min(210px, 55vw);
+  height: 11px;
+  margin-top: 6px;
+}
+
+.roadmap-meta-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.roadmap-live-pct {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--sage-surface);
+  border: 1px solid var(--rule);
+}
+
+.roadmap-desktop {
+  margin-top: 16px;
+}
+
+.roadmap-cards-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  width: calc(100% * 1200 / 1248);
+  margin-inline: auto;
+}
+
+.roadmap-slot {
+  padding-inline: 6px;
+}
+
+.roadmap-card {
+  padding: 13px 14px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--rule);
+  opacity: 0.56;
+  transform: translateY(6px);
+  transition:
+    opacity 320ms var(--ease),
+    transform 320ms var(--ease),
+    border-color 320ms var(--ease),
+    box-shadow 320ms var(--ease);
+}
+
+.roadmap-card.is-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.roadmap-card--warm.is-active {
+  border-color: rgba(179, 83, 52, 0.36);
+  box-shadow: 0 14px 30px -18px rgba(179, 83, 52, 0.28);
+}
+
+.roadmap-card--cool.is-active {
+  border-color: rgba(31, 107, 84, 0.34);
+  box-shadow: 0 14px 30px -18px rgba(25, 46, 37, 0.24);
+}
+
+.roadmap-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.roadmap-step-num {
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--terracotta);
+}
+
+.roadmap-card--cool .roadmap-step-num {
+  color: var(--forest-accent);
+}
+
+.roadmap-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.roadmap-pill--warm {
+  background: var(--terracotta-soft);
+  color: var(--terracotta-dark);
+  border: 1px solid rgba(179, 83, 52, 0.24);
+}
+
+.roadmap-pill--cool {
+  background: var(--sage-surface);
+  color: var(--forest-accent);
+  border: 1px solid rgba(45, 90, 69, 0.24);
+}
+
+.roadmap-card-title {
+  font-size: clamp(1.08rem, 1.45vw, 1.32rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.roadmap-card-desc {
+  font-size: 12.5px;
+  line-height: 1.44;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+
+.roadmap-wave-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1248 / 168;
+}
+
+.roadmap-wave-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.roadmap-medallions-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.roadmap-medallion {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(0.92);
+  width: clamp(46px, 4.8vw, 58px);
+  height: clamp(46px, 4.8vw, 58px);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.72;
+  transition:
+    transform 340ms var(--ease),
+    opacity 340ms var(--ease),
+    box-shadow 340ms var(--ease);
+}
+
+.roadmap-medallion.is-reached {
+  transform: translate(-50%, -50%) scale(1.06);
+  opacity: 1;
+}
+
+.roadmap-medallion--warm {
+  background: var(--terracotta-soft);
+  color: var(--terracotta-dark);
+  border: 1.5px solid rgba(179, 83, 52, 0.34);
+}
+
+.roadmap-medallion--cool {
+  background: var(--celadon-wash);
+  color: var(--deep);
+  border: 1.5px solid rgba(30, 53, 43, 0.3);
+}
+
+.roadmap-edge-badge {
+  position: absolute;
+  top: 66%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--ivory);
+  border: 1px solid var(--rule);
+  pointer-events: none;
+}
+
+.roadmap-edge-badge--start {
+  left: 0;
+  color: var(--terracotta-dark);
+  border-color: rgba(179, 83, 52, 0.3);
+}
+
+.roadmap-edge-badge--end {
+  right: 0;
+  transition: background-color 280ms var(--ease), color 280ms var(--ease), border-color 280ms var(--ease);
+}
+
+.roadmap-edge-badge--end.is-reached {
+  background: var(--forest-accent);
+  color: var(--ivory);
+  border-color: var(--forest-accent);
+}
+
+/* Mobile Vertical Roadmap */
+.roadmap-mobile {
+  display: none;
+}
+
+@media (max-width: 920px) {
+  .roadmap-meta-cluster {
+    align-items: flex-start;
+  }
+  .roadmap-desktop {
+    display: none;
+  }
+  .roadmap-mobile {
+    position: relative;
+    list-style: none;
+    padding: 0;
+    margin: 26px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .roadmap-mobile-rail {
+    position: absolute;
+    left: 27px;
+    top: 28px;
+    bottom: 28px;
+    width: 3px;
+    border-radius: 999px;
+    background: rgba(30, 53, 43, 0.14);
+    overflow: hidden;
+  }
+  .roadmap-mobile-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: top center;
+    background: linear-gradient(180deg, #B35334 0%, #C28725 50%, #1F6B54 100%);
+  }
+  .roadmap-mobile-item {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    align-items: center;
+    gap: 14px;
+  }
+  .roadmap-medallion--mobile {
+    position: static;
+    transform: scale(0.94);
+    width: 56px;
+    height: 56px;
+  }
+  .roadmap-medallion--mobile.is-reached {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roadmap-card,
+  .roadmap-medallion {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    transition: none;
+  }
+  .roadmap-medallion--mobile {
+    transform: none;
+  }
+}
+
+
+
 

@@ -72,6 +72,20 @@
   border: 1px solid rgba(255, 232, 214, 0.42);
 }
 
+.topbar:not(.topbar-hero) .topbar-auth-btn {
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(30, 53, 43, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.topbar:not(.topbar-hero) .topbar-auth-btn:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--ivory);
+  border-color: var(--ink);
+}
+
 /* ── Floating Tour Chapter Dock (GlassEffectContainer Capsule) ── */
 .tour-dock {
   padding: 6px;
@@ -265,13 +279,223 @@
   backdrop-filter: blur(12px) saturate(135%);
 }
 
+/* ── Auth Modal Viewport Window (Translucent Glass + Blurred Backdrop) ── */
+.auth-modal-dialog {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(248, 247, 242, 0.82) 55%,
+    rgba(232, 239, 229, 0.86) 100%
+  );
+  -webkit-backdrop-filter: var(--lg-blur-heavy);
+  backdrop-filter: var(--lg-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0 rgba(30, 53, 43, 0.08),
+    0 28px 80px -16px rgba(10, 22, 17, 0.52);
+}
+
+.auth-modal-dialog::backdrop {
+  background: rgba(14, 26, 20, 0.58);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+.auth-modal-head {
+  background: rgba(255, 255, 255, 0.36);
+  border-bottom: 1px solid rgba(30, 53, 43, 0.12);
+}
+
+/* ── Sponsorship Benefits, Our Impact Shell & Child Support Liquid Glass ── */
+.benefit-card {
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim-light);
+}
+
+.benefit-card--warm {
+  background: linear-gradient(
+    145deg,
+    rgba(248, 236, 229, 0.84) 0%,
+    rgba(240, 223, 216, 0.62) 55%,
+    rgba(248, 247, 242, 0.78) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.68);
+}
+
+.benefit-card--cool {
+  background: linear-gradient(
+    145deg,
+    rgba(232, 240, 239, 0.84) 0%,
+    rgba(221, 230, 230, 0.62) 55%,
+    rgba(248, 247, 242, 0.78) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.68);
+}
+
+.benefit-card:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(30, 53, 43, 0.08),
+    0 20px 38px -16px rgba(18, 34, 27, 0.28);
+}
+
+.benefit-badge {
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  transition: transform 240ms var(--ease), box-shadow 240ms var(--ease);
+}
+
+.benefit-badge--dark {
+  background: linear-gradient(145deg, rgba(25, 46, 37, 0.92) 0%, rgba(34, 60, 49, 0.86) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: var(--lg-rim-dark);
+}
+
+.benefit-badge--accent {
+  background: var(--lg-surface-prominent);
+  border: 1px solid rgba(255, 236, 219, 0.56);
+  box-shadow: var(--lg-rim-prominent);
+}
+
+.benefit-card:hover .benefit-badge {
+  transform: translateX(-50%) scale(1.06);
+}
+
+.our-impact-glass-shell {
+  margin-top: 28px;
+  border-radius: 22px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(248, 247, 242, 0.52) 55%,
+    rgba(232, 239, 229, 0.64) 100%
+  );
+  -webkit-backdrop-filter: var(--lg-blur-heavy);
+  backdrop-filter: var(--lg-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: var(--lg-rim-light);
+  overflow: hidden;
+}
+
+.our-impact-glass-shell .our-impact-grid {
+  margin-top: 0;
+}
+
+.our-impact-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 14px -8px rgba(25, 46, 37, 0.22);
+}
+
+.child-support-pillar {
+  padding: 28px 20px;
+  border-radius: 22px;
+  background: var(--lg-surface-dark);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: var(--lg-border-dark);
+  box-shadow: var(--lg-rim-dark);
+  transition: transform 240ms var(--ease), border-color 240ms var(--ease), box-shadow 240ms var(--ease);
+}
+
+.child-support-pillar:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 20px 38px -14px rgba(8, 18, 14, 0.58);
+}
+
+.child-support-icon-orb {
+  width: 80px;
+  height: 80px;
+  border-radius: 999px;
+  background: rgba(248, 247, 242, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+/* ── How Your Help Moves Scroll-Animated Roadmap Glass ── */
+.roadmap-card {
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim-light);
+}
+
+.roadmap-card--warm.is-active {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(248, 236, 229, 0.72) 100%
+  );
+  border-color: rgba(179, 83, 52, 0.34);
+}
+
+.roadmap-card--cool.is-active {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(232, 239, 229, 0.74) 100%
+  );
+  border-color: rgba(31, 107, 84, 0.32);
+}
+
+.roadmap-medallion {
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim-light);
+}
+
+.roadmap-medallion--warm {
+  background: linear-gradient(
+    145deg,
+    rgba(252, 240, 234, 0.94) 0%,
+    rgba(240, 223, 216, 0.76) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.82);
+}
+
+.roadmap-medallion--warm.is-reached {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 12px 26px -8px rgba(179, 83, 52, 0.42);
+}
+
+.roadmap-medallion--cool {
+  background: linear-gradient(
+    145deg,
+    rgba(236, 243, 234, 0.94) 0%,
+    rgba(220, 230, 216, 0.78) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.82);
+}
+
+.roadmap-medallion--cool.is-reached {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 12px 26px -8px rgba(31, 107, 84, 0.38);
+}
+
 /* ── Reduced Motion & Fallback Support ── */
 @media (prefers-reduced-motion: reduce) {
   .circle-btn:hover:not(:disabled),
   .circle-btn:active:not(:disabled),
   .seva-morph-arrow:hover,
-  .seva-morph-arrow:active {
+  .seva-morph-arrow:active,
+  .benefit-card:hover,
+  .child-support-pillar:hover {
     transform: none;
+  }
+  .benefit-card:hover .benefit-badge {
+    transform: translateX(-50%);
   }
 }
 
@@ -279,12 +503,16 @@
   .topbar:not(.topbar-hero),
   .tour-dock,
   .lang-switch,
-  .circle-btn-dark {
+  .circle-btn-dark,
+  .benefit-card,
+  .our-impact-glass-shell,
+  .auth-modal-dialog {
     background: rgba(248, 247, 242, 0.96);
   }
   .seva-morph-counter,
   .seva-morph-arrow,
-  .toast {
+  .toast,
+  .child-support-pillar {
     background: rgba(25, 46, 37, 0.92);
   }
 }

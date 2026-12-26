@@ -9,21 +9,18 @@ import {
   deleteTestimonial,
   deleteVoucher,
   demoteStaffById,
-  editDonationVerification,
   editEnquiryStatus,
   editMediaItem,
   editSocialPost,
   editSponsor,
   editTestimonial,
   editVoucher,
-  insertDonation,
   insertEnquiry,
   insertMediaItem,
   insertSocialPost,
   insertSponsor,
   insertTestimonial,
   insertVoucher,
-  listDonationsForUser,
   listEnquiriesForUser,
   listMediaItems,
   listSocialPosts,
@@ -31,7 +28,6 @@ import {
   listStaffUsers,
   listTestimonials,
   listVouchers,
-  maskPan,
   updateStaffRole,
   upsertStaffByEmail,
   type BoundaryPayload,
@@ -45,7 +41,6 @@ import {
 } from "./src/middleware/auth.ts";
 import {
   asyncHandler,
-  getRequestId,
   NotFoundError,
   requestIdMiddleware,
   sendApiError,
@@ -54,7 +49,6 @@ import {
   ValidationError,
 } from "./src/lib/errors.ts";
 import {
-  donationVerificationSchema,
   enquiryCreateSchema,
   enquiryStatusSchema,
   staffCreateSchema,
@@ -63,15 +57,10 @@ import {
 import { createRateLimiter } from "./src/middleware/rateLimit.ts";
 import { securityHeadersMiddleware } from "./src/middleware/security.ts";
 import { createAuthV1Router } from "./src/routes/v1/auth.ts";
+import { createDonationsRouter } from "./src/routes/v1/donations.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-const donationSubmitRateLimit = createRateLimiter({
-  windowMs: 60_000,
-  maxRequests: 10,
-  keyPrefix: "donations-submit",
-});
 
 const enquirySubmitRateLimit = createRateLimiter({
   windowMs: 60_000,
@@ -88,6 +77,7 @@ app.use(requestIdMiddleware);
 app.use(securityHeadersMiddleware);
 app.use(express.json({ limit: "1mb" }));
 app.use(createAuthV1Router());
+app.use(createDonationsRouter());
 
 function parseIdOrThrow(
   raw: string | string[] | undefined,
@@ -200,64 +190,6 @@ registerPublicListRoute("/api/public/sponsors", listSponsors);
 registerPublicListRoute("/api/public/media", listMediaItems);
 registerPublicListRoute("/api/public/social", listSocialPosts);
 registerPublicListRoute("/api/public/testimonials", listTestimonials);
-
-// ── Donations (public submit w/ optional auth; private read) ──
-app.post(
-  "/api/donations",
-  donationSubmitRateLimit,
-  optionalAuth,
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const body = readBodyObject(req);
-    // Attach ownership immediately ONLY for verified donor identities; unverified email accounts
-    // stay unclaimed until email verification + explicit /api/v1/auth/claim-donations.
-    const verifiedOwnerId =
-      req.authIdentity?.isVerified && req.dbUser ? req.dbUser.id : undefined;
-
-    const created = await insertDonation(body, verifiedOwnerId, {
-      actorUid: req.authIdentity?.uid ?? "",
-      requestId: getRequestId(req),
-    });
-    res.setHeader("Cache-Control", "no-store, private");
-    res.status(201).json({ item: created });
-  })
-);
-
-app.get(
-  "/api/donations",
-  requireAuth,
-  requireVerifiedIdentity,
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    if (!req.dbUser) {
-      throw new UnauthorizedError();
-    }
-    res.setHeader("Cache-Control", "no-store, private");
-    const rows = await listDonationsForUser(req.dbUser.id, Boolean(req.isAdmin));
-    const shouldMaskPan = req.query["maskPan"] === "true";
-    const items = shouldMaskPan
-      ? rows.map((row) => ({ ...row, pan: maskPan(row.pan) }))
-      : rows;
-    res.json({ items });
-  })
-);
-
-app.patch(
-  "/api/donations/:id/verify",
-  requireAdmin,
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const id = parseIdOrThrow(req.params["id"], "donation");
-    const parsed = donationVerificationSchema.parse(readBodyObject(req));
-    const updated = await editDonationVerification(
-      id,
-      parsed.verificationStatus,
-      {
-        actorUserId: req.dbUser?.id ?? null,
-        actorUid: req.authIdentity?.uid ?? "",
-        requestId: getRequestId(req),
-      }
-    );
-    res.json({ item: updated });
-  })
-);
 
 // ── Enquiries (public submit w/ optional auth; private read) ──
 app.post(

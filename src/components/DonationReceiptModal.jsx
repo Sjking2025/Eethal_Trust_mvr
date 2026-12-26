@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { ALLOCATION_BUCKETS, TRUST, formatInr, formatUsd } from "../data/trustData";
-import { generateReceiptNumber, saveDonation } from "../lib/storage";
+import { generateReceiptNumber } from "../lib/storage";
 import { saveDonationCloud } from "../lib/trustStore";
 import { download80GReceiptPdf } from "../lib/receiptPdf";
 import { useAuth } from "../lib/authContext";
@@ -27,6 +27,7 @@ import {
   UTR_FORMAT_REGEX,
 } from "../lib/validators";
 import { UpiQrCode } from "./UpiQrCode";
+import { DonationAuthGate } from "./DonationAuthGate";
 import { EditorialSelect } from "./EditorialSelect";
 import { EDITORIAL_EASE } from "./MotionPrimitives";
 import { useToast } from "./Shell";
@@ -82,7 +83,8 @@ export function DonationReceiptModal({
   onClose,
   onReceiptSaved,
 }) {
-  const { user, sessionEpoch, isVerified } = useAuth();
+  const { user, authReady, sessionEpoch, isVerified, openAuthModal } = useAuth();
+  const canSubmit = Boolean(authReady && user && isVerified);
   const { lang } = useLang();
   const showToast = useToast();
   const isTa = lang === "ta";
@@ -273,6 +275,10 @@ export function DonationReceiptModal({
 
   async function handleGenerate(e) {
     e.preventDefault();
+    if (!canSubmit || !user?.uid) {
+      openAuthModal(!user ? undefined : { tab: "email" });
+      return;
+    }
     if (!validate() || submitting) return;
 
     setSubmitting(true);
@@ -301,7 +307,7 @@ export function DonationReceiptModal({
     };
 
     try {
-      const savedCloud = await saveDonationCloud(record, isVerified ? user?.uid : null);
+      const savedCloud = await saveDonationCloud(record, user.uid);
       const authoritativeRecord = {
         ...record,
         ...(savedCloud?.id ? { id: savedCloud.id } : {}),
@@ -309,10 +315,9 @@ export function DonationReceiptModal({
         ...(savedCloud?.paymentRef ? { paymentRef: savedCloud.paymentRef } : {}),
         verificationStatus: savedCloud?.verificationStatus || "Pending UTR",
       };
-      const updatedLocal = isVerified ? [] : saveDonation(authoritativeRecord);
       setSavedToCloud(true);
       setReceipt(authoritativeRecord);
-      onReceiptSaved?.(updatedLocal, authoritativeRecord, true);
+      onReceiptSaved?.([], authoritativeRecord, true);
       showToast(
         isTa
           ? `ரசீது ${authoritativeRecord.receiptNo} தயாரானது`
@@ -476,7 +481,9 @@ export function DonationReceiptModal({
             {/* Body */}
             <div className="receipt-modal-body">
               <AnimatePresence mode="wait">
-                {!receipt ? (
+                {!receipt && !canSubmit ? (
+                  <DonationAuthGate />
+                ) : !receipt ? (
                   <motion.form
                     key="receipt-form"
                     className="stack-md"

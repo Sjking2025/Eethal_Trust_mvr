@@ -304,6 +304,12 @@ export function resolveMediaSrc(imageUrl) {
 
 // ── Private Donations (Owner / Admin only) ──
 export async function saveDonationCloud(record, uid) {
+  if (!uid || typeof uid !== "string" || !uid.trim()) {
+    throw new ApiRequestError("Verified sign-in is required before recording a donation.", {
+      status: 401,
+      code: "UNAUTHORIZED",
+    });
+  }
   try {
     const data = await apiJson("/api/donations", {
       method: "POST",

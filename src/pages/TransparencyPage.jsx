@@ -23,9 +23,8 @@ import {
   AnimatedAllocBar,
   BotanicalArc,
   RevealBlock,
-  StaggerGroup,
-  StaggerItem,
 } from "../components/MotionPrimitives";
+import { ContributionSineWave } from "../components/ContributionSineWave";
 
 const CATEGORIES = [
   { id: "all", label: "All Entries" },
@@ -134,56 +133,8 @@ export function TransparencyPage() {
         </RevealBlock>
       </section>
 
-      {/* End-to-End Visual Journey */}
-      <section className="band band-ivory mt-8">
-        <div className="container">
-          <div className="flex-between">
-            <div>
-              <div className="kicker">{lang === "ta" ? "நம்பிக்கையின் பயணம்" : "How Your Help Moves"}</div>
-              <h2 className="h-section mt-2">
-                {lang === "ta" ? "நான்கு எளிய படிகள்" : "Four clear steps"}
-              </h2>
-            </div>
-            <div className="meta-row">
-              <ShieldCheck size={16} aria-hidden="true" style={{ color: "var(--forest-accent)" }} />
-              <span>{lang === "ta" ? "தனித்தனி உள்நாட்டு & FCRA கணக்கு" : "Segregated INR & FCRA"}</span>
-            </div>
-          </div>
-
-          <StaggerGroup className="grid-4 mt-6">
-            {(lang === "ta"
-              ? [
-                  { step: "01", title: "உங்கள் உதவி", desc: "அன்போடு அளிக்கும் எந்தத் தொகையும் ரசீதுடன் பதிவாகும்.", detail: "உடனடி 80G ரசீது" },
-                  { step: "02", title: "வங்கிப் பாதுகாப்பு", desc: "உள்நாட்டு & வெளிநாட்டு நிதி தனித்தனி கணக்குகளில் சேரும்.", detail: "கலப்பு இல்லை" },
-                  { step: "03", title: "நேரடிப் பகிர்வு", desc: "உணவு 34%, கல்வி 32%, சமூகம் 18%, நலம் 9%.", detail: "86% நேரடிப் பயன்" },
-                  { step: "04", title: "திறந்த கணக்கு", desc: "விவசாயி, ஆசிரியர், மருத்துவச் செலவு அனைத்தும் இங்கே.", detail: "ஒளிவற்ற பதிவேடு" },
-                ]
-              : [
-                  { step: "01", title: "Your Gift", desc: "Every kindness is logged with an instant receipt.", detail: "Instant 80G PDF" },
-                  { step: "02", title: "Safe Banking", desc: "INR and foreign gifts sit in separate bank accounts.", detail: "Zero cross-mixing" },
-                  { step: "03", title: "Clear Split", desc: "Food 34%, Classes 32%, Care 18%, Health 9%.", detail: "86% direct impact" },
-                  { step: "04", title: "Open Proof", desc: "Payments to farmers, teachers & clinics logged openly.", detail: "Public voucher book" },
-                ]
-            ).map((stage, i) => (
-              <StaggerItem key={stage.step} className="surface-soft stack-sm" style={{ justifyContent: "space-between" }}>
-                <div>
-                  <div className="flex-between">
-                    <span className="font-display tabular" style={{ fontSize: 28, fontWeight: 700, color: "var(--terracotta)" }}>
-                      {stage.step}
-                    </span>
-                    {i < 3 && <ArrowRight size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />}
-                  </div>
-                  <h3 className="h-card mt-2" style={{ fontSize: "1.4rem" }}>{stage.title}</h3>
-                  <p style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--ink-soft)", marginTop: 8 }}>{stage.desc}</p>
-                </div>
-                <div style={{ fontSize: 12, color: "var(--muted)", paddingTop: 10, borderTop: "1px solid var(--rule)" }}>
-                  {stage.detail}
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerGroup>
-        </div>
-      </section>
+      {/* End-to-End Alternating Sine-Wave Journey */}
+      <ContributionSineWave lang={lang} />
 
       {/* Interactive Simulator */}
       <section className="band band-ochre">

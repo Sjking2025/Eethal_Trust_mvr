@@ -17,6 +17,10 @@ import { exportCsrAnnualReportPdf } from "../lib/ledgerExport";
 import { LanguageToggle, useLang } from "../lib/i18n";
 import { SponsorMarquee } from "../components/SponsorMarquee";
 import { TestimonialCarousel } from "../components/TestimonialCarousel";
+import {
+  OurImpactStatsSection,
+  SponsorshipHelpsChildBand,
+} from "../components/ImpactShowcaseSections";
 import { useToast } from "../components/Shell";
 import {
   BotanicalArc,
@@ -519,6 +523,10 @@ export function SponsorsPage() {
           </RevealBlock>
         </div>
       </section>
+
+      <OurImpactStatsSection />
+
+      <SponsorshipHelpsChildBand />
 
       <section className="band band-celadon" aria-label={isTa ? "ஆதரவாளர்களின் கதைகள்" : "Supporter stories"}>
         <div className="container">

@@ -10,6 +10,7 @@ import {
   ParallaxFrame,
   RevealBlock,
 } from "../components/MotionPrimitives";
+import { OurImpactStatsSection } from "../components/ImpactShowcaseSections";
 
 export function ProgramsPage() {
   const { lang } = useLang();
@@ -44,7 +45,9 @@ export function ProgramsPage() {
         </RevealBlock>
       </section>
 
-      <div className="mt-8">
+      <OurImpactStatsSection className="mt-8" />
+
+      <div>
         {PROGRAMS.map((program, idx) => (
           <section key={program.id} id={program.id} className={`band ${program.tone}`}>
             <div className="container">

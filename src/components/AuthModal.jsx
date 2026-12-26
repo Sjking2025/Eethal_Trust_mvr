@@ -146,6 +146,19 @@ export function AuthModal() {
     }
   }, [authModalOpen, authModalOptions]);
 
+  useEffect(() => {
+    if (!authModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevActive = document.activeElement;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      if (prevActive && typeof prevActive.focus === "function") {
+        prevActive.focus();
+      }
+    };
+  }, [authModalOpen]);
+
   function finishAuthSuccess() {
     if (typeof authModalOptions?.onAuthenticated === "function") {
       authModalOptions.onAuthenticated();
@@ -328,7 +341,7 @@ export function AuthModal() {
   return (
     <dialog
       ref={dialogRef}
-      className="drawer-backdrop"
+      className="auth-modal-dialog"
       aria-labelledby="auth-modal-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -337,23 +350,9 @@ export function AuthModal() {
       onClick={(e) => {
         if (e.target === dialogRef.current) closeAuthModal();
       }}
-      style={{
-        margin: "auto",
-        maxWidth: 480,
-        width: "calc(100% - 24px)",
-        border: "1px solid var(--rule)",
-        borderRadius: 20,
-        padding: 0,
-        background: "var(--ivory)",
-        color: "var(--ink)",
-        boxShadow: "0 24px 70px rgba(15, 29, 24, 0.28)",
-      }}
     >
-      <div className="stack-md" style={{ padding: 24 }}>
-        <div
-          className="flex-between"
-          style={{ alignItems: "flex-start", gap: 12, flexWrap: "nowrap" }}
-        >
+      <div className="auth-modal-shell">
+        <div className="auth-modal-head">
           <div style={{ minWidth: 0, flex: 1 }}>
             <span className="kicker kicker-accent">{c.kicker}</span>
             <h2 id="auth-modal-title" className="h-section mt-2" style={{ fontSize: 24 }}>
@@ -371,6 +370,8 @@ export function AuthModal() {
             <X size={18} />
           </button>
         </div>
+
+        <div className="auth-modal-body stack-md">
 
         {user && !isVerified && (
           <div className="surface-ochre stack-sm" role="status" aria-live="polite">
@@ -506,6 +507,7 @@ export function AuthModal() {
             )}
           </>
         )}
+        </div>
       </div>
     </dialog>
   );

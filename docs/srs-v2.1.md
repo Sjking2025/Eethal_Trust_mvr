@@ -225,3 +225,16 @@ Trust administrators, backend/frontend engineers, QA reviewers, and security aud
 | **OQ-1** | Are sandbox/UAT credentials available now for **Razorpay**, **BillDesk (JOSE)**, and **Paytm**, or should we run mocked contract tests first and plug UAT keys per gateway as obtained? | Build deterministic mocked contract/signature/failover tests in `vitest` first (`dev-test`), then wire live sandbox keys via `.env` per gateway milestone | Milestone 2 (`Razorpay` live sandbox) |
 | **OQ-2** | For local development when the app starts (`tsx server.ts`), should the transactional outbox + expired-intent worker run in-process on a clean interval with graceful `SIGTERM` shutdown? | Yes — run lightweight in-process worker inside `server.ts` with `SKIP LOCKED` and configurable `ENABLE_OUTBOX_WORKER=true` | Milestone 1 |
 | **OQ-3** | Does Eethal Trust currently hold active FCRA approval for **USD** online donations via BillDesk/Paytm as well as Razorpay? | Route `USD` strictly to `razorpay` (verified card/international flow) while `INR` supports all 3 gateways + Ripple UPI QR | Milestone 3 |
+
+---
+
+## 9. Master Requirements Specification (v1.0) Traceability
+
+The full 20-section **Trust Website — Master Requirements Specification** (project overview, 12 product objectives, 9 user/admin roles, 15-module IA, visual identity `#DDE8D5`/`#FFF8E9`/`#F4C95D`/`#DB795F`, 6-scene homepage storyboard, `FR-001`–`FR-012`, 2026–27 **Form 113 & Form 114** statutory tax-certificate guard, 8-step donation lifecycle, DPDP Act compliance, 7 E2E acceptance journeys, 10–16 week schedule, indicative budget, client inputs, 2-release strategy, and 10-gate Definition of Completion) is stored in [master-srs-v1.0.md](master-srs-v1.0.md).
+
+| Master SRS Area | Mapping to `ET_prod` v2.1+ |
+|---|---|
+| **FR-001 – FR-004** (Trust, Governance, Activities, Stories) | Live across `HomeTour`, `ProgramsPage`, `GalleryPage`, `AdminPage` CMS |
+| **FR-005 – FR-009** (Donation Types, Form, Gateways, Status, Bank/UPI QR) | `DonatePage` + `DonationReceiptModal` (`UpiQrCode` Ripple QR) + Phase 2–3 (`Razorpay`, `BillDesk`, `Paytm`) |
+| **FR-010 – FR-012** (Ack, Email/WhatsApp, Form 113/114 Tax Cert) | Server-verified 80G PDF (`receiptPdf.js`); WhatsApp Business API & Form 113/114 statutory sign-off tracked as Release 2 / client compliance gates |
+| **Sections 11, 13, 14, 20** (Admin RBAC/MFA, WCAG 2.2 AA, DPDP Act, 10 Launch Gates) | `requireAdmin` + `audit_log` + Phase 4 (`Milestone v2.5`) security, accessibility & least-privilege DB audit |

@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { SPONSORSHIP_TIERS, TRUST, formatInr, formatUsd } from "../data/trustData";
-import { generateReceiptNumber, getDonations, saveDonation } from "../lib/storage";
+import { generateReceiptNumber } from "../lib/storage";
 import { fetchDonationsCloud, saveDonationCloud } from "../lib/trustStore";
 import { download80GReceiptPdf } from "../lib/receiptPdf";
 import { isValidEmail, isValidPan, isValidPhoneDigits } from "../lib/validators";
@@ -23,10 +23,15 @@ import { UpiQrCode } from "../components/UpiQrCode";
 import { useToast } from "../components/Shell";
 import { BotanicalArc, EDITORIAL_EASE, RevealBlock } from "../components/MotionPrimitives";
 import { EditorialSelect } from "../components/EditorialSelect";
+import { DonationAuthGate } from "../components/DonationAuthGate";
 import { DonationReceiptModal } from "../components/DonationReceiptModal";
 import { DonorAccountBar } from "../components/DonorAccountBar";
 import { DonorTransactionsPanel } from "../components/DonorTransactionsPanel";
 import { SponsorshipCardFolder } from "../components/SponsorshipCardFolder";
+import {
+  SponsorshipBenefitsSection,
+  SponsorshipHelpsChildBand,
+} from "../components/ImpactShowcaseSections";
 
 const FUND_OPTIONS = [
   {
@@ -73,9 +78,11 @@ export function DonatePage() {
   const [params] = useSearchParams();
   const {
     user,
+    authReady,
     sessionEpoch,
     isVerified,
     donationsSyncVersion,
+    openAuthModal,
   } = useAuth();
   const { t, lang } = useLang();
   const showToast = useToast();
@@ -111,13 +118,25 @@ export function DonatePage() {
   const [errors, setErrors] = useState({});
   const [latestReceipt, setLatestReceipt] = useState(null);
   const [savedToCloud, setSavedToCloud] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [busyPdf, setBusyPdf] = useState(false);
-  const [history, setHistory] = useState(() => getDonations());
+  const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [receiptModalMode, setReceiptModalMode] = useState("upi");
 
+  const canDonate = Boolean(authReady && user && isVerified);
+
   function openReceiptModal(mode = "upi") {
+    if (!canDonate) {
+      openAuthModal(!user ? undefined : { tab: "email" });
+      showToast(
+        isTa
+          ? "நன்கொடை அளிக்க முதலில் சரிபார்க்கப்பட்ட கணக்கில் உள்நுழையவும்."
+          : "Please sign in with a verified account to submit a donation."
+      );
+      return;
+    }
     setReceiptModalMode(mode);
     setReceiptModalOpen(true);
   }
@@ -125,20 +144,16 @@ export function DonatePage() {
   useEffect(() => {
     if (!user) {
       // Flush all active session PII & history when signed out
-      if (sessionEpoch > 0) {
-        setHistory([]);
-        setLatestReceipt(null);
-        setSavedToCloud(false);
-        setDonorName("");
-        setEmail("");
-        setPhone("");
-        setPan("");
-        setCity("");
-        setErrors({});
-        setReceiptModalOpen(false);
-      } else {
-        setHistory(getDonations());
-      }
+      setHistory([]);
+      setLatestReceipt(null);
+      setSavedToCloud(false);
+      setDonorName("");
+      setEmail("");
+      setPhone("");
+      setPan("");
+      setCity("");
+      setErrors({});
+      setReceiptModalOpen(false);
       setLoadingHistory(false);
       return;
     }
@@ -179,7 +194,7 @@ export function DonatePage() {
           setHistory(
             cloud.map((d) => ({
               ...d,
-              dateFormatted: new Date().toLocaleDateString("en-IN", {
+              dateFormatted: new Date(d.createdAt || Date.now()).toLocaleDateString("en-IN", {
                 day: "2-digit",
                 month: "short",
                 year: "numeric",
@@ -311,8 +326,14 @@ export function DonatePage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!validate()) return;
+    if (!canDonate) {
+      openAuthModal(!user ? undefined : { tab: "email" });
+      return;
+    }
+    if (!validate() || submitting) return;
 
+    setSubmitting(true);
+    setErrors((prev) => ({ ...prev, form: undefined }));
     const now = new Date();
     const record = {
       receiptNo: generateReceiptNumber(),
@@ -338,27 +359,35 @@ export function DonatePage() {
           : "Domestic Online Contribution (UPI / Card / Netbanking)",
     };
 
-    if (user && isVerified) {
-      setHistory((prev) => [record, ...prev]);
+    try {
+      const saved = await saveDonationCloud(record, user.uid);
+      const authoritativeRecord = {
+        ...record,
+        ...(saved?.id ? { id: saved.id } : {}),
+        ...(saved?.receiptNo ? { receiptNo: saved.receiptNo } : {}),
+        verificationStatus: saved?.verificationStatus || "Pending UTR",
+      };
+      setHistory((prev) => [authoritativeRecord, ...prev]);
+      setSavedToCloud(true);
+      setLatestReceipt(authoritativeRecord);
+      showToast(
+        isTa
+          ? `ரசீது ${authoritativeRecord.receiptNo} தயாராக உள்ளது — PDF பதிவிறக்கலாம்`
+          : `Receipt ${authoritativeRecord.receiptNo} ready — PDF download available`
+      );
+    } catch (error) {
       setSavedToCloud(false);
-      try {
-        await saveDonationCloud(record, user.uid);
-        setSavedToCloud(true);
-      } catch {
-        // Local session receipt remains visible until sign-out
-      }
-    } else {
-      const updatedLocal = saveDonation(record);
-      setHistory(updatedLocal);
-      setSavedToCloud(false);
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : isTa
+            ? "நன்கொடையைப் பதிவு செய்ய முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+            : "Unable to record donation right now. Please try again.";
+      setErrors((prev) => ({ ...prev, form: message }));
+      showToast(message);
+    } finally {
+      setSubmitting(false);
     }
-
-    setLatestReceipt(record);
-    showToast(
-      isTa
-        ? `ரசீது ${record.receiptNo} தயாராக உள்ளது — PDF பதிவிறக்கலாம்`
-        : `Receipt ${record.receiptNo} ready — PDF download available`
-    );
   }
 
   async function handleDownload(rec) {
@@ -465,6 +494,8 @@ export function DonatePage() {
               );
             })}
           </div>
+
+          <SponsorshipBenefitsSection />
         </div>
 
         {/* Mode Tabs */}
@@ -576,6 +607,13 @@ export function DonatePage() {
                     </p>
                   </div>
                 </div>
+              </div>
+            ) : !canDonate ? (
+              <div className="surface stack-md">
+                <div className="kicker">
+                  {isTa ? "படி 1 · சரிபார்க்கப்பட்ட நன்கொடையாளர் கணக்கு" : "Step 1 · Verified Donor Identity"}
+                </div>
+                <DonationAuthGate />
               </div>
             ) : (
               <form className="surface stack-md" onSubmit={handleSubmit} noValidate>
@@ -765,18 +803,24 @@ export function DonatePage() {
                   </div>
                 </div>
 
+                {errors.form && (
+                  <div className="field-error" role="alert">
+                    {errors.form}
+                  </div>
+                )}
+
                 <div className="flex-between mt-2 donate-submit-row" style={{ gap: 16 }}>
                   <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                    {user
-                      ? isTa
-                        ? `${user.email} கணக்கில் உள்நுழைந்துள்ளீர்கள் — ரசீது கிளவுடில் சேமிக்கப்படும்.`
-                        : `Signed in as ${user.email} — receipt syncs to cloud.`
-                      : isTa
-                        ? "உடனடியாக பதிவிறக்கக்கூடிய A4 80G PDF உருவாக்கும்."
-                        : "Generates real downloadable A4 80G PDF immediately."}
+                    {isTa
+                      ? `${user?.email || user?.phoneNumber} கணக்கில் உள்நுழைந்துள்ளீர்கள் — ரசீது கிளவுடில் சேமிக்கப்படும்.`
+                      : `Signed in as ${user?.email || user?.phoneNumber} — receipt syncs to cloud.`}
                   </span>
-                  <button type="submit" className="btn btn-primary">
-                    {isTa ? `நன்கொடையை உறுதிசெய் (${formatVal(amount || 0)})` : `Complete Pledge (${formatVal(amount || 0)})`}
+                  <button type="submit" className="btn btn-primary" disabled={submitting}>
+                    {submitting
+                      ? isTa ? "பதிவு செய்கிறது…" : "Recording…"
+                      : isTa
+                        ? `நன்கொடையை உறுதிசெய் (${formatVal(amount || 0)})`
+                        : `Complete Pledge (${formatVal(amount || 0)})`}
                   </button>
                 </div>
               </form>
@@ -882,19 +926,23 @@ export function DonatePage() {
                   </button>
                 </div>
               ))}
-              <div className="flex-between" style={{ gap: 12, paddingTop: 2 }}>
-                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                  {lang === "ta" ? "UTR உடன் உடனடி A4 80G PDF ரசீது" : "Instant A4 80G PDF receipt (UTR required)"}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-dark btn-sm"
-                  onClick={() => openReceiptModal("bank")}
-                >
-                  <FileText size={14} aria-hidden="true" />
-                  {lang === "ta" ? "பரிமாற்றம் முடிந்தது · ரசீது" : "I've Transferred · Get Receipt"}
-                </button>
-              </div>
+              {canDonate ? (
+                <div className="flex-between" style={{ gap: 12, paddingTop: 2 }}>
+                  <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
+                    {lang === "ta" ? "UTR உடன் உடனடி A4 80G PDF ரசீது" : "Instant A4 80G PDF receipt (UTR required)"}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-dark btn-sm"
+                    onClick={() => openReceiptModal("bank")}
+                  >
+                    <FileText size={14} aria-hidden="true" />
+                    {lang === "ta" ? "பரிமாற்றம் முடிந்தது · ரசீது" : "I've Transferred · Get Receipt"}
+                  </button>
+                </div>
+              ) : (
+                <DonationAuthGate compact />
+              )}
               <div className="surface-mist stack-sm mt-2">
                 <div className="kicker">
                   {isTa ? "சர்வதேசப் பரிமாற்றம் · FCRA கணக்கு" : "International Wire · FCRA Designated"}
@@ -912,14 +960,16 @@ export function DonatePage() {
                   >
                     <Copy size={13} aria-hidden="true" /> {isTa ? "SWIFT குறியீட்டை நகலெடு" : "Copy SWIFT Code"}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() => openReceiptModal("fcra")}
-                  >
-                    <FileText size={13} aria-hidden="true" />
-                    {isTa ? "FCRA ரசீது" : "Get Wire Receipt"}
-                  </button>
+                  {canDonate && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => openReceiptModal("fcra")}
+                    >
+                      <FileText size={13} aria-hidden="true" />
+                      {isTa ? "FCRA ரசீது" : "Get Wire Receipt"}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -954,14 +1004,18 @@ export function DonatePage() {
                   ? "UPI மூலம் செலுத்திய பின் கீழேயுள்ள பொத்தானைத் தட்டி கட்டாய UTR எண்ணை உள்ளிட்டு 80G ரசீதைப் பதிவிறக்கவும்."
                   : "After paying via UPI, click below to enter your mandatory UTR reference and download your 80G receipt."}
               </div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => openReceiptModal("upi")}
-              >
-                <FileText size={15} aria-hidden="true" />
-                {isTa ? "UPI செலுத்தியாயிற்று · 80G ரசீது" : "I've Paid via UPI · Get 80G Receipt"}
-              </button>
+              {canDonate ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => openReceiptModal("upi")}
+                >
+                  <FileText size={15} aria-hidden="true" />
+                  {isTa ? "UPI செலுத்தியாயிற்று · 80G ரசீது" : "I've Paid via UPI · Get 80G Receipt"}
+                </button>
+              ) : (
+                <DonationAuthGate compact />
+              )}
             </div>
             </motion.div>
           )}
@@ -975,6 +1029,8 @@ export function DonatePage() {
         />
       </section>
 
+      <SponsorshipHelpsChildBand className="mt-10" />
+
       <DonationReceiptModal
         open={receiptModalOpen}
         initialMode={receiptModalMode}
@@ -984,14 +1040,12 @@ export function DonatePage() {
         fundOptions={localizedFundOptions}
         prefill={{ donorName, email, phone, pan, city }}
         onClose={() => setReceiptModalOpen(false)}
-        onReceiptSaved={(updatedLocal, record, synced) => {
+        onReceiptSaved={(_unusedLocal, record, synced) => {
           if (user && isVerified) {
             setHistory((prev) => [
               record,
               ...prev.filter((r) => r.receiptNo !== record.receiptNo),
             ]);
-          } else {
-            setHistory(updatedLocal);
           }
           setLatestReceipt(record);
           setSavedToCloud(synced);
